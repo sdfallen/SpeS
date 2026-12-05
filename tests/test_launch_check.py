@@ -290,7 +290,7 @@ class ReviewPromptTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import JobLedger
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             project = Path(directory) / "p"
             project.mkdir()
@@ -416,7 +416,7 @@ class ReviewerFallbackTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import JobLedger
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             project = Path(directory) / "p"
             project.mkdir()
@@ -470,7 +470,7 @@ class ReviewerBoundaryTests(unittest.TestCase):
         from core.long_job import JobLedger
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        env = patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(self.tmp.name) / "jobs")})
+        env = patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(self.tmp.name) / "jobs")})
         env.start()
         self.addCleanup(env.stop)
         project = Path(self.tmp.name) / "p"

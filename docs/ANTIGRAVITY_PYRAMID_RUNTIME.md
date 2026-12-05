@@ -1,4 +1,4 @@
-# Quartz Sistem Piramidi — Provider/Runtime ve Süreç Katmanı Raporu
+# SpeS Sistem Piramidi — Provider/Runtime ve Süreç Katmanı Raporu
 
 **Tarih:** 2026-11-01  
 **Sorumlu Model / Rol:** Antigravity 3.8 Flash High (Provider / Runtime ve Süreç Katmanı Sahibi)  
@@ -11,13 +11,13 @@
 
 ## 1. Piramit Seviyesi ve Sorumluluk Sınırları
 
-Quartz mimari piramidinde (`docs/architecture/PYRAMID.md`) Antigravity alanı:
+SpeS mimari piramidinde (`docs/architecture/PYRAMID.md`) Antigravity alanı:
 - **Katman 3 (Sağlayıcı ve Yetenek Adaptörleri):** `core/codex_runtime.py`, `core/antigravity_runtime.py`, `core/gemini_runtime.py`
 - **Katman 1 (Platform ve Kalıcı Kayıt / Süreç Maliyeti):** `core/process_tree.py`, `core/async_snapshot.py`, `core/low_spec_optimizer.py`
 
 ### Kapsam Dışı ve Dokunulmayan Alanlar:
 - Notion ajanı ve ASTER / Warband resmi olarak kapsam dışıdır.
-- `gui.py`, `ui/*`, `main.py`, `quartz_entry.py`, `orchestrator`, izin/broker modülleri, kurulum/login ayarları ve paket/CI dosyaları salt okunur tutulmuştur; hiçbir harici dosyaya dokunulmamıştır.
+- `gui.py`, `ui/*`, `main.py`, `spes_entry.py`, `orchestrator`, izin/broker modülleri, kurulum/login ayarları ve paket/CI dosyaları salt okunur tutulmuştur; hiçbir harici dosyaya dokunulmamıştır.
 
 ---
 
@@ -200,7 +200,7 @@ python -B -m unittest tests/test_pyramid_runtime_lifecycle.py tests/test_codex_r
 
 ## 10. Geri Alma Yolu (Rollback Plan)
 
-Tüm değişiklikler müstakil bir branch (`antigravity/pyramid-runtime-20261101`) ve çalışma ağacında (`quartz-pyramid-runtime`) yapılmıştır. Geri almak için:
+Tüm değişiklikler müstakil bir branch (`antigravity/pyramid-runtime-20261101`) ve çalışma ağacında (`spes-pyramid-runtime`) yapılmıştır. Geri almak için:
 ```powershell
 git checkout codex/architecture-pyramid-20261101
 git branch -D antigravity/pyramid-runtime-20261101

@@ -27,7 +27,7 @@ def main():
     root=args.evidence_root.resolve()
     root.mkdir(exist_ok=False,parents=True)
     target=root/'generated-target.bin'
-    target.write_bytes((b'ZERO\x00QUARTZ_TOOL_ACCEPTANCE=42\x00END\n')*4096)
+    target.write_bytes((b'ZERO\x00SPES_TOOL_ACCEPTANCE=42\x00END\n')*4096)
     before=hashlib.sha256(target.read_bytes()).hexdigest()
     environment=dict(os.environ)
     workspace=root/'workspace';workspace.mkdir()
@@ -57,7 +57,7 @@ def main():
     result={'schema_version':1,'kind':'explicit-live-tool-acceptance','source_commit':None,
         'target_sha256':before,'manifest':manifest.to_dict(),'scope':'generated single file; official tool only',
         'limitations':['Process metrics sampled every10ms; very short child peaks may be missed.',
-            'This is a CLI/host test, not packaged Quartz GUI acceptance or engine semantic analysis.']}
+            'This is a CLI/host test, not packaged SpeS GUI acceptance or engine semantic analysis.']}
     try:
         started=time.monotonic()
         result['acquisition']=workbench.acquire(manifest,cancel_event=event)
@@ -66,13 +66,13 @@ def main():
         for index in range(2):
             request={'investigation_id':session.evidence.id,'step_id':'search-'+str(index),
                 'operation':'strings','tool_id':'ripgrep','target':session.target.as_dict(),
-                'workspace':str(workspace),'options':{'pattern':'QUARTZ_TOOL_ACCEPTANCE=42','fixed_strings':False}}
+                'workspace':str(workspace),'options':{'pattern':'SPES_TOOL_ACCEPTANCE=42','fixed_strings':False}}
             # strings schema intentionally excludes arbitrary flags.
             request['options'].pop('fixed_strings')
             receipt=gateway.execute(request,event)
             assert receipt['status']=='completed' and receipt['exit_code']==0
             assert receipt['cleanup_receipt']['status']=='confirmed'
-            assert any(b'QUARTZ_TOOL_ACCEPTANCE=42' in (workspace/a['path']).read_bytes() for a in receipt['artifacts'])
+            assert any(b'SPES_TOOL_ACCEPTANCE=42' in (workspace/a['path']).read_bytes() for a in receipt['artifacts'])
             again=gateway.execute(request,event)
             assert again['replayed_receipt'] and again['process_identity']==receipt['process_identity']
             receipts.append(receipt)

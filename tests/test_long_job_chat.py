@@ -69,7 +69,7 @@ class FakeChat(LongJobChatMixin, JobPlannerMixin):
 
     def _answer_without_agents(self, cid, text, answer):
         self.store.append_message(cid, "user", text, sender="user")
-        note = self.store.append_message(cid, "assistant", answer, sender="quartz")
+        note = self.store.append_message(cid, "assistant", answer, sender="spes")
         return {"assistant_message": note}
 
     def send_message(self, text, agent=None, conversation_id=None, write=False, confirm_write=False, full_access=False,
@@ -88,9 +88,9 @@ class LongJobChatTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.project = Path(self.tmp.name) / "game"
         self.project.mkdir()
-        self.env = patch.dict(os.environ, {"QUARTZ_JOBS_HOME": str(Path(self.tmp.name) / "jobs")})
+        self.env = patch.dict(os.environ, {"SPES_JOBS_HOME": str(Path(self.tmp.name) / "jobs")})
         self.env.start()
-        # No real copies in ~/.quartz/checkpoints from tests.
+        # No real copies in ~/.spes/checkpoints from tests.
         self.cp = [patch("core.long_job.baseline_checkpoint", return_value={"status": "snapshot", "ref": "b"}),
                    patch("core.long_job.milestone_checkpoint", return_value={"status": "snapshot", "ref": "m"}),
                    # Never this machine's real usage record (17 Nov: a "full" Claude record made
@@ -131,7 +131,7 @@ class LongJobChatTests(unittest.TestCase):
         ledger = chat._jobs()[job["id"]].ledger
         self.assertEqual(ledger.data["project_path"], str(self.project.resolve()))  # never a free path
         self.assertEqual(ledger.data["models"]["claude"]["model"], "claude-opus-5-5")
-        notes = [m["content"] for m in chat.store.conv["messages"] if m["sender"] == "quartz"]
+        notes = [m["content"] for m in chat.store.conv["messages"] if m["sender"] == "spes"]
         self.assertTrue(notes[0].startswith("Uzun iş başladı"))
 
     def test_writer_limit_hands_the_milestone_to_fides(self):
@@ -143,7 +143,7 @@ class LongJobChatTests(unittest.TestCase):
         self.assertEqual(self.wait_done(chat, job["id"]), "done")
         self.assertEqual([s["agent"] for s in chat.sent], ["collaboration", "codex"])
         self.assertIn("Fides", chat.sent[1]["text"])
-        notes = " ".join(m["content"] for m in chat.store.conv["messages"] if m["sender"] == "quartz")
+        notes = " ".join(m["content"] for m in chat.store.conv["messages"] if m["sender"] == "spes")
         self.assertIn("Yazıcı Fatum → Fides", notes)
 
     def test_a_reviewer_at_its_limit_does_not_move_the_writer(self):
@@ -308,7 +308,7 @@ class FinishCallTests(LongJobChatTests):
         with patch("core.long_job.keep_awake"):
             job = chat.job_start(self.spec(git_branch=None))
             self.assertEqual(self.wait_done(chat, job["id"]), "done")
-        last = [m for m in chat.store.conv["messages"] if m["sender"] == "quartz"][-1]
+        last = [m for m in chat.store.conv["messages"] if m["sender"] == "spes"][-1]
         self.assertTrue(last["metadata"].get("report"))
         self.assertIn("Uzun iş bitti", last["content"])
         self.assertIn("✔ Yürüme", last["content"])

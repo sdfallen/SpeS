@@ -1,6 +1,6 @@
 """
 create_icon.py
-Creates the Quartz icon files needed for the exe.
+Creates the SpeS icon files needed for the exe.
 Run once: python create_icon.py
 """
 
@@ -9,7 +9,7 @@ import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-def create_quartz_icon():
+def create_spes_icon():
     sizes = [16, 32, 48, 64, 128, 256]
     images = []
 
@@ -54,7 +54,7 @@ def create_quartz_icon():
         images.append(img)
 
     # Save as .ico
-    ico_path = os.path.join(BASE_DIR, "quartz.ico")
+    ico_path = os.path.join(BASE_DIR, "spes.ico")
     images[0].save(
         ico_path,
         format="ICO",
@@ -64,11 +64,11 @@ def create_quartz_icon():
     print(f"Icon saved: {ico_path}")
 
     # Save as .png too
-    png_path = os.path.join(BASE_DIR, "quartz.png")
+    png_path = os.path.join(BASE_DIR, "spes.png")
     images[-1].save(png_path)
     print(f"PNG saved: {png_path}")
 
 if __name__ == "__main__":
-    create_quartz_icon()
+    create_spes_icon()
     print("Done!")
     input("Press Enter to close...")

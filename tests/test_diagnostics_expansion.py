@@ -20,7 +20,7 @@ class RepairTests(unittest.TestCase):
         self.base, self.ref = self.root/'app', self.root/'reference'
         for folder in (self.base, self.ref):
             folder.mkdir()
-            (folder/'Quartz.exe').write_bytes(b'identical-test-build')
+            (folder/'SpeS.exe').write_bytes(b'identical-test-build')
             for name in PackageRepair.ALLOWED:
                 file = folder/name
                 file.parent.mkdir(parents=True, exist_ok=True)
@@ -60,9 +60,9 @@ class RepairTests(unittest.TestCase):
         self.assertFalse((self.root/'backups').exists())
 
     def test_wrong_build_and_modified_reference_rejected(self):
-        (self.ref/'Quartz.exe').write_bytes(b'other build')
+        (self.ref/'SpeS.exe').write_bytes(b'other build')
         with self.assertRaises(ValueError): self.service.prepare(self.ref)
-        (self.ref/'Quartz.exe').write_bytes(b'identical-test-build')
+        (self.ref/'SpeS.exe').write_bytes(b'identical-test-build')
         (self.ref/PackageRepair.ALLOWED[0]).write_bytes(b'modified reference')
         with self.assertRaises(ValueError): self.service.prepare(self.ref)
 

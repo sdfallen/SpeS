@@ -19,5 +19,5 @@ class ReviewWiringTests(unittest.TestCase):
 
     def test_archived_notion_tools_do_not_mount_in_main_chat(self):
         self.assertNotIn('syncNotionTools(', gui._HTML)
-        self.assertNotIn('quartz-notion-tools', gui._HTML)
+        self.assertNotIn('spes-notion-tools', gui._HTML)
         self.assertNotIn('data-notion-permission', gui._HTML)

@@ -18,16 +18,16 @@ class DescribeActivityTests(unittest.TestCase):
                          "Komut çalıştırıyor: python -m pytest tests")
         self.assertEqual(describe_activity("codex", codex({"type": "item.completed", "item": {"type": "file_change", "changes": [{"path": r"C:\Users\x\proj\core\app.py"}]}})),
                          "Dosya düzenliyor: app.py")
-        self.assertEqual(describe_activity("codex", codex({"type": "item.started", "item": {"type": "mcp_tool_call", "server": "quartz", "tool": "desktop_observe"}})),
+        self.assertEqual(describe_activity("codex", codex({"type": "item.started", "item": {"type": "mcp_tool_call", "server": "spes", "tool": "desktop_observe"}})),
                          "Ekranı inceliyor")
 
     def test_antigravity_tools_show_the_leaf_path_or_query(self):
         step = lambda tool, **p: {"event": "step_update", "step_update": {"tool_name": tool, "state": "RUNNING", "tool_info": {"parameters": p}}}
         self.assertEqual(describe_activity("antigravity", agy(step("view_file", AbsolutePath="/home/u/secret-dir/agent_chat.py"))), "Dosya okuyor: agent_chat.py")
         self.assertEqual(describe_activity("antigravity", agy(step("grep_search", Query="describe_activity"))), "Kodda arıyor: describe_activity")
-        self.assertEqual(describe_activity("antigravity", agy(step("mcp_quartz-desktop_desktop_act"))), "Pencerede işlem yapıyor")
+        self.assertEqual(describe_activity("antigravity", agy(step("mcp_spes-desktop_desktop_act"))), "Pencerede işlem yapıyor")
         self.assertEqual(describe_activity("antigravity", agy(step("some_new_tool"))), "Araç kullanıyor: some_new_tool")
-        self.assertEqual(describe_activity("antigravity", agy(step("quartz__desktop_act"))), "Pencerede işlem yapıyor")
+        self.assertEqual(describe_activity("antigravity", agy(step("spes__desktop_act"))), "Pencerede işlem yapıyor")
         self.assertEqual(describe_activity("antigravity", agy({"event": "step_update", "step_update": {"text_delta": "Mer"}})), "Yanıt yazıyor…")
 
     def test_long_or_secret_bearing_commands_are_cut(self):

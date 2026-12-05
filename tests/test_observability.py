@@ -38,8 +38,8 @@ class ObservabilityTests(unittest.TestCase):
         self.assertEqual(response["request_id"], "chat-1")
 
     def test_file_logging_uses_rotation(self):
-        quartz_logger = get_logger("test.rotation")
-        handlers = [h for h in quartz_logger.handlers
+        spes_logger = get_logger("test.rotation")
+        handlers = [h for h in spes_logger.handlers
                     if isinstance(h, RotatingFileHandler)]
         self.assertEqual(len(handlers), 1)
         self.assertGreater(handlers[0].maxBytes, 0)

@@ -16,7 +16,7 @@ class Api:
 
 
 HTML = """<!doctype html><html><body style="font:22px sans-serif;background:#142536;color:white;padding:28px">
-<h2>Quartz Disposable Desktop Test</h2><p>No game, no user documents, no external network.</p>
+<h2>SpeS Disposable Desktop Test</h2><p>No game, no user documents, no external network.</p>
 <p>Visual challenge number: <b>4826</b></p>
 <label for="entry">Test text: </label><input id="entry" aria-label="Test text" style="font-size:24px;width:340px" />
 <button id="test" style="display:block;margin:35px 0 0 260px;padding:20px;font-size:22px">TEST BUTTON</button>
@@ -28,5 +28,5 @@ await window.pywebview.api.record(text,count);};</script></body></html>"""
 
 
 if __name__ == "__main__":
-    webview.create_window("Quartz Disposable Desktop Test", html=HTML, js_api=Api(), width=850, height=550)
+    webview.create_window("SpeS Disposable Desktop Test", html=HTML, js_api=Api(), width=850, height=550)
     webview.start()

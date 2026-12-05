@@ -51,7 +51,7 @@ def main():
     project.mkdir()
     (project / 'project.godot').write_text('''config_version=5
 [application]
-config/name="Quartz isolated PCK experiment"
+config/name="SpeS isolated PCK experiment"
 [debug]
 file_logging/enable_file_logging=false
 [rendering]
@@ -121,7 +121,7 @@ func _initialize():
         gateway = InvestigationToolGateway(session, None, workspace=workspace,
             policy=InvestigationPolicy(effects=frozenset({'read_target', 'write_workspace'})), tool_specs={})
         request = {'investigation_id': session.evidence.id, 'step_id': 'godot-' + name,
-            'operation': 'analyze', 'tool_id': 'quartz-builtin-analysis', 'target': session.target.as_dict(), 'options': {},
+            'operation': 'analyze', 'tool_id': 'spes-builtin-analysis', 'target': session.target.as_dict(), 'options': {},
             'workspace': str(workspace), 'deadline_monotonic': deadline, 'max_output_bytes': 512 * 1024}
         report = AnalysisService().analyze(request, gateway, event)
         save(run / (name + '-analysis.json'), report)
@@ -136,7 +136,7 @@ func _initialize():
     save(run / 'manifest.json', {'schema_version': 1, 'engine_source_tool': str(approved_engine),
         'engine_sha256': before, 'engine_size': engine.stat().st_size, 'engine_source_unchanged': True,
         'analysis_identity': AnalysisService.runtime_identity(), 'fixture_hashes': setup_hashes, 'process': process,
-        'reports': reports, 'scope': 'Actual headless Godot4.7.1 resource-pack experiment in new isolated project; static facade never executes target. No Quartz/UI/game acceptance.',
+        'reports': reports, 'scope': 'Actual headless Godot4.7.1 resource-pack experiment in new isolated project; static facade never executes target. No SpeS/UI/game acceptance.',
         'native_engine_binary_analysis': 'Unavailable: actual178997256-byte engine exceeds bounded128MiB reader; PCKs analyzed instead.'})
     print(str(run / 'manifest.json'))
 

@@ -9,7 +9,7 @@
 ## Ne yapıldı
 
 `ui/document.py` doküman başına (`DOCUMENT_HEAD`) küçük bir renderer ekler:
-`window.QuartzNotionTools = {version: 1, update(payload, context), reset()}`.
+`window.SpeSNotionTools = {version: 1, update(payload, context), reset()}`.
 
 - Panel `#notionToolsPanel`, ilk `update` çağrısında `#desktopTaskBar`'ın hemen
   altına bağlanır. Ana sohbetin içindedir, ayrı bir görev ekranı yoktur.
@@ -21,7 +21,7 @@
     başlatılmaz".
 - Tüm metin `textContent` ile yazılır. Kaynakta `innerHTML`, `eval`, `pywebview`,
   `.click(`, `fetch` yoktur; bunu bir test kontrol ediyor.
-- Ayrı `<script id="quartz-notion-tools">` etiketi kullanıldı. `gui.py`'nin
+- Ayrı `<script id="spes-notion-tools">` etiketi kullanıldı. `gui.py`'nin
   `<script>` bloğu ve `check_gui_javascript.py` sözleşmesi değişmedi.
 
 ### Durumlar (yalnız backend verisinden)
@@ -35,7 +35,7 @@
 | `observing` / `awaiting_approval` / `executing` / `verifying` | Gözlem / İzin bekleniyor (+ istenen kapsam, "izin kartından") / Yürütülüyor / Sonuç doğrulanıyor |
 | `completed` + `verified` | "Tamamlandı ve doğrulandı" (yeşil); **yalnız bu kombinasyon** |
 | `completed` + `observed` | "Tamamlandı · sonuç gözlendi, doğrulanmadı" |
-| `completed` + `none`/eksik/bilinmeyen | "Ajan tamamlandığını bildirdi · Quartz doğrulamadı" |
+| `completed` + `none`/eksik/bilinmeyen | "Ajan tamamlandığını bildirdi · SpeS doğrulamadı" |
 | `blocked` / `failed` / `cancelled` | Engellendi / Başarısız oldu / İptal edildi |
 | Bilinmeyen `state` | "Durum bilinmiyor", tahmin yapılmaz |
 
@@ -110,7 +110,7 @@ Fail ve error kümesi baseline ile ad ad aynı (21 test). Hepsinin nedeni Window
 ## Ekran kanıtı ve kaynağı
 
 **Ortam:** Linux Chromium (Playwright). Production `gui._HTML` sahte bir
-pywebview API ile açıldı ve `QuartzNotionTools.update(...)` elle çağrıldı, çünkü
+pywebview API ile açıldı ve `SpeSNotionTools.update(...)` elle çağrıldı, çünkü
 `gui.py` çağrısı henüz yok. Bu **mock UI kanıtıdır**; paketli Windows/WebView2
 kabulü değildir.
 
@@ -131,12 +131,12 @@ Yerelde `labs/claude-handoff/notion-tools-ui/` altında duruyor.
    - `pollUiEvents()`: `chat_status` dalında, `syncAgentUI` sonrasında.
 
    ```js
-   window.QuartzNotionTools?.update(data.notion_tools,
+   window.SpeSNotionTools?.update(data.notion_tools,
      {conversationId: currentConvId, agent: mainAgentSelect?.value || conv.agent});
    ```
 
    Sohbet değiştiğinde (`switched`, `chat_select`, `chat_new`, silme) önce
-   `window.QuartzNotionTools?.reset()` çağrılmalı.
+   `window.SpeSNotionTools?.reset()` çağrılmalı.
 2. **Backend `chat_status().data.notion_tools`:** PLAN şeması. Ek olarak şu
    alanlar isteniyor:
    - `task.revision`: aynı görev içinde monoton artan tamsayı.
@@ -182,7 +182,7 @@ Yerelde `labs/claude-handoff/notion-tools-ui/` altında duruyor.
 4. Kartı **reddedin**: panel "İptal edildi" olmalı ve sonraki olaylarla yeniden
    "Yürütülüyor"a dönmemeli.
 5. Yeniden tetikleyip onaylayın: Yürütülüyor → Sonuç doğrulanıyor →
-   backend `verified` vermedikçe "Quartz doğrulamadı".
+   backend `verified` vermedikçe "SpeS doğrulamadı".
 6. Yürütme sırasında görev şeridindeki "Görevi durdur"a basın. Tek
    `desktop_task_stop` çağrısı gitmeli ve yeni yerel işlem başlamamalı.
 7. Sohbet değiştirin: eski görev yeni sohbette görünmemeli.

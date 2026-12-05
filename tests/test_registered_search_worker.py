@@ -21,7 +21,7 @@ from core.artifact_diagnostics import ArtifactDiagnosticsService
 from core.tool_workbench import ToolWorkbench
 from core.tool_workbench.catalog import BUILTIN_MANIFESTS, ToolCatalog
 
-MARKER = 'QUARTZ_REGISTERED_WORKER_REAL_MATCH'
+MARKER = 'SPES_REGISTERED_WORKER_REAL_MATCH'
 
 
 class RecordingWorkbench(ToolWorkbench):
@@ -64,7 +64,7 @@ class RegisteredSearchWorker(unittest.TestCase):
                 'sys.exit(0 if found else 1)\n')
         self.archive = data.getvalue()
         self.manifest = replace(BUILTIN_MANIFESTS['ripgrep'], name='Registered test fixture (not official rg)',
-            version='fixture1', pinned_revision='fixture1', source_url='https://github.com/quartz-tests/fixture/archive.zip',
+            version='fixture1', pinned_revision='fixture1', source_url='https://github.com/spes-tests/fixture/archive.zip',
             package_digest=hashlib.sha256(self.archive).hexdigest(), executable_subpath='fixture_rg.py', platform=['any'])
         self.created = []
         def create(*,workspace_dir):

@@ -18,7 +18,7 @@ class WorkPanelTests(unittest.TestCase):
         (self.project / "css" / "style.css").write_text("h1{color:purple}", encoding="utf-8")
         (self.project / "README.md").write_text("# Kafe", encoding="utf-8")
         (self.project / "gizli.txt").write_text("sonuçlarda yok", encoding="utf-8")
-        self.env = patch.dict("os.environ", {"QUARTZ_ATTACHMENTS_HOME": str(base / "att")})
+        self.env = patch.dict("os.environ", {"SPES_ATTACHMENTS_HOME": str(base / "att")})
         self.env.start()
         self.chat = make_chat(base)
         from core.attachments import AttachmentStore

@@ -16,12 +16,12 @@ if (-not $compiler) {
 }
 $package = (Resolve-Path -LiteralPath $PackageDir).Path
 if ($Version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw 'Geçersiz sürüm.' }
-if (-not $OutputDir) { $OutputDir = Join-Path $root "dist\releases\Quartz-$Version" }
+if (-not $OutputDir) { $OutputDir = Join-Path $root "dist\releases\SpeS-$Version" }
 $output = [System.IO.Path]::GetFullPath($OutputDir)
-if (Test-Path -LiteralPath (Join-Path $output "QuartzSetup-$Version.exe")) { throw 'Mevcut setup üzerine yazılmaz.' }
-$app = Join-Path $package 'Quartz.exe'
+if (Test-Path -LiteralPath (Join-Path $output "SpeSSetup-$Version.exe")) { throw 'Mevcut setup üzerine yazılmaz.' }
+$app = Join-Path $package 'SpeS.exe'
 if (-not (Test-Path -LiteralPath $app)) {
-    throw 'Quartz.exe bulunamadı. Önce build.py çalıştırılmalı.'
+    throw 'SpeS.exe bulunamadı. Önce build.py çalıştırılmalı.'
 }
 Push-Location -LiteralPath $root
 try {
@@ -29,7 +29,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Paket gizlilik denetimi başarısız.' }
     & python -B scripts/verify_desktop_package.py $app
     if ($LASTEXITCODE -ne 0) { throw 'Paket kaynak eşleşmesi başarısız.' }
-    & $compiler "/DPackageDir=$package" "/DReleaseOutput=$output" "/DMyAppVersion=$Version" (Join-Path $root 'installer\Quartz.iss')
+    & $compiler "/DPackageDir=$package" "/DReleaseOutput=$output" "/DMyAppVersion=$Version" (Join-Path $root 'installer\SpeS.iss')
 } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw "Kurulum derlemesi başarısız: $LASTEXITCODE" }
-Write-Host "Hazır: $output\QuartzSetup-$Version.exe"
+Write-Host "Hazır: $output\SpeSSetup-$Version.exe"

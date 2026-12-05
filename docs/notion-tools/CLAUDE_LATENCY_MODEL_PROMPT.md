@@ -47,7 +47,7 @@ selection_supported:false, managed_by:notion, reason:string.
 3. Kullanıcı Notion'da değiştirip yayımladıktan sonra mevcut force refresh
    yoluyla gerçek model bilgisi yenilensin. Polling'de yeni ağ çağrısı üretme.
 4. Güvenilir yönetim bağlantısı mevcutsa açılabilir; URL biçimi tahmin etme.
-5. Doğrudan Quartz içinden seçim desteklenmiyorsa bu kısıtı görünür tut.
+5. Doğrudan SpeS içinden seçim desteklenmiyorsa bu kısıtı görünür tut.
    Bu teslimi "model seçimi tamamen entegre" olarak raporlama.
 6. Kullanıcının seçimine müdahale etme, yayını otomatik değiştirme.
 
@@ -59,7 +59,7 @@ selection_supported:false, managed_by:notion, reason:string.
 3. Görev aşamaları gerçek backend durumundan gelsin. İlerleme yüzdesi uydurma.
 4. Yeni metadata.timings alanını isteğe bağlı ayrıntıda göster:
    request_count, request_ms, submit_response_ms, first_text_ms, total_ms.
-   first_text_ms, Quartz'ın ilk metni gözlemleme süresidir; modelin gerçek
+   first_text_ms, SpeS'ın ilk metni gözlemleme süresidir; modelin gerçek
    token üretim gecikmesi değildir. request_ms ağ/CLI toplamıdır; yalnız
    sunucunun hesaplama süresi değildir. Eksik ölçümü sıfır gösterme.
 5. Rutin durum yenilemesinde tüm konuşmayı yeniden kurup animasyon başlatma.
@@ -73,7 +73,7 @@ backend'e gitmemesi; kısmi metin, aynı mesajın güncellenmesi, Stop ve izin
 kartı, sohbet değiştirme, reduced motion. Polling UI thread'ini kilitlemesin.
 
 Gerçek paketli GUI testi yapabiliyorsan izole profil ve mevcut güvenli akışı
-kullan. Kullanıcının Quartz'ını kapatma veya EXE'sini değiştirme. Kullanıcı
+kullan. Kullanıcının SpeS'ını kapatma veya EXE'sini değiştirme. Kullanıcı
 verisi/kimlik bilgisi kopyalama. Erişim engelinde BLOCKED yaz; mock tarayıcı
 ve CLI testini paketli GUI kabulü olarak sunma.
 

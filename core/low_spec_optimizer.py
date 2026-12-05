@@ -88,7 +88,7 @@ def detect_hardware_profile(force_refresh: bool = False) -> dict[str, Any]:
     total_gb, avail_gb, mem_pct = _query_windows_memory()
     cpu_cores = os.cpu_count() or 2
 
-    env_override = os.environ.get("QUARTZ_LOW_SPEC", "").strip().lower()
+    env_override = os.environ.get("SPES_LOW_SPEC", "").strip().lower()
     if env_override in {"1", "true", "yes", "on"}:
         low_spec = True
     elif env_override in {"0", "false", "no", "off"}:
@@ -182,7 +182,7 @@ def trim_working_set(
                     current = psutil.Process()
                     for child in current.children(recursive=True):
                         cname = (child.name() or "").lower()
-                        if "webview2" not in cname and "quartz" not in cname:
+                        if "webview2" not in cname and "spes" not in cname:
                             continue
                         h_child = kernel32.OpenProcess(
                             PROCESS_SET_QUOTA | PROCESS_QUERY_LIMITED_INFORMATION,
@@ -232,13 +232,13 @@ def measure_process_tree_resources(
         total_cpu = 0.0
         total_threads = 0
         breakdown = {
-            "quartz_rss_mb": 0.0,
+            "spes_rss_mb": 0.0,
             "webview2_rss_mb": 0.0,
             "cli_rss_mb": 0.0,
-            "quartz_cpu_pct": 0.0,
+            "spes_cpu_pct": 0.0,
             "webview2_cpu_pct": 0.0,
             "cli_cpu_pct": 0.0,
-            "quartz_threads": 0,
+            "spes_threads": 0,
             "webview2_threads": 0,
             "cli_threads": 0,
         }
@@ -263,10 +263,10 @@ def measure_process_tree_resources(
                     breakdown["webview2_rss_mb"] += rss / 1048576
                     breakdown["webview2_cpu_pct"] += cpu
                     breakdown["webview2_threads"] += threads
-                elif p.pid == root.pid or name in {"quartz.exe", "python.exe", "pythonw.exe"}:
-                    breakdown["quartz_rss_mb"] += rss / 1048576
-                    breakdown["quartz_cpu_pct"] += cpu
-                    breakdown["quartz_threads"] += threads
+                elif p.pid == root.pid or name in {"spes.exe", "python.exe", "pythonw.exe"}:
+                    breakdown["spes_rss_mb"] += rss / 1048576
+                    breakdown["spes_cpu_pct"] += cpu
+                    breakdown["spes_threads"] += threads
                 else:
                     breakdown["cli_rss_mb"] += rss / 1048576
                     breakdown["cli_cpu_pct"] += cpu
@@ -376,7 +376,7 @@ def cleanup_stale_cli_artifacts(
     if base.is_dir():
         try:
             backups = []
-            for item in base.glob("settings.before-quartz-desktop-*.json"):
+            for item in [*base.glob("settings.before-spes-desktop-*.json"), *base.glob("settings.before-quartz-desktop-*.json")]:
                 if item.is_file():
                     try:
                         st = item.stat()

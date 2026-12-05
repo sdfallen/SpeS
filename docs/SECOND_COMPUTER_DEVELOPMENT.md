@@ -1,4 +1,4 @@
-# Başka bir bilgisayarda Quartz geliştirmesine devam etme
+# Başka bir bilgisayarda SpeS geliştirmesine devam etme
 
 Kaynak aktarımı: 31 Ekim 2026. Public kaynak deposu: `https://github.com/sdfallen/Quartz`.
 Ana dal `main` güncel geliştirme kaynağıdır. Hazır kurulum dosyaları, kişisel
@@ -12,13 +12,13 @@ REA 6.8.0 için Node engine sınırları kaynakta `ReaAdapter.node_supported` il
 kontrol edilir; bu çalışma özel Node 26.13.0 ile doğrulanmıştır.
 
 ```powershell
-git clone https://github.com/sdfallen/Quartz.git Quartz
-cd Quartz
+git clone https://github.com/sdfallen/Quartz.git SpeS
+cd SpeS
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -B scripts/check_gui_javascript.py
 .\.venv\Scripts\python.exe -B scripts/run_safe_tests.py
-.\.venv\Scripts\python.exe quartz_entry.py
+.\.venv\Scripts\python.exe spes_entry.py
 ```
 
 Venv'i aktive etmek zorunlu değildir; yukarıdaki açık interpreter yolları
@@ -29,7 +29,7 @@ testleri SKIPPED olabilir. Bu atlamalar başarı olarak yorumlanmamalıdır.
 ## 2. Yeni bilgisayarın hesapları
 
 Codex Desktop ve Antigravity Desktop/IDE kurmayın; bu proje bunları gerektirmez.
-İlk açılışta **Hesabımla bağlan** akışını kullanın. Quartz eksik CLI'yi hazırlayabilir;
+İlk açılışta **Hesabımla bağlan** akışını kullanın. SpeS eksik CLI'yi hazırlayabilir;
 ChatGPT/Google girişini resmî pencerede siz tamamlayın. Tek sağlayıcıyla başlanabilir.
 API anahtarı ayrı, isteğe bağlı ve kendi API kotasına tabi yoldur.
 
@@ -38,7 +38,7 @@ dosyasını Git'e eklemeyin. Yeni bilgisayarda kendi bağlantısını oluşturun
 WebView2 yoksa başlangıçtaki Microsoft runtime kurulum adımını tamamlayın.
 
 Squad 0.7.6 yardımcısı `assets/bin/` altında lisansıyla bulunur. Yerel proje
-yollarını Quartz içinden bu bilgisayara göre ekleyin; raporlardaki `C:\Users\LENAVO`
+yollarını SpeS içinden bu bilgisayara göre ekleyin; raporlardaki `C:\Users\LENAVO`
 ve diğer eski yollar canlı yapılandırma talimatı değildir. ASTER varlıkları,
 Warband kurulumu ve Universal Modder bu repoda bulunmaz; ayrıca yetkili kurulum gerekir.
 
@@ -48,14 +48,14 @@ Warband kurulumu ve Universal Modder bu repoda bulunmaz; ayrıca yetkili kurulum
 .\.venv\Scripts\python.exe -B scripts/prepare_rea_tool.py
 ```
 
-REA 6.8.0 sabitlenmiştir. Kurulum kullanıcıya özel `%LOCALAPPDATA%\Quartz\tools\rea`
+REA 6.8.0 sabitlenmiştir. Kurulum kullanıcıya özel `%LOCALAPPDATA%\SpeS\tools\rea`
 altındadır; özel Node gerekirse resmî kaynaktan hash doğrulamalı hazırlanır.
 Global Node, PATH, CLI hesapları veya ajan MCP kayıtları değiştirilmez.
 İnternet gerekir; Ghidra/Java bu statik PyInstaller dilimi için gerekli değildir.
 
 Var olan uyumlu Node/npm için isteğe bağlı `--node C:\...\node.exe` kullanılabilir.
 Eski bilgisayardaki `.codex/backups` yollarını yeni makineye sabitlemeyin.
-İlk sürüm yalnız kendi Quartz paketini salt okunur inceler; otomatik onarım yapmaz.
+İlk sürüm yalnız kendi SpeS paketini salt okunur inceler; otomatik onarım yapmaz.
 
 ## 4. Derleme ve paket teşhisi
 
@@ -63,23 +63,23 @@ Eski bilgisayardaki `.codex/backups` yollarını yeni makineye sabitlemeyin.
 .\.venv\Scripts\python.exe -B build.py --require-brand
 ```
 
-Komut güvenli testleri çalıştırır, Desktop MCP guard'ını ve Quartz'ı ayrı staging
+Komut güvenli testleri çalıştırır, Desktop MCP guard'ını ve SpeS'ı ayrı staging
 klasörüne derler, sonra paket/kaynak eşleşmesini doğrular. Son satırdaki staging
 yolunu kullanın. Mevcut çalışma dağıtımı `--deploy` verilmedikçe değiştirilmez.
 
 ```powershell
-.\.venv\Scripts\python.exe -B scripts/prepare_distribution.py "<staging>\dist\Quartz" "<yeni-temiz-klasör>\Quartz"
+.\.venv\Scripts\python.exe -B scripts/prepare_distribution.py "<staging>\dist\SpeS" "<yeni-temiz-klasör>\SpeS"
 ```
 
 Bu adım kişisel veri denetimi ve `release-manifest.json` oluşturur. Derlenmiş
-temiz klasördeki Quartz'ı açıp `Öz teşhis başlat` yazın. `REA olmadan öz teşhis başlat`
-ve `Öz teşhisi durdur` da desteklenir. Kaynak modunda Quartz.exe bulunmadığından
+temiz klasördeki SpeS'ı açıp `Öz teşhis başlat` yazın. `REA olmadan öz teşhis başlat`
+ve `Öz teşhisi durdur` da desteklenir. Kaynak modunda SpeS.exe bulunmadığından
 paket kontrolünün NOT_TESTED olması normaldir.
 
 Uygun bakım ortamında gerçek backend/REA testi:
 
 ```powershell
-.\.venv\Scripts\python.exe -B scripts/accept_self_diagnostics.py "<temiz-paket>\Quartz" "<özel-kanıt-klasörü>"
+.\.venv\Scripts\python.exe -B scripts/accept_self_diagnostics.py "<temiz-paket>\SpeS" "<özel-kanıt-klasörü>"
 ```
 
 Bu CLI harness'i açıkça verilen kendi test paketini salt okunur inceler;
@@ -96,7 +96,7 @@ Bu CLI harness'i açıkça verilen kendi test paketini salt okunur inceler;
 - Açık kabul: aktif masaüstünde paketlenmiş ana sohbetten gönderim → gerçek kart
   ilerlemesi → sonuç ve iptal/yeni iş. Önceki ortamda görüntü yakalama ve tıklama
   geometrisi engellendi; bu kabul tamamlanmış sayılmıyor.
-- Genel `Quartz'ı kontrol et` ifadesi için doğal yönlendirme, frontend tarafında
+- Genel `SpeS'ı kontrol et` ifadesi için doğal yönlendirme, frontend tarafında
   dar bir sonraki kapsamdır. Şimdilik yukarıdaki doğrulanmış komutları kullanın.
 - Yeni makinede resmî hesap girişleri ve gerçek model yanıtı ayrıca test edilmeli.
 - Arayüz görsel kalitesi ve düşük donanım performansı kaynak testlerinden

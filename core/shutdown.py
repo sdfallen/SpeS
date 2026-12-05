@@ -117,7 +117,7 @@ class ShutdownCoordinator:
                             callback = lambda: False
                         operation['result'] = {'status':'pending'}
                         worker = threading.Thread(target=self._perform, args=(callback, operation),
-                            name='quartz-stop-'+name, daemon=False)
+                            name='spes-stop-'+name, daemon=False)
                         operation['thread'] = worker
                         try: worker.start()
                         except Exception as exc:

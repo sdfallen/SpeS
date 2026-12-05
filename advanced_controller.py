@@ -27,8 +27,8 @@ from typing import Optional
 from logger import get_logger
 
 log = get_logger(__name__)
-QUARTZ_POWER_PLAN_NAME = "Quartz Sessiz Uzaktan Erişim"
-QUARTZ_POWER_PLAN_MATCH = "Quartz Sessiz Uzaktan"
+SPES_POWER_PLAN_NAME = "SpeS Sessiz Uzaktan Erişim"
+SPES_POWER_PLAN_MATCH = "SpeS Sessiz Uzaktan"
 
 # ── Selenium (optional) ───────────────────────────────────────────────────────
 try:
@@ -324,7 +324,7 @@ def vscode_create_and_run(
     ext = ext_map.get(language.lower(), ".py")
 
     if not filename:
-        filename = "quartz_code" + ext
+        filename = "spes_code" + ext
 
     if not any(filename.endswith(e)
                for e in ext_map.values()):
@@ -541,7 +541,7 @@ def system_sleep() -> str:
     return "Sleep not supported"
 
 
-def quartz_mode() -> str:
+def spes_mode() -> str:
     """Enable SpeS's low-noise, always-online power profile on Windows."""
     if platform.system() != "Windows":
         return "SpeS Mode is only available on Windows."
@@ -555,7 +555,7 @@ def quartz_mode() -> str:
         listed = (raw_listing.decode(errors="replace")
                   if isinstance(raw_listing, bytes) else str(raw_listing))
         line = next((entry for entry in listed.splitlines()
-                     if QUARTZ_POWER_PLAN_MATCH.casefold() in entry.casefold()), None)
+                     if SPES_POWER_PLAN_MATCH.casefold() in entry.casefold()), None)
         match = re.search(
             r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}",
             line or "")

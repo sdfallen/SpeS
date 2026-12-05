@@ -1,4 +1,4 @@
-# Quartz mimarisi
+# SpeS mimarisi
 
 Güncel sistem piramidi ve geçiş sözleşmesi:
 [docs/architecture/PYRAMID.md](docs/architecture/PYRAMID.md).

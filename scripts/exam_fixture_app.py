@@ -16,7 +16,7 @@ import time
 
 import webview
 
-TITLE = "Quartz Sinav Test Uygulamasi"
+TITLE = "SpeS Sinav Test Uygulamasi"
 
 
 class Api:
@@ -61,7 +61,7 @@ def _html(*, disabled_button: bool = False) -> str:
     disabled_attr = " disabled aria-disabled=\"true\"" if disabled_button else ""
     return f"""<!doctype html><html><head><meta charset="utf-8"></head>
 <body style="font:20px 'Segoe UI',sans-serif;background:#16202e;color:#f2f4f8;padding:26px">
-<h2 style="margin:0 0 6px">Quartz Sinav Test Uygulamasi</h2>
+<h2 style="margin:0 0 6px">SpeS Sinav Test Uygulamasi</h2>
 <p style="margin:0 0 22px;color:#aab4c4">Tek kullanimlik test penceresi. Ag yok, kullanici dosyasi yok.</p>
 <label for="entry">Test metni: </label>
 <input id="entry" aria-label="Test metni" style="font-size:22px;width:420px" autocomplete="off" />
@@ -87,7 +87,7 @@ def main():
     args = parser.parse_args()
     state = Path(args.state).resolve()
     state.parent.mkdir(parents=True, exist_ok=True)
-    # Lower right, so it does not cover Quartz's rail or composer during a live run.
+    # Lower right, so it does not cover SpeS's rail or composer during a live run.
     webview.create_window(
         TITLE,
         html=_html(disabled_button=args.disabled_button),

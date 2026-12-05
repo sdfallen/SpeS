@@ -1,4 +1,4 @@
-# Quartz sistem piramidi — çalışma sözleşmesi
+# SpeS sistem piramidi — çalışma sözleşmesi
 
 Tarih: 2026-11-01. İncelenen kaynak baseline: e2ce872. Bu belge mevcut
 uygulamanın zaten bu mimaride olduğunu iddia etmez; kontrollü geçiş hedefidir.
@@ -7,7 +7,7 @@ uygulamanın zaten bu mimaride olduğunu iddia etmez; kontrollü geçiş hedefid
 ## Ürün odağı
 
 Tek sohbetten iki ajanla konuşma/geliştirme/uygulama kontrolü. Codex ve
-Antigravity sağlayıcıdır; görev, izin, veri ve başarı tanımının sahibi Quartz'tır.
+Antigravity sağlayıcıdır; görev, izin, veri ve başarı tanımının sahibi SpeS'tır.
 Notion dış ortak hafızadır, uygulamanın üçüncü ajanı veya açılış bağımlılığı
 değildir. ASTER adaptörü dondurulmuş, isteğe bağlı tarihsel alandır.
 
@@ -47,7 +47,7 @@ Kaynak/AST bulgularıdır; canlı hata veya tam güvenlik denetimi değildir.
 | UI ile iş yaşam döngüsü iç içe | gui.py 3920 satır; AST'de 14 core modül import'u; diagnostics_select_application doğrudan ArtifactDiagnosticsService kuruyor | UI yalnız güvenilir kullanıcı seçimi üretir; yaşam döngüsü sahibi uygulama servisinde netleşir |
 | Birden çok görev modeli var | TaskEngine, ContinuityEngine, AgentChatService._active_turn, runtime._runs, NaturalDesktopTask.job | Görev ile run/CLI oturumu ayrımı ve durum eşleştirmesi ortak olmalı; hepsi tek dict'e zorla taşınmamalı |
 | Eski ve yeni sağlayıcı yolları farklı | assistant.py ProviderManager/TaskEngine kullanır; MultiAgentService CLI runtimelarını yönetir; main.py eski yolu lazy açar | Hangi çağrının hangi motora gittiği route haritasıyla görünür olmalı; eski yolu körlemesine silme |
-| Kapanış birden fazla yerde | gui.Api.cleanup_before_exit, IPCServer.stop, runtime.shutdown, quartz_entry.py os._exit(0) | İzin kesme, child stop, receipt flush ve kapanış sonucunun sırası doğrulanmalı; _exit hemen silinmez |
+| Kapanış birden fazla yerde | gui.Api.cleanup_before_exit, IPCServer.stop, runtime.shutdown, spes_entry.py os._exit(0) | İzin kesme, child stop, receipt flush ve kapanış sonucunun sırası doğrulanmalı; _exit hemen silinmez |
 | UI-servis sınırı henüz kısmi | ui/styles.py ve document.py ayrılmış; gövde/JS/Api gui.py içinde | gui._HTML uyumluluğu ve JS kontrolü korunarak küçük dilimler |
 | Tamamlanma ile doğrulama ayrı ama her yol için ortak değil | task_outcome.execution_outcome bunu ayırıyor; farklı runtime ve UI state'leri var | Mevcut sözlüğü kullan; model tamamlandı diye kullanıcı hedefi başarılı gösterilmesin |
 | Durum/cache/polling sahipliği parçalı | AsyncSnapshot, GUI polling, service ve provider probe cache'leri | Her bilgi için bir asıl kaynak; UI polling yeni model işi/login başlatmasın |
@@ -67,7 +67,7 @@ Yeni bir TaskEngine yazılmayacak. Önce mevcut kayıtlar arasında eşleme yap�
   session_id: CLI sohbeti. Birbirlerinin yerine kullanılmaz.
 - conversation_id/project_id bağlamdır; scope_ref/izin isteği/generation
   yetkili yerel kayda bağlanır. Uzak model veya Squad mesajı grant oluşturamaz.
-- Provider'a ait thread/session kimlikleri değiştirilmez; gerekirse Quartz
+- Provider'a ait thread/session kimlikleri değiştirilmez; gerekirse SpeS
   correlation kaydıyla bağlanır. Eski sohbetler migrate edilmeden okunur.
 - Execution, evidence, acceptance ve cleanup ayrı alanlar olarak kalır.
   Ortak sonuç için mevcut task_outcome ve run_evidence_store temel alınır.
@@ -98,7 +98,7 @@ UAC, taze gözlem, kapsam ve veri korumalarını kaldırmaz.
 | Sohbet/hafıza/geçmiş/log | Yerel veri ve kanıt katmanı; silme/retention ayrı kullanıcı kararı |
 | Plugin/tool registry ve legacy assistant/voice/mobile | Uyumluluk alanı; route/çağrılma kanıtı çıkarılmadan kaldırma veya startup'ta ağırlaştırma yok |
 | Notion araç ajanı | Durduruldu, UI'dan kaldırıldı; prototip korunur, tekrar aktif edilmez |
-| Notion ortak hafıza | Dış çalışma kaynağı olarak korunur; Quartz'ın açılış şartı değil |
+| Notion ortak hafıza | Dış çalışma kaynağı olarak korunur; SpeS'ın açılış şartı değil |
 | Warband/ASTER | Rafa kaldırıldı; mimari görevinde çalıştırma/değiştirme yok |
 
 ## Geçiş: beş küçük teslim

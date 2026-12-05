@@ -22,7 +22,7 @@ def sign(kind, payload, key):
     body = json.dumps(payload, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
     if len(body.encode()) > 12000 or len(key) != 32:
         raise ValueError('Bridge payload or key invalid')
-    mac = hmac.new(key, f'quartz-readonly/{kind}/v1\n{body}'.encode(), hashlib.sha256).hexdigest()
+    mac = hmac.new(key, f'spes-readonly/{kind}/v1\n{body}'.encode(), hashlib.sha256).hexdigest()
     return json.dumps(dict(v=1, kind=kind, body=body, mac=mac), ensure_ascii=False, separators=(',', ':'))
 
 
@@ -34,7 +34,7 @@ def verify(raw, kind, key):
             type(env['v']) is not int or env['v'] != 1 or env['kind'] != kind or
             not isinstance(env['body'], str) or not isinstance(env['mac'], str)):
         raise ValueError('Invalid bridge envelope')
-    expected = hmac.new(key, f"quartz-readonly/{kind}/v1\n{env['body']}".encode(), hashlib.sha256).hexdigest()
+    expected = hmac.new(key, f"spes-readonly/{kind}/v1\n{env['body']}".encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, env['mac']):
         raise PermissionError('Invalid bridge signature')
     data = json.loads(env['body'])
@@ -46,7 +46,7 @@ def store_bridge_key(target, key):
     import win32cred
     if len(key) != 32: raise ValueError('Invalid bridge key')
     win32cred.CredWrite({'Type': win32cred.CRED_TYPE_GENERIC, 'TargetName': target,
-        'UserName': 'Quartz Notion read-only bridge', 'CredentialBlob': key.hex(),
+        'UserName': 'SpeS Notion read-only bridge', 'CredentialBlob': key.hex(),
         'Persist': win32cred.CRED_PERSIST_LOCAL_MACHINE}, 0)
 
 

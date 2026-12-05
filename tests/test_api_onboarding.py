@@ -32,13 +32,13 @@ class ApiOnboardingTests(unittest.TestCase):
     def test_provider_is_activated_only_after_successful_probe(self):
         provider = {"name": "test", "model": "fake", "api_key": "x",
                     "base_url": "http://unused"}
-        quartz = assistant.GitHubAssistant(
+        spes = assistant.GitHubAssistant(
             client=ProbeClient(), provider=provider, history=[])
         with patch.object(assistant, "OpenAI", ProbeClient), \
                 patch.object(assistant, "save_api_key") as save:
-            result = quartz.configure_api("nvidia", "nvapi-test-secret-value")
+            result = spes.configure_api("nvidia", "nvapi-test-secret-value")
         self.assertTrue(result["configured"])
-        self.assertTrue(quartz.health_status()["llm"]["configured"])
+        self.assertTrue(spes.health_status()["llm"]["configured"])
         save.assert_called_once_with("nvidia", "nvapi-test-secret-value")
 
     def test_first_run_panel_uses_password_input(self):

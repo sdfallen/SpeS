@@ -25,7 +25,7 @@ from core.tool_workbench.acquisition import manifest_fingerprint
 from core.tool_workbench.catalog import BUILTIN_MANIFESTS
 from core.tool_workbench.contracts import AcquisitionPolicy
 
-MARKER='QUARTZ_REGISTERED_SEARCH_LIVE_20261103'
+MARKER='SPES_REGISTERED_SEARCH_LIVE_20261103'
 EXPECTED_SOURCE='https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-pc-windows-msvc.zip'
 EXPECTED_DIGEST='d0f534024c42afd6cb4d38907c25cd2b249b79bbe6cc1dbee8e3e37c2b6e25a1'
 

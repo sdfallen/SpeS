@@ -167,7 +167,7 @@ class OnboardingAutoTests(unittest.TestCase):
     def test_a_source_checkout_never_installs_by_itself(self):
         from core.onboarding import OnboardingService
         service = OnboardingService(base=tempfile.mkdtemp(), installer=FakeInstaller())
-        with patch.dict(os.environ, {"QUARTZ_AUTO_SETUP": ""}):
+        with patch.dict(os.environ, {"SPES_AUTO_SETUP": ""}):
             self.assertEqual(service.auto_setup(), {"state": "off"})
 
 
@@ -176,7 +176,7 @@ class InstallerTests(unittest.TestCase):
         from core import cli_installer
         self.assertEqual(cli_installer.PACKAGES["claude"], "@anthropic-ai/claude-code")
         with tempfile.TemporaryDirectory() as folder:
-            with patch.dict(os.environ, {"QUARTZ_CLAUDE_PATH": ""}), \
+            with patch.dict(os.environ, {"SPES_CLAUDE_PATH": ""}), \
                     patch.object(cli_installer.shutil, "which", return_value=None), \
                     patch.object(cli_installer, "app_root", return_value=Path(folder)):
                 with self.assertRaises(FileNotFoundError):
@@ -266,18 +266,18 @@ class InstallerTests(unittest.TestCase):
     def test_the_uninstaller_removes_what_spes_set_up_and_compiles_cleanly(self):
         import shutil
         import subprocess
-        iss_path = ROOT / "installer" / "Quartz.iss"
+        iss_path = ROOT / "installer" / "SpeS.iss"
         iss = iss_path.read_text(encoding="utf-8")
-        self.assertIn('Type: filesandordirs; Name: "{localappdata}\\Quartz\\bin"', iss)
+        self.assertIn('Type: filesandordirs; Name: "{localappdata}\\SpeS\\bin"', iss)
         for expected in (
-            "quartz_conversations.json",
-            "quartz_projects.json",
+            "spes_conversations.json",
+            "spes_projects.json",
             "cli_connections.json",
-            "quartz_deleted_chats",
-            "{localappdata}\\Quartz\\free_chat",
-            "{localappdata}\\Quartz\\jobs",
-            "{localappdata}\\Quartz\\attachments",
-            "{localappdata}\\Quartz\\auto_setup.json",
+            "spes_deleted_chats",
+            "{localappdata}\\SpeS\\free_chat",
+            "{localappdata}\\SpeS\\jobs",
+            "{localappdata}\\SpeS\\attachments",
+            "{localappdata}\\SpeS\\auto_setup.json",
         ):
             self.assertIn(expected, iss)
         iscc_candidates = [
@@ -290,7 +290,7 @@ class InstallerTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 pkg = Path(tmp) / "pkg"
                 (pkg / "_internal").mkdir(parents=True)
-                (pkg / "Quartz.exe").write_bytes(b"MZ-stub")
+                (pkg / "SpeS.exe").write_bytes(b"MZ-stub")
                 (pkg / "_internal" / "runtime.txt").write_text("ok", encoding="utf-8")
                 (pkg / "README.txt").write_text("SpeS", encoding="utf-8")
                 (pkg / "release-manifest.json").write_text("{}", encoding="utf-8")
@@ -301,7 +301,7 @@ class InstallerTests(unittest.TestCase):
                     capture_output=True, text=True, timeout=60,
                 )
                 self.assertEqual(res.returncode, 0, res.stderr or res.stdout)
-                self.assertTrue((out / "QuartzSetup-1.0.0.exe").is_file())
+                self.assertTrue((out / "SpeSSetup-1.0.0.exe").is_file())
 
     def test_the_first_run_screen_offers_free_chat_and_says_setup_is_automatic(self):
         from ui.shell import SHELL_MARKUP

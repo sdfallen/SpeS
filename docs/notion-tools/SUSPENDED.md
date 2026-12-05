@@ -1,6 +1,6 @@
 # Notion araç ajanı — kullanıcı kararıyla durduruldu
 
-2026-11-01: Kullanıcı, Notion'ı Quartz'ın üçüncü araç ajanı yapma çalışmasını
+2026-11-01: Kullanıcı, Notion'ı SpeS'ın üçüncü araç ajanı yapma çalışmasını
 durdurmayı kabul etti. Gerekçe: sağlanan faydaya kıyasla taşıma/izin/gecikme
 karmaşıklığı. Öncelik Codex + Antigravity sohbeti, kararlılık ve koordinasyondur.
 
@@ -20,5 +20,5 @@ karmaşıklığı. Öncelik Codex + Antigravity sohbeti, kararlılık ve koordin
   arayüzden kaldırılmış sayılmaz; yerel araç prototipi kapalıdır.
 
 Yerel koruma/yedek manifesti Codex backups altında
-quartz-notion-agent-suspended-20261101T151422Z klasöründe.
+spes-notion-agent-suspended-20261101T151422Z klasöründe.
 Bu dosya eski Notion geliştirme planlarının önüne geçen güncel karardır.

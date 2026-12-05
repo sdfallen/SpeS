@@ -3,7 +3,7 @@ import re
 import json
 
 def smalltalk(text):
-    return bool(re.fullmatch(r"\s*(?:naber|nasılsın|selam|merhaba|günaydın|iyi geceler|teşekkürler|sağ ol)(?:\s+(?:dostum|kanka|quartz))?[!?.\s]*", text.casefold()))
+    return bool(re.fullmatch(r"\s*(?:naber|nasılsın|selam|merhaba|günaydın|iyi geceler|teşekkürler|sağ ol)(?:\s+(?:dostum|kanka|spes))?[!?.\s]*", text.casefold()))
 
 def select_tools(schemas, text):
     words = set(re.findall(r"\w+", text.casefold()))

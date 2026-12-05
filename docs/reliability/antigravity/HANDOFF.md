@@ -1,4 +1,4 @@
-# Quartz — Codex İçin Güvenilirlik Devir ve Eylem Planı (Handoff)
+# SpeS — Codex İçin Güvenilirlik Devir ve Eylem Planı (Handoff)
 
 **Tarih:** 25 Ekim 2026  
 **Hazırlayan:** Antigravity (Bağımsız Güvenilirlik İncelemesi)  
@@ -104,7 +104,7 @@ Aşağıda, üretim kodunda çözülmesi gereken **en yüksek değerli 5 minimal
       "blocked: user takeover lease expired": "Operatör pencere kontrol oturumu zaman aşımına uğradı",
   }
   friendly_reason = REASON_LABELS.get(reason, reason)
-  self._event("quartz", f"Görev yürütmesi sona erdi: {friendly_reason}. Kanıt sonucu: {self.job['verification']['status']}.")
+  self._event("spes", f"Görev yürütmesi sona erdi: {friendly_reason}. Kanıt sonucu: {self.job['verification']['status']}.")
   ```
 
 ---

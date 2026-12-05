@@ -35,8 +35,8 @@ _CHUNK = 64 * 1024
 
 
 def get_default_managed_dir() -> Path:
-    root = os.environ.get("QUARTZ_MANAGED_TOOLS_ROOT")
-    return Path(root) if root else Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Quartz" / "tools" / "workbench"
+    root = os.environ.get("SPES_MANAGED_TOOLS_ROOT")
+    return Path(root) if root else Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SpeS" / "tools" / "workbench"
 
 
 def _no_links(path: Path) -> Path:

@@ -185,7 +185,7 @@ class HostUnittestAdapter:
         with self._lock:
             proc = self._process
             if proc is None: return not self.cleanup_pending
-            job = getattr(proc, '_quartz_job_handle', None)
+            job = getattr(proc, '_spes_job_handle', None)
             try:
                 if job:
                     import ctypes
@@ -220,7 +220,7 @@ class HostUnittestAdapter:
             # Scratch removal must not turn a verified result into an error: on Windows the
             # just-closed output.log can stay locked briefly (handle teardown, AV scan) under
             # load. Process ownership is proven by the job accounting above, not by this.
-            with _scratch_dir('quartz-host-unittest-') as directory:
+            with _scratch_dir('spes-host-unittest-') as directory:
                 receipt = Path(directory) / 'result.json'
                 nonce = secrets.token_hex(32)
                 profile = Path(directory) / 'profile'

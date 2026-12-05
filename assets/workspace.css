@@ -1,4 +1,4 @@
-/* Quartz layout and components. Colours come from tokens in ui/styles.py; motion lives in ui/theme.py. */
+/* SpeS layout and components. Colours come from tokens in ui/styles.py; motion lives in ui/theme.py. */
 
 .app { display: flex; height: 100vh; min-width: 0; overflow: hidden; }
 
@@ -442,7 +442,7 @@ body.compact .empty-state h1 { font-size: 19px; }
 body.low-spec .diagnostics-card, body.low-spec .diag-progress-fill, body.ui-idle .diagnostics-card, body.ui-idle .diag-progress-fill { transition: none !important; animation: none !important; }
 .coordination-card .pause-note { color: var(--warn); font-weight: 600; }
 
-/* Quartz palette (7 Nov 2026) ------------------------------------------ */
+/* SpeS palette (7 Nov 2026) ------------------------------------------ */
 /* The body carries the still aurora; panels are translucent crystal over it. */
 .main { background: transparent; }
 .sidebar { background: color-mix(in oklab, var(--surface-1) 82%, transparent); border-right-color: var(--line); }
@@ -452,12 +452,12 @@ body.low-spec .diagnostics-card, body.low-spec .diag-progress-fill, body.ui-idle
 .conversation-entry.active { background: linear-gradient(90deg, var(--amethyst-soft), color-mix(in oklab, var(--surface-3) 60%, transparent)); box-shadow: inset 2px 0 0 var(--accent); }
 .empty-state h1 { background: linear-gradient(100deg, var(--text) 20%, var(--agent-agy) 62%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-/* Who speaks: citrine Codex, amethyst Gemini, crystal Quartz. */
+/* Who speaks: citrine Codex, amethyst Gemini, crystal SpeS. */
 .msg-sender-tag { letter-spacing: .08em; }
 .tag-codex { color: var(--agent-codex); }
 .tag-antigravity, .tag-gemini { color: var(--agent-agy); }
-.tag-quartz { color: var(--agent-spes); }
-.tag-quartz::before { background: var(--agent-spes); }
+.tag-spes { color: var(--agent-spes); }
+.tag-spes::before { background: var(--agent-spes); }
 .msg.user .bubble { background: linear-gradient(140deg, var(--amethyst-soft), color-mix(in oklab, var(--surface-2) 88%, transparent)); border: 1px solid color-mix(in oklab, var(--amethyst) 32%, transparent); box-shadow: var(--shadow-1); color: var(--text); }
 .msg.sender-codex .bubble, .msg.sender-antigravity .bubble, .msg.sender-gemini .bubble { padding-left: 13px; border-left: 2px solid color-mix(in oklab, var(--agent-agy) 45%, transparent); }
 .msg.sender-codex .bubble { border-left-color: color-mix(in oklab, var(--agent-codex) 50%, transparent); }
@@ -491,16 +491,16 @@ body.low-spec .diagnostics-card, body.low-spec .diag-progress-fill, body.ui-idle
 .prompt-chip { background: color-mix(in oklab, var(--surface-1) 80%, transparent); }
 .prompt-chip:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--line-strong)); color: var(--text); }
 
-/* Quartz layout (7 Nov 2026, built from scratch) ----------------------- */
-/* Quartz is a team, not one assistant. A slim rail holds navigation; the
+/* SpeS layout (7 Nov 2026, built from scratch) ----------------------- */
+/* SpeS is a team, not one assistant. A slim rail holds navigation; the
    conversations slide out of it as a drawer. The stage gives Codex (citrine)
    and Antigravity (amethyst) a column each, either side of the conversation,
-   with the Quartz crystal conducting at its head. Choosing a column chooses who
+   with the SpeS crystal conducting at its head. Choosing a column chooses who
    you talk to; the crystal means both. The columns run on down the stream as
    two rails, and each agent's message hangs on its own rail. */
 #laneCodex, .lane-codex, .rail-codex, .beam-codex, .chat > .msg.sender-codex { --lane: var(--agent-codex); }
 #laneAgy, .lane-antigravity, .rail-agy, .beam-agy, .chat > .msg.sender-antigravity, .chat > .msg.sender-gemini { --lane: var(--agent-agy); }
-.chat > .msg.sender-quartz, .chat > .msg.bot.sender-bot { --lane: var(--agent-spes); }
+.chat > .msg.sender-spes, .chat > .msg.bot.sender-bot { --lane: var(--agent-spes); }
 #laneClaude, .lane-claude, .chat > .msg.sender-claude { --lane: var(--agent-claude); }
 
 /* Frame: rail | main | inspector. */
@@ -618,11 +618,11 @@ body.sidebar-open .drawer-scrim { opacity: 1; visibility: visible; }
 .chat-stage[data-flow~="codex"] .rail-codex .rail-flow, .chat-stage[data-flow~="antigravity"] .rail-agy .rail-flow { opacity: 1; animation-play-state: running; }
 .chat { position: relative; padding-left: calc(max(16px, calc((100% - var(--measure)) / 2)) + 44px); }
 .chat > .msg { position: relative; }
-.chat > .msg.sender-codex::before, .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before, .chat > .msg.sender-quartz::before, .chat > .msg.bot.sender-bot::before { content: ""; position: absolute; top: 4px; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--lane); box-shadow: 0 0 0 3px var(--bg), 0 0 12px color-mix(in oklab, var(--lane) 55%, transparent); }
+.chat > .msg.sender-codex::before, .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before, .chat > .msg.sender-spes::before, .chat > .msg.bot.sender-bot::before { content: ""; position: absolute; top: 4px; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--lane); box-shadow: 0 0 0 3px var(--bg), 0 0 12px color-mix(in oklab, var(--lane) 55%, transparent); }
 .chat > .msg.sender-codex::before { left: -36.5px; }
 .chat > .msg.sender-claude::before { content: ""; position: absolute; top: 4px; left: -36.5px; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--lane); }
 .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before { left: -20.5px; }
-.chat > .msg.sender-quartz::before, .chat > .msg.bot.sender-bot::before { left: -28.5px; width: 8px; height: 8px; }
+.chat > .msg.sender-spes::before, .chat > .msg.bot.sender-bot::before { left: -28.5px; width: 8px; height: 8px; }
 .chat > .msg.sender-codex::after, .chat > .msg.sender-antigravity::after, .chat > .msg.sender-gemini::after { content: ""; position: absolute; top: 8px; height: 1px; right: calc(100% + 6px); background: linear-gradient(90deg, color-mix(in oklab, var(--lane) 60%, transparent), transparent); }
 .chat > .msg.sender-codex::after { width: 22px; }
 .chat > .msg.sender-antigravity::after, .chat > .msg.sender-gemini::after { width: 6px; }
@@ -826,7 +826,7 @@ body.show-preview .preview-pane { display: flex; }
 .chat { line-height: 1.62; }
 .msg-sender-tag::before, .lane-trail li::before { transform: none; border-radius: 50%; }
 .chat > .msg.sender-codex::before, .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before,
-.chat > .msg.sender-quartz::before, .chat > .msg.bot.sender-bot::before, .chat > .msg.sender-claude::before { transform: none; border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); }
+.chat > .msg.sender-spes::before, .chat > .msg.bot.sender-bot::before, .chat > .msg.sender-claude::before { transform: none; border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); }
 /* Accent swatches are round like every other status mark; no rails before the first message. */
 .swatches button { rotate: none; border-radius: 50%; }
 .chat-stage:has(> .chat:empty) .lane-rails,

@@ -1,6 +1,6 @@
 # Claude'a iletilecek görev
 
-Quartz'ı sistem piramidine oturtuyoruz. Yeni arayüz/özellik tasarlama;
+SpeS'ı sistem piramidine oturtuyoruz. Yeni arayüz/özellik tasarlama;
 mevcut ana sohbetin sunum sınırını temizle. Eski Notion görevleri iptal;
 teslimlerini yeniden birleştirme. Notion yalnız dış ortak hafıza. ASTER yok.
 

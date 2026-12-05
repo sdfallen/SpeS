@@ -26,7 +26,7 @@ const inputEl=el('input'),thinkingText=el('thinking'),cancelBtn=el('cancel'),sen
  writerBadge=el('writer'),thinkingRow=el('row'),mainAgentSelect=el('agent'),
  mainProjectSelect=el('project'),codexModelSelect=el('model'),codexEffortSelect=el('effort'),
  agyModelSelect=el('agy'),agyEffortSelect=el('agyEffort'),chatConvTitle=el('title');
-inputEl.value='ek talimat';mainAgentSelect.value='codex';mainProjectSelect.value='quartz';
+inputEl.value='ek talimat';mainAgentSelect.value='codex';mainProjectSelect.value='spes';
 const document={getElementById:el,body:el('body'),querySelectorAll:()=>[]};
 const chatEl={scrollTop:0,querySelectorAll:()=>[]};
 let route={status:'ok',data:{handled:false,intent:'task'}},

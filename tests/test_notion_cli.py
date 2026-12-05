@@ -19,7 +19,7 @@ class NotionCliTests(unittest.TestCase):
     def setUp(self):
         self.profile = tempfile.TemporaryDirectory()
         self.addCleanup(self.profile.cleanup)
-        env = patch.dict(os.environ, {"QUARTZ_NOTION_HOME": self.profile.name})
+        env = patch.dict(os.environ, {"SPES_NOTION_HOME": self.profile.name})
         env.start()
         self.addCleanup(env.stop)
 
@@ -61,7 +61,7 @@ class NotionCliTests(unittest.TestCase):
 
     def test_windows_login_has_explicit_private_cli_and_cache_paths(self):
         from core.notion_cli import cli_environment
-        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"QUARTZ_NOTION_HOME": directory}):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"SPES_NOTION_HOME": directory}):
             env = cli_environment(WORKSPACE)
             self.assertEqual(env["NOTION_HOME"], str(Path(directory) / "cli"))
             self.assertEqual(env["XDG_CACHE_HOME"], str(Path(directory) / "cache"))

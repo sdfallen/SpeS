@@ -84,7 +84,7 @@ class FakeCloud:
             if self.behaviour == "tamper":
                 # Same request_id, different envelope bytes for the same content.
                 body = json.dumps(request, ensure_ascii=False, separators=(", ", ": "))
-                mac = __import__("hmac").new(KEY, ("quartz-readonly/request/v1\n" + body).encode(),
+                mac = __import__("hmac").new(KEY, ("spes-readonly/request/v1\n" + body).encode(),
                                              hashlib.sha256).hexdigest()
                 env = json.dumps({"v": 1, "kind": "request", "body": body, "mac": mac})
                 self.queue.create(g["request_id"], {**props, "Signed Request": wb.rich(env)})

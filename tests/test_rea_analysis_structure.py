@@ -174,12 +174,12 @@ class FacadeTests(unittest.TestCase):
         self.event = threading.Event()
         self.deadline = time.monotonic() + 30
         self.session = InvestigationSession(self.target_path, root=self.root / 'evidence', event=self.event,
-            deadline=self.deadline, tool_identity={'provider': 'quartz-structure-v1'})
+            deadline=self.deadline, tool_identity={'provider': 'spes-structure-v1'})
         self.addCleanup(self.session.close)
         self.gateway = InvestigationToolGateway(self.session, None, workspace=self.workspace,
             policy=InvestigationPolicy(effects=frozenset({'read_target', 'write_workspace'})), tool_specs={})
         self.request = {'investigation_id': self.session.evidence.id, 'step_id': 'structural', 'operation': 'analyze',
-            'tool_id': 'quartz-builtin-analysis', 'target': self.session.target.as_dict(), 'options': {},
+            'tool_id': 'spes-builtin-analysis', 'target': self.session.target.as_dict(), 'options': {},
             'workspace': str(self.workspace), 'deadline_monotonic': self.deadline, 'max_output_bytes': 512 * 1024}
 
     def test_actual_host_capture_and_acceptance_no_invented_evidence(self):
@@ -191,7 +191,7 @@ class FacadeTests(unittest.TestCase):
             for identity in finding['evidence_ids']:
                 record = self.session.evidence.records[identity]
                 self.assertEqual(record['level'], 'SOURCE')
-                self.assertEqual(record['origin'], 'quartz-builtin-analysis')
+                self.assertEqual(record['origin'], 'spes-builtin-analysis')
         self.assertEqual(list(self.workspace.iterdir()), [])
         self.assertEqual(result['cleanup_receipt']['status'], 'confirmed')
         self.assertEqual(self.target_path.read_bytes(), make_pe())
@@ -314,7 +314,7 @@ class RealManagedTests(unittest.TestCase):
         cls.target = cls.root / 'Fixture.dll'
         cls.source.write_text('''using System;
 using System.Runtime.InteropServices;
-namespace QuartzFixture {
+namespace SpeSFixture {
  public class Counter {
   [DllImport("kernel32.dll")] public static extern uint GetTickCount();
   public static int Add(int left, int right) { return left + right; }

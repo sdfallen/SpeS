@@ -216,7 +216,7 @@ class WebEvidenceTests(unittest.TestCase):
 class LongJobWebIntegrationTests(unittest.TestCase):
     def test_broken_web_milestone_is_sent_back_to_writer_then_passes_and_open_page_uses_ledger_only(self):
         with tempfile.TemporaryDirectory() as tmp, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(tmp) / "jobs")}):
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(tmp) / "jobs")}):
             project = Path(tmp) / "webproj"
             project.mkdir()
             attempts = [0]

@@ -39,7 +39,7 @@ class ProcessTreeTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Windows Job Object crash cleanup")
     def test_abrupt_parent_crash_reaps_child_and_grandchild_via_job_object(self):
         repo_root = str(Path(__file__).resolve().parents[1])
-        with tempfile.TemporaryDirectory(prefix="quartz-job-crash-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="spes-job-crash-") as tmp:
             root = Path(tmp)
             pid_file = root / "grandchild.pid"
             child_script = root / "child.py"
@@ -56,17 +56,17 @@ class ProcessTreeTests(unittest.TestCase):
                 f"p = subprocess.Popen([sys.executable, {str(child_script)!r}, {str(pid_file)!r}], "
                 "creationflags=CREATE_SUSPENDED); "
                 "ok = bind_kill_on_close_job(p, resume=True); "
-                "print(f'{p.pid}:{int(ok)}:{int(getattr(p, \"_quartz_resumed\", False))}', flush=True); "
+                "print(f'{p.pid}:{int(ok)}:{int(getattr(p, \"_spes_resumed\", False))}', flush=True); "
                 "time.sleep(60)"
             )
-            quartz_sim = subprocess.Popen(
+            spes_sim = subprocess.Popen(
                 [sys.executable, "-c", parent_code],
                 stdout=subprocess.PIPE,
                 text=True,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             try:
-                line = quartz_sim.stdout.readline().strip()
+                line = spes_sim.stdout.readline().strip()
                 child_pid_str, bound_str, resumed_str = line.split(":")
                 child_pid = int(child_pid_str)
                 self.assertEqual(bound_str, "1")
@@ -79,9 +79,9 @@ class ProcessTreeTests(unittest.TestCase):
                 self.assertTrue(psutil.pid_exists(child_pid))
                 self.assertTrue(psutil.pid_exists(grandchild_pid))
 
-                # Abruptly kill quartz_sim (TerminateProcess) without any Python shutdown/finally running
-                quartz_sim.kill()
-                quartz_sim.wait(timeout=5)
+                # Abruptly kill spes_sim (TerminateProcess) without any Python shutdown/finally running
+                spes_sim.kill()
+                spes_sim.wait(timeout=5)
                 for _ in range(40):
                     if not psutil.pid_exists(child_pid) and not psutil.pid_exists(grandchild_pid):
                         break
@@ -89,9 +89,9 @@ class ProcessTreeTests(unittest.TestCase):
                 self.assertFalse(psutil.pid_exists(child_pid))
                 self.assertFalse(psutil.pid_exists(grandchild_pid))
             finally:
-                if quartz_sim.poll() is None:
-                    quartz_sim.kill()
-                quartz_sim.stdout.close()
+                if spes_sim.poll() is None:
+                    spes_sim.kill()
+                spes_sim.stdout.close()
 
     @unittest.skipUnless(os.name == "nt", "Windows CREATE_SUSPENDED + Job Object failure handling")
     def test_r3_job_assignment_failure_stops_suspended_process_by_default(self):
@@ -110,7 +110,7 @@ class ProcessTreeTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertEqual(len(errors), 1)
             self.assertIn("AssignProcessToJobObject failed", errors[0])
-            self.assertFalse(getattr(proc, "_quartz_resumed", False))
+            self.assertFalse(getattr(proc, "_spes_resumed", False))
             out, _ = proc.communicate(timeout=5)
             self.assertEqual(out.strip(), "")
             self.assertIsNotNone(proc.poll())
@@ -140,7 +140,7 @@ class ProcessTreeTests(unittest.TestCase):
             proc._handle = real_handle
             self.assertFalse(ok)
             self.assertIn("Process handle is missing", errors[0])
-            self.assertFalse(getattr(proc, "_quartz_resumed", False))
+            self.assertFalse(getattr(proc, "_spes_resumed", False))
             proc.kill()
             out, _ = proc.communicate(timeout=5)
             self.assertEqual(out.strip(), "")
@@ -171,9 +171,9 @@ class ProcessTreeTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertEqual(len(errors), 1)
             self.assertIn("AssignProcessToJobObject failed", errors[0])
-            self.assertIn("AssignProcessToJobObject failed", getattr(proc, "_quartz_job_error", ""))
+            self.assertIn("AssignProcessToJobObject failed", getattr(proc, "_spes_job_error", ""))
             self.assertTrue(any("AssignProcessToJobObject failed" in msg for msg in captured_logs.output))
-            self.assertTrue(getattr(proc, "_quartz_resumed", False))
+            self.assertTrue(getattr(proc, "_spes_resumed", False))
             out, _ = proc.communicate(timeout=5)
             self.assertEqual(out.strip(), "resumed-ok")
             self.assertEqual(proc.returncode, 0)
@@ -194,7 +194,7 @@ class ProcessTreeTests(unittest.TestCase):
         # P3: non-Popen object without a valid OS handle is not treated as resumed in production code
         fake_stub = _FakeNonPopen()
         self.assertFalse(resume_process(fake_stub))
-        self.assertFalse(getattr(fake_stub, "_quartz_resumed", False))
+        self.assertFalse(getattr(fake_stub, "_spes_resumed", False))
 
         # P2b: if resume_process fails after CREATE_SUSPENDED, bind_kill_on_close_job logs to error_sink and stops the process
         proc = subprocess.Popen(
@@ -213,11 +213,11 @@ class ProcessTreeTests(unittest.TestCase):
             self.assertTrue(any("Failed to resume suspended process; terminating process" in e for e in errors))
             self.assertIn(
                 "Failed to resume suspended process; terminating process",
-                getattr(proc, "_quartz_job_error", ""),
+                getattr(proc, "_spes_job_error", ""),
             )
             self.assertTrue(any("Failed to resume suspended process" in m for m in captured_logs.output))
             self.assertIsNotNone(proc.poll())
-            self.assertIsNone(getattr(proc, "_quartz_job_handle", None))
+            self.assertIsNone(getattr(proc, "_spes_job_handle", None))
         finally:
             if proc.poll() is None:
                 proc.kill()

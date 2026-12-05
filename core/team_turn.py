@@ -99,7 +99,7 @@ def clamp_sentences(text: str, limit: int, per_sentence: int = CHARS_PER_SENTENC
 
 HISTORY_MESSAGES = 10
 HISTORY_CHARS = 360
-_SPEAKER = {"user": "Kullanıcı", "quartz": "SpeS", "bot": "SpeS", "assistant": "SpeS"}
+_SPEAKER = {"user": "Kullanıcı", "spes": "SpeS", "bot": "SpeS", "assistant": "SpeS"}
 
 
 def team_history(messages, exclude_ids=(), limit=HISTORY_MESSAGES, chars=HISTORY_CHARS) -> str:
@@ -332,7 +332,7 @@ class TeamTurnMixin:
             self.store.update_message_content(cid, msg_id, (
                 f"{who} şu an kullanılamıyor (kullanım hakkı dolu). "
                 "Mesajın başka bir ajana gönderilmedi."), metadata={
-                "status": "completed", "sender": "quartz", "agent": "quartz", "persona": "SpeS",
+                "status": "completed", "sender": "spes", "agent": "spes", "persona": "SpeS",
                 "recipient": "user"})
             self._finish_turn(msg_id, "partial")
 

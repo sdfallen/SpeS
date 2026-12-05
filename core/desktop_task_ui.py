@@ -82,7 +82,7 @@ def desktop_view(coordination=None, desktop=None, pending=None, now=None):
 
 def desktop_help(view):
     return ("Masaüstü durumu: "+view["label"]+". "+view["detail"]+
-            "\nQuartz üzerinde Tam Yetki (Full Access) kalıcı olarak aktiftir. "
+            "\nSpeS üzerinde Tam Yetki (Full Access) kalıcı olarak aktiftir. "
             "Görevi doğrudan bu sohbete yazın; ayrı kontrol ekranı veya ek onay gerekmez. "
             "Ekran kontrolü başladığında ekranın sol üst köşesinde 'Görevi Durdur' butonu belirir ve siz o butona basmadıkça görev kesintiye uğramaz. "
             "İkinci ajan verilen analiz işini Squad üzerinden yürütür; tek ajan fare/klavyeyi yönetir. "

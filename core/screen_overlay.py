@@ -33,7 +33,7 @@ class ScreenControlOverlay:
         self._process = None
 
     def show(self, agent_label: str = "SPES", on_stop: Callable[[], None] | None = None, *, force: bool = False):
-        if not force and ("unittest" in sys.modules or os.environ.get("QUARTZ_DISABLE_OVERLAY") == "1"):
+        if not force and ("unittest" in sys.modules or os.environ.get("SPES_DISABLE_OVERLAY") == "1"):
             return
         with self._lock:
             self._agent_label = str(agent_label or "SPES").upper()[:80]
@@ -44,8 +44,8 @@ class ScreenControlOverlay:
                 return
             self._active = True
             self._close_event.clear()
-            command = ([sys.executable, '--quartz-overlay'] if getattr(sys,'frozen',False) else
-                       [sys.executable, str(Path(__file__).resolve().parents[1]/'quartz_entry.py'), '--quartz-overlay'])
+            command = ([sys.executable, '--spes-overlay'] if getattr(sys,'frozen',False) else
+                       [sys.executable, str(Path(__file__).resolve().parents[1]/'spes_entry.py'), '--spes-overlay'])
             try:
                 process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL, text=True, encoding='utf-8',
@@ -58,7 +58,7 @@ class ScreenControlOverlay:
                 return
             self._thread = threading.Thread(
                 target=self._read_child, args=(process,),
-                name="quartz-screen-overlay",
+                name="spes-screen-overlay",
                 daemon=True,
             )
             self._thread.start()

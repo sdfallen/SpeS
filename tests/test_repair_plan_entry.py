@@ -162,8 +162,8 @@ class RepairPlanEntryTests(unittest.TestCase):
         self.assertEqual(result['expected_tests'],1)
         self.assertNotIn('preview_id',result); self.assertNotIn('project_path',result)
 
-    def test_frozen_candidates_are_passive_and_do_not_suggest_quartz(self):
-        fake=self.root/'Quartz.exe'; fake.write_bytes(b'not-python')
+    def test_frozen_candidates_are_passive_and_do_not_suggest_spes(self):
+        fake=self.root/'SpeS.exe'; fake.write_bytes(b'not-python')
         with patch.object(sys,'frozen',True,create=True),patch.object(sys,'executable',str(fake)),patch('subprocess.Popen') as popen:
             candidates=python_candidates()
         self.assertNotIn(str(fake),candidates)

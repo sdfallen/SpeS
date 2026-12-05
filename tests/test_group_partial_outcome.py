@@ -14,7 +14,7 @@ class GroupPartialOutcomeTests(unittest.TestCase):
             service.squad_receive_messages.return_value = []
             codex_sends = [0]
             def send(sender, *args, **kwargs):
-                if sender == 'quartz-codex':
+                if sender == 'spes-codex':
                     codex_sends[0] += 1
                     if codex_sends[0] == 2: raise RuntimeError('Squad delivery failed')
             service.squad_send_message.side_effect = send

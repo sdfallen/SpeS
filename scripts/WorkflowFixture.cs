@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 
-// Disposable three-window test. It only writes inside QUARTZ_FIXTURE_DIR.
+// Disposable three-window test. It only writes inside SPES_FIXTURE_DIR.
 class WorkflowFixture {
     static string dir, name, nonce;
     static string State(string key) { return Path.Combine(dir, key + ".txt"); }
@@ -16,15 +16,15 @@ class WorkflowFixture {
         }
     }
     [STAThread] static void Main() {
-        dir=Environment.GetEnvironmentVariable("QUARTZ_FIXTURE_DIR");
-        name=Environment.GetEnvironmentVariable("QUARTZ_FIXTURE_NAME") ?? "C";
+        dir=Environment.GetEnvironmentVariable("SPES_FIXTURE_DIR");
+        name=Environment.GetEnvironmentVariable("SPES_FIXTURE_NAME") ?? "C";
         if (String.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
-        nonce=Environment.GetEnvironmentVariable("QUARTZ_FIXTURE_NONCE") ?? "invalid";
-        var form=new Form {Text="Quartz Workflow Fixture " + name, Width=750, Height=490};
-        form.Controls.Add(new Label {Text="Quartz guvenli coklu pencere testi - " + name, Location=new Point(30,20), Width=650,Height=40,Font=new Font("Segoe UI",14)});
+        nonce=Environment.GetEnvironmentVariable("SPES_FIXTURE_NONCE") ?? "invalid";
+        var form=new Form {Text="SpeS Workflow Fixture " + name, Width=750, Height=490};
+        form.Controls.Add(new Label {Text="SpeS guvenli coklu pencere testi - " + name, Location=new Point(30,20), Width=650,Height=40,Font=new Font("Segoe UI",14)});
         if (name=="A") {
             // Color is painted pixels; neither UIA nor the approved log reveals it.
-            string color=Environment.GetEnvironmentVariable("QUARTZ_FIXTURE_COLOR") ?? "BLUE";
+            string color=Environment.GetEnvironmentVariable("SPES_FIXTURE_COLOR") ?? "BLUE";
             File.WriteAllText(State("challenge"),nonce+":"+color);
             form.Controls.Add(new Label {Text="Bu referans rengini B penceresinde secin:",Location=new Point(35,75),Width=600,Height=30});
             form.Controls.Add(new Panel {AccessibleName="Referans renk ornegi",BackColor=color=="BLUE" ? Color.RoyalBlue : Color.Goldenrod,

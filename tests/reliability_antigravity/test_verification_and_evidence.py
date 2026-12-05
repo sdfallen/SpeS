@@ -65,9 +65,9 @@ class VerificationAndEvidenceReliabilityTests(unittest.TestCase):
         raw_reason = "blocked: foreground changed (user takeover)"
         self.task.stop(raw_reason)
 
-        quartz_events = [e for e in self.events if len(e) >= 3 and e[1] == "quartz"]
-        self.assertTrue(quartz_events, "No quartz chat event was emitted")
-        event_text = quartz_events[-1][2]
+        spes_events = [e for e in self.events if len(e) >= 3 and e[1] == "spes"]
+        self.assertTrue(spes_events, "No spes chat event was emitted")
+        event_text = spes_events[-1][2]
         self.assertNotIn("blocked: foreground changed (user takeover)", event_text)
         self.assertIn("Pencere odağı değiştiği", event_text)
 
@@ -89,8 +89,8 @@ class VerificationAndEvidenceReliabilityTests(unittest.TestCase):
         raw_reason = "blocked: foreground changed (user takeover)"
         self.task.stop(raw_reason)
 
-        quartz_events = [e for e in self.events if len(e) >= 3 and e[1] == "quartz"]
-        event_text = quartz_events[-1][2]
+        spes_events = [e for e in self.events if len(e) >= 3 and e[1] == "spes"]
+        event_text = spes_events[-1][2]
 
         self.assertNotIn("blocked: foreground changed (user takeover)", event_text)
         self.assertTrue(

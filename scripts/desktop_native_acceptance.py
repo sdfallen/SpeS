@@ -31,17 +31,17 @@ def main():
             print("FIXTURE PID", fixture_process.pid, flush=True)
             for _ in range(30):
                 if fixture_process.poll() is not None: raise RuntimeError("Disposable fixture exited during startup")
-                matches = [w for w in service.windows() if w["title"] == "Quartz Disposable Desktop Test" and w["pid"] == fixture_process.pid]
+                matches = [w for w in service.windows() if w["title"] == "SpeS Disposable Desktop Test" and w["pid"] == fixture_process.pid]
                 if matches: break
                 time.sleep(.2)
-        matches = [w for w in service.windows() if w["title"] == "Quartz Disposable Desktop Test"]
+        matches = [w for w in service.windows() if w["title"] == "SpeS Disposable Desktop Test"]
         if len(matches) != 1: raise RuntimeError("Disposable test window is not unique")
         task = ("In this disposable local test window, read the visual challenge number. "
-                "Click the Test text entry, enter QUARTZ_" + provider.upper() +
+                "Click the Test text entry, enter SPES_" + provider.upper() +
                 ", then click TEST BUTTON exactly ONCE. Observe the resulting click count and text. "
                 "Report the real number, count and entered text. Do not close the app. No file/terminal tools.")
         if click_only:
-            task = ("Execute this now using ONLY quartz_desktop MCP tools. Focus the selected window ONCE. "
+            task = ("Execute this now using ONLY spes_desktop MCP tools. Focus the selected window ONCE. "
                     "Read the visual number from the returned image, then click TEST BUTTON exactly ONCE "
                     "using the top-level snapshot_id returned by that focus call and coordinates from its image. "
                     "Read the resulting Clicks counter. Do not type, do not invoke any command or shell tool, "

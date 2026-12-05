@@ -1,8 +1,8 @@
-# Quartz paralel görev ve dosya sahipliği
+# SpeS paralel görev ve dosya sahipliği
 
 ## AKTİF — 9 Kasım üçlü çalışma (Codex + Gemini + Claude)
 
-Kullanıcı kararı (9 Kasım 2026 akşamı): Codex döndü; Quartz'ı üç ajan paralel geliştirir. Hedef ve iş bölümü:
+Kullanıcı kararı (9 Kasım 2026 akşamı): Codex döndü; SpeS'ı üç ajan paralel geliştirir. Hedef ve iş bölümü:
 [THREE_AGENT_WEEK_PLAN_20261109.md](THREE_AGENT_WEEK_PLAN_20261109.md).
 
 - 6 Kasım geçici devri **bitti**: Codex dosyaları, `main` birleştirme ve kullanıcı onaylı kurulum yeniden Codex'te.

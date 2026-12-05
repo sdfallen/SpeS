@@ -1,4 +1,4 @@
-# Claude — Quartz ana sohbet araştırma döngüsünün tamamlanması
+# Claude — SpeS ana sohbet araştırma döngüsünün tamamlanması
 
 Kullanıcı bu kalan işi Claude'a devretti. Bu bir plan/rapor görevi değil; mevcut çalışır altyapının uygulama orkestrasyonu, gerçek araç seçimi ve kabul boşluğunu kapatma görevidir. Yeni genel ajan framework'ü yazma.
 
@@ -54,13 +54,13 @@ E. Yanlış hipotez veya yetersiz kanıt, hedefli ek kontrole ya da açık unsup
 F. Aynı hedefte sonraki görev doğrulanmış bilgiyi kullanır. Hedef sürümü/hash'i veya başarısız doğrulama değişince eski bilgi geçersizleşir. Hafıza izni yeniden oluşturmaz.
 G. İki ajan aynı görevde gerçek mesaj/kanıt korelasyonuyla çalışabilir; tek masaüstü operatörü ve tek writer korunur. Reviewer üretim dosyalarını sessizce değiştirmez.
 H. Araç edinimi, süreç/çıktı drenajı veya hafıza callback'i sırasında Durdur; gerçek exit/cleanup receipt ve yeniden görev başlangıcı. Pending işi confirmed diye gösterme.
-I. Temiz paket derle, kaynak/helper/branding ve kişisel veri audit'lerini çalıştır. Gerçek Quartz.exe ana sohbetinden ilgili uçtan uca senaryoyu doğrula; kaynak/CLI testi GUI kabulünün yerine geçmez.
+I. Temiz paket derle, kaynak/helper/branding ve kişisel veri audit'lerini çalıştır. Gerçek SpeS.exe ana sohbetinden ilgili uçtan uca senaryoyu doğrula; kaynak/CLI testi GUI kabulünün yerine geçmez.
 
-Baseline'daki “coordinate input geometry is unavailable”, RootWebArea'da kalan odak ve screenshot channel timeout, Codex'in dış test kontrolünde gözlendi. Bunları kanıtsız Quartz gameplay/runtime kusuru sayma. Kendi mevcut güvenli GUI araçlarını dene; yeni durumdan gözlem yap. Kör girdi, gizli WebView JS enjeksiyonu veya input safety devre dışı bırakma ile başarı üretme. Gerçek GUI erişimin yoksa o madde BLOCKED kalır; test sürücüsünü ve kesin kanıt gereksinimini teslim edip bağımsız implementasyonu tamamla.
+Baseline'daki “coordinate input geometry is unavailable”, RootWebArea'da kalan odak ve screenshot channel timeout, Codex'in dış test kontrolünde gözlendi. Bunları kanıtsız SpeS gameplay/runtime kusuru sayma. Kendi mevcut güvenli GUI araçlarını dene; yeni durumdan gözlem yap. Kör girdi, gizli WebView JS enjeksiyonu veya input safety devre dışı bırakma ile başarı üretme. Gerçek GUI erişimin yoksa o madde BLOCKED kalır; test sürücüsünü ve kesin kanıt gereksinimini teslim edip bağımsız implementasyonu tamamla.
 
 ## Koruma
 
-Kullanıcının full tercihi, model/CLI oturumları, sohbetler, Q arayüzü, Squad, IPC kimlik doğrulaması, Broker scope, Stop ve checkpoint korunacak. API anahtarlı ücretli yapıya sessiz geçme. `.env`/auth/cookie/geçmişi kaynak paketine alma. ASTER ve `C:\WarbandIsland` tamamen kapsam dışı. Notion'ı üçüncü ajan olarak geri açma. Sistem ayarı, güvenlik, Overlay, registry/driver, EXE patch veya injection yok. Kurulu kullanıcının Quartz'ını değiştirme veya aktif oturumunu kapatma. Public push/release yapma. Gerekli dağıtım kararı Codex'in son incelemesinden sonra.
+Kullanıcının full tercihi, model/CLI oturumları, sohbetler, Q arayüzü, Squad, IPC kimlik doğrulaması, Broker scope, Stop ve checkpoint korunacak. API anahtarlı ücretli yapıya sessiz geçme. `.env`/auth/cookie/geçmişi kaynak paketine alma. ASTER ve `C:\WarbandIsland` tamamen kapsam dışı. Notion'ı üçüncü ajan olarak geri açma. Sistem ayarı, güvenlik, Overlay, registry/driver, EXE patch veya injection yok. Kurulu kullanıcının SpeS'ını değiştirme veya aktif oturumunu kapatma. Public push/release yapma. Gerekli dağıtım kararı Codex'in son incelemesinden sonra.
 
 ## Teslim
 

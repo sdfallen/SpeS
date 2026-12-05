@@ -69,9 +69,9 @@ class RecoveryTests(unittest.TestCase):
             cid = store.get_active()['id']
             store.append_message(cid, 'assistant', 'Uygulama erişimi gerekiyor: Not Defteri', sender='antigravity',
                                  metadata={'status':'completed', 'natural_task':'job-1', 'task_status':'awaiting_approval'})
-            store.append_message(cid, 'assistant', 'Başka görev bitti', sender='quartz',
+            store.append_message(cid, 'assistant', 'Başka görev bitti', sender='spes',
                                  metadata={'status':'completed', 'natural_task':'job-2', 'task_status':'running'})
-            store.append_message(cid, 'assistant', 'Görev tamamlandı', sender='quartz',
+            store.append_message(cid, 'assistant', 'Görev tamamlandı', sender='spes',
                                  metadata={'status':'completed', 'natural_task':'job-2', 'task_status':'completed'})
             store.recover_interrupted()
             messages = store.get(cid)['messages']
@@ -108,7 +108,7 @@ class RecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             store = ConversationStore(Path(folder)/'chat.json'); cid = store.get_active()['id']
             for task, state in [('finished','running'), ('finished','completed'), ('abandoned','running')]:
-                store.append_message(cid, 'assistant', state, sender='quartz', metadata={
+                store.append_message(cid, 'assistant', state, sender='spes', metadata={
                     'status':'completed', 'natural_task':task, 'task_status':state})
             result = store.recover_interrupted()
             self.assertEqual(len(result['messages']), 1)

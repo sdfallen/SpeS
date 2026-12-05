@@ -1,10 +1,10 @@
-# Quartz private repo hazırlığı — 24 Ekim 2026
+# SpeS private repo hazırlığı — 24 Ekim 2026
 
 > **Tarihsel rapor:** Bu belge ilk private yayın hazırlığını kaydeder. Repo daha
 > sonra public yapılmıştır; güncel yayın ve lisans durumu için kök README,
 > SECURITY ve LICENSE dosyalarını esas alın.
 
-Hedef: GitHub üzerinde `Quartz`, **private**.
+Hedef: GitHub üzerinde `SpeS`, **private**.
 
 ## Koruma
 
@@ -12,14 +12,14 @@ Kaynak değiştirilmeden önce proje checkpoint'i alındı:
 `C:/Users/LENAVO/.codex/backups/quartz-github-preparation-20261024/agent-1792871704-971cb30247204921a18ee928b78a88c8.zip`.
 
 Önceki `master` ve checkpoint referansları yerelde korunuyor. Eski HEAD
-geçmişinde `quartz_conversations.json` bulunduğundan bu geçmiş yayınlanmayacak.
+geçmişinde `spes_conversations.json` bulunduğundan bu geçmiş yayınlanmayacak.
 Yeni başlangıç commit'i `4be5b5a` yalnız denetlenmiş güncel kaynak ağacını
 içerir. Yayın dalı `codex/github-private-ready`; gönderim hedefi `HEAD:main`
 olmalıdır. `--mirror` / `--all` kullanılmamalıdır.
 
 Kullanıcı verileri, anahtarlar, `labs/`, ekran kayıtları, loglar, yerel
 veritabanları ve EXE çıktıları Git dışında bırakıldı. Hiçbiri silinmedi.
-Warband, kayıtlar ve çalışan Quartz paketi değiştirilmedi.
+Warband, kayıtlar ve çalışan SpeS paketi değiştirilmedi.
 
 ## Hazırlananlar
 

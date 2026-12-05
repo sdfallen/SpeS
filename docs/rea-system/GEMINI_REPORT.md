@@ -1,4 +1,4 @@
-# Quartz REA — Araç Workbench ve Gerçek İcra Güvenilirliği Teslim Raporu
+# SpeS REA — Araç Workbench ve Gerçek İcra Güvenilirliği Teslim Raporu
 
 **Model / Rol:** Gemini 3.8 Flash (Production Tool Workbench)  
 **Tarih:** 2026-11-02  
@@ -11,7 +11,7 @@
 
 ## 1. Yönetici Özeti ve Sorumluluk Alanı
 
-Bu teslimat, Quartz REA mimarisinde araştırma sorusundan gereksinim çözümlemeye (`resolve`), yönetilen izole edinimden (`acquire`) ve kriptografik doğrulamadan, kontrollü ve izlenen icraya (`execute`) kadar uzanan uçtan uca **Production Tool Workbench** altyapısını kurar.
+Bu teslimat, SpeS REA mimarisinde araştırma sorusundan gereksinim çözümlemeye (`resolve`), yönetilen izole edinimden (`acquire`) ve kriptografik doğrulamadan, kontrollü ve izlenen icraya (`execute`) kadar uzanan uçtan uca **Production Tool Workbench** altyapısını kurar.
 
 Yalnızca ayrılmış dosya sahipliğimiz içinde çalışılmıştır:
 - `core/tool_workbench/`

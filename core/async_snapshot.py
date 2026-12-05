@@ -35,7 +35,7 @@ class AsyncSnapshot:
             if not self.closed and self.worker is None and due:
                 self.attempted = now
                 self.worker = threading.Thread(target=self._refresh,
-                    args=(self.generation, key), daemon=True, name='quartz-status-refresh')
+                    args=(self.generation, key), daemon=True, name='spes-status-refresh')
                 self.worker.start()
             state = {'refreshing': self.worker is not None, 'error': self.error,
                      'stale': self.updated is None or now - self.updated >= self.ttl,

@@ -17,8 +17,8 @@
     "source_asset_helper_checks": "PASS",
     "clean_audit_files": 1919,
     "deployed": false,
-    "clean_candidate": "rea-release-dist/Quartz",
-    "gui_test_profile": "rea-candidate-dist/Quartz",
+    "clean_candidate": "rea-release-dist/SpeS",
+    "gui_test_profile": "rea-candidate-dist/SpeS",
     "clean_candidate_hash_matches_gui_test_candidate": true
   },
   "live_tool": "workbench-live-d69e04f-retry/result.json",

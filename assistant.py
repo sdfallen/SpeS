@@ -842,7 +842,7 @@ TOOLS = {
     "system_shutdown":       ac.system_shutdown,
     "system_restart":        ac.system_restart,
     "system_sleep":          ac.system_sleep,
-    "quartz_mode":           ac.quartz_mode,
+    "spes_mode":           ac.spes_mode,
     "lock_screen":           ac.lock_screen,
     "empty_recycle_bin":     ac.empty_recycle_bin,
     "smart_open":            ac.smart_open,
@@ -930,7 +930,7 @@ for _name in {
     "vscode_open_file", "vscode_open_folder", "set_volume", "mute_volume",
     "mouse_click", "mouse_move", "type_text", "press_keys", "type_and_enter",
     "hotkey", "clipboard_copy", "clipboard_paste", "set_clipboard",
-    "quartz_mode",
+    "spes_mode",
     "steam_open_library", "activate_window",
 }:
     TOOL_RISK_LEVELS[_name] = "write"
@@ -1068,8 +1068,8 @@ def _save_history(history: list) -> None:
 def _intent_hint(msg: str) -> str:
     m = msg.lower().strip()
 
-    if m in {"quartz mode", "quartz modu", "sessiz quartz mode", "spes mode", "spes modu", "sessiz spes mode"}:
-        return "INSTRUCTION: Write this first:\nquartz_mode()"
+    if m in {"spes mode", "spes modu", "sessiz spes mode", "spes mode", "spes modu", "sessiz spes mode"}:
+        return "INSTRUCTION: Write this first:\nspes_mode()"
 
     if "steam" in m or any(word in m for word in ["kütüphane", "oyununu indir"]):
         return (
@@ -1082,8 +1082,8 @@ def _intent_hint(msg: str) -> str:
     greetings = {
         "hey", "hi", "hello", "sup", "yo",
         "merhaba", "selam", "naber",
-        "hey quartz", "hi quartz", "hey spes", "hi spes",
-        "hello quartz", "hello spes",
+        "hey spes", "hi spes", "hey spes", "hi spes",
+        "hello spes", "hello spes",
     }
     if m in greetings:
         return ""
@@ -1103,7 +1103,7 @@ def _intent_hint(msg: str) -> str:
             skill = _extract_query(
                 m, ["install", "mcp",
                     "skill", "the",
-                    "please", "quartz", "spes"])
+                    "please", "spes"])
             if skill:
                 return (
                     "INSTRUCTION: Write this "
@@ -1114,7 +1114,7 @@ def _intent_hint(msg: str) -> str:
             skill = _extract_query(
                 m, ["activate", "connect",
                     "mcp", "skill", "the",
-                    "please", "quartz", "spes"])
+                    "please", "spes"])
             if skill:
                 return (
                     "INSTRUCTION: Write this "
@@ -1143,7 +1143,7 @@ def _intent_hint(msg: str) -> str:
                 "weather", "whats", "what's",
                 "what", "is", "the", "in", "for",
                 "it", "forecast", "temperature",
-                "today", "tomorrow", "quartz", "spes",
+                "today", "tomorrow", "spes",
                 "please", "show", "tell", "me",
                 "get", "current", "outside",
                 "like", "check", "hava", "durumu",
@@ -1201,7 +1201,7 @@ def _intent_hint(msg: str) -> str:
             topic = _extract_query(
                 m, ["research", "search for",
                     "look up", "find info",
-                    "investigate", "quartz", "spes",
+                    "investigate", "spes",
                     "please", "about",
                     "can you"])
             if topic:
@@ -1223,7 +1223,7 @@ def _intent_hint(msg: str) -> str:
                 cmd = _extract_query(
                     m, ["schedule", "task",
                         "at", t, "every",
-                        "daily", "quartz", "spes",
+                        "daily", "spes",
                         "please", "a"])
                 return (
                     "INSTRUCTION: Write this "
@@ -1286,7 +1286,7 @@ def _intent_hint(msg: str) -> str:
 
     if "update" in m or "upgrade" in m:
         if ("yourself" in m
-                or (("quartz" in m or "spes" in m)
+                or (("spes" in m or "spes" in m)
                     and "upgrade" in m)):
             return (
                 "INSTRUCTION: Write this "
@@ -1299,7 +1299,7 @@ def _intent_hint(msg: str) -> str:
             pname = _extract_query(
                 m, ["update", "upgrade",
                     "plugin", "the",
-                    "please", "quartz", "spes"])
+                    "please", "spes"])
             if pname:
                 return (
                     "INSTRUCTION: Write this "
@@ -1310,7 +1310,7 @@ def _intent_hint(msg: str) -> str:
         pname = _extract_query(
             m, ["remove", "uninstall",
                 "delete", "plugin", "the",
-                "please", "quartz", "spes"])
+                "please", "spes"])
         if pname:
             return (
                 "INSTRUCTION: Write this "
@@ -1325,7 +1325,7 @@ def _intent_hint(msg: str) -> str:
     if "rollback" in m:
         pname = _extract_query(
             m, ["rollback", "plugin",
-                "the", "please", "quartz", "spes"])
+                "the", "please", "spes"])
         if pname:
             return (
                 "INSTRUCTION: Write this "
@@ -1384,7 +1384,7 @@ def _intent_hint(msg: str) -> str:
                     "add a note",
                     "note that", "remember",
                     "note", "please",
-                    "quartz", "spes"])
+                    "spes"])
             if content:
                 return (
                     "INSTRUCTION: Write this "
@@ -1392,7 +1392,7 @@ def _intent_hint(msg: str) -> str:
                     f'add_note("{content}")')
         if "my name is" in m:
             name = _extract_query(
-                m, ["my name is", "quartz", "spes",
+                m, ["my name is", "spes",
                     "remember", "please"])
             if name:
                 return (
@@ -1451,7 +1451,7 @@ def _intent_hint(msg: str) -> str:
                 'spotify_control("pause")')
         query = _extract_query(
             m, ["spotify", "play",
-                "please", "quartz", "spes"])
+                "please", "spes"])
         if query:
             return (
                 "INSTRUCTION: Write this "
@@ -1472,7 +1472,7 @@ def _intent_hint(msg: str) -> str:
             m, ["play", "put on",
                 "on youtube", "youtube",
                 "song", "music", "video",
-                "please", "quartz", "spes",
+                "please", "spes",
                 "can you", "for me",
                 "start playing"])
         if query:
@@ -1577,7 +1577,7 @@ def _intent_hint(msg: str) -> str:
     if "search" in m and "google" in m:
         query = _extract_query(
             m, ["search", "google", "for",
-                "please", "quartz", "spes"])
+                "please", "spes"])
         if query:
             return (
                 "INSTRUCTION: Write this "
@@ -1874,8 +1874,8 @@ class AssistantOrchestrator:
             return "Bekleyen işlem iptal edildi."
 
         if user_message.casefold().strip() in {
-                "quartz mode", "quartz modu", "sessiz quartz mode", "spes mode", "spes modu", "sessiz spes mode"}:
-            return self._handle_text_tool_call("quartz_mode()")
+                "spes mode", "spes modu", "sessiz spes mode", "spes mode", "spes modu", "sessiz spes mode"}:
+            return self._handle_text_tool_call("spes_mode()")
 
         normalized = user_message.casefold().strip()
         if normalized in {"pencereleri listele", "açık pencereleri göster"}:

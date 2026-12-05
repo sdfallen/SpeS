@@ -57,13 +57,13 @@ def main():
     from core.source_verification import verify_changed_python
     destination = ROOT/'labs'/('recovery-process-' + time.strftime('%Y%m%d-%H%M%S'))
     destination.mkdir(parents=True, exist_ok=False)
-    with tempfile.TemporaryDirectory(prefix='quartz-recovery-probe-') as folder:
+    with tempfile.TemporaryDirectory(prefix='spes-recovery-probe-') as folder:
         root=Path(folder); store=ConversationStore(root/'chat.json'); cid=store.get_active()['id']
         store.update_agent_model(cid, 'codex', model='preserved-model', effort='high')
         store.set_agent_session(cid, 'codex', 'must-not-replay')
         store.append_message(cid, 'assistant', 'Real persisted partial text', sender='codex', metadata={'status':'running'})
         store.append_message(cid, 'assistant', 'Completed history', metadata={'status':'completed'})
-        store.append_message(cid, 'assistant', 'Desktop task started', sender='quartz', metadata={
+        store.append_message(cid, 'assistant', 'Desktop task started', sender='spes', metadata={
             'status':'completed', 'natural_task':'fixture-desktop-task', 'task_status':'running'})
         before=json.loads((root/'chat.json').read_text(encoding='utf-8'))
         source=root/'sample.py'; source.write_text('raise RuntimeError("must never execute")\n', encoding='utf-8')
@@ -96,7 +96,7 @@ def journal_probe():
     destination=ROOT/'labs'/('runtime-journal-'+time.strftime('%Y%m%d-%H%M%S'))
     destination.mkdir(parents=True,exist_ok=False)
     report={'scope':'Real separate producer and owned sleep process; no GUI, model or user task; no process killed'}
-    with tempfile.TemporaryDirectory(prefix='quartz-journal-probe-') as folder:
+    with tempfile.TemporaryDirectory(prefix='spes-journal-probe-') as folder:
         root=Path(folder); (root/'project').mkdir()
         try:
             producer=subprocess.run([sys.executable,'-B',str(Path(__file__).resolve()),'--journal-producer',folder],

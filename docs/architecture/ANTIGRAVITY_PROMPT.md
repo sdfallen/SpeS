@@ -1,6 +1,6 @@
 # Antigravity'ye iletilecek görev
 
-Quartz sistem piramidi: sen provider/runtime ve süreç katmanının sahibisin.
+SpeS sistem piramidi: sen provider/runtime ve süreç katmanının sahibisin.
 Yeni optimizasyon veya framework listesi değil, mevcut sistemin güvenilir
 yaşam döngüsünü istiyoruz. Notion ajanı ve ASTER kapsam dışı.
 
@@ -11,7 +11,7 @@ dal codex/architecture-pyramid-20261101. Ayrı worktree/branch kullan.
 Yazma alanın: core/codex_runtime.py, antigravity_runtime.py,
 gemini_runtime.py, process_tree.py, async_snapshot.py, low_spec_optimizer.py;
 bunların testleri ve docs/ANTIGRAVITY_PYRAMID_RUNTIME.md. GUI, main.py,
-quartz_entry.py, orchestrator, izin/broker, kurulum/login ayarları, paket/CI
+spes_entry.py, orchestrator, izin/broker, kurulum/login ayarları, paket/CI
 dosyaları salt okunur; ihtiyaçta Codex'e integration request.
 
 1. Her runtime için start/get/cancel/shutdown, terminal durumlar,

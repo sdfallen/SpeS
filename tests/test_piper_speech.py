@@ -92,7 +92,7 @@ class CleanTextTests(unittest.TestCase):
 
     def test_voice_lives_under_local_app_data(self):
         with patch.dict("os.environ", {"LOCALAPPDATA": r"C:\Veri", "SPES_PIPER_DIR": ""}):
-            self.assertEqual(voice_root(), Path(r"C:\Veri") / "Quartz" / "voice")
+            self.assertEqual(voice_root(), Path(r"C:\Veri") / "SpeS" / "voice")
 
 
 class PiperSpeechTests(unittest.TestCase):

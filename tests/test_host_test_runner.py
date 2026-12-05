@@ -31,15 +31,15 @@ class HostRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as external:
             site_dir = Path(external) / 'site-packages'
             site_dir.mkdir()
-            (site_dir / 'quartz_test_dependency.py').write_text('VALUE = 2', encoding='utf-8')
+            (site_dir / 'spes_test_dependency.py').write_text('VALUE = 2', encoding='utf-8')
             (site_dir / 'side_effect.pth').write_text(
-                'import sys; sys.quartz_pth_ran = True\n', encoding='utf-8')
+                'import sys; sys.spes_pth_ran = True\n', encoding='utf-8')
             (self.root / 'test_value.py').write_text(
-                'import sys, quartz_test_dependency\n'
+                'import sys, spes_test_dependency\n'
                 'from pathlib import Path\n'
                 'assert Path.home().name == "profile" and Path.home().is_dir()\n'
-                'assert sys.flags.isolated and not hasattr(sys, "quartz_pth_ran")\n'
-                'assert quartz_test_dependency.VALUE == 2\n' + PASS, encoding='utf-8')
+                'assert sys.flags.isolated and not hasattr(sys, "spes_pth_ran")\n'
+                'assert spes_test_dependency.VALUE == 2\n' + PASS, encoding='utf-8')
             self.assertFalse(self.adapter()(threading.Event()).passed)
             result = self.adapter(python_site_packages=str(site_dir))(threading.Event())
             self.assertTrue(result.passed)
@@ -153,7 +153,7 @@ class HostRunnerTests(unittest.TestCase):
     def test_locked_scratch_folder_does_not_turn_a_pass_into_an_error(self):
         real_rmtree, calls, seen = shutil.rmtree, [], []
         def flaky(path, *args, **kwargs):
-            if 'quartz-host-unittest-' in str(path):
+            if 'spes-host-unittest-' in str(path):
                 seen.append(str(path)); calls.append(1)
                 if len(calls) <= 3:
                     raise PermissionError(32, 'locked by another process', str(path))
@@ -168,7 +168,7 @@ class HostRunnerTests(unittest.TestCase):
     def test_scratch_folder_that_stays_locked_is_left_without_error(self):
         seen = []
         def locked(path, *args, **kwargs):
-            if 'quartz-host-unittest-' in str(path):
+            if 'spes-host-unittest-' in str(path):
                 seen.append(str(path))
                 raise PermissionError(32, 'locked by another process', str(path))
             raise AssertionError('unexpected rmtree')

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from core.atomic_json import atomic_write_json, load_json
 
-FILE_NAME = "quartz_user_memory.json"
+FILE_NAME = "spes_user_memory.json"
 MAX_ITEMS = 30
 MAX_CHARS = 200
 MAX_BLOCK = 1500

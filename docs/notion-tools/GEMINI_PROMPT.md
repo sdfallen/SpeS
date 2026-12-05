@@ -1,6 +1,6 @@
 # Gemini 3.8 Flash / Antigravity görevi
 
-Quartz'ın Notion ajanına gerçek araç erişimi kazandırma işinde bağlantı protokolü
+SpeS'ın Notion ajanına gerçek araç erişimi kazandırma işinde bağlantı protokolü
 ve taşıma adaptörü senden soruluyor. Koordinatör Codex. Önce aynı klasördeki
 PLAN.md'yi, CLAUDE.md'yi ve mevcut Notion runtime/CLI kaynaklarını oku.
 

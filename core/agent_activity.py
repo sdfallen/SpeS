@@ -74,7 +74,7 @@ def _tool_label(name):
     name = str(name or "")
     if name in TOOL_LABELS:
         return TOOL_LABELS[name]
-    # MCP tools arrive with a server prefix ("mcp_quartz-desktop_desktop_act").
+    # MCP tools arrive with a server prefix ("mcp_spes-desktop_desktop_act").
     for key in sorted(TOOL_LABELS, key=len, reverse=True):
         if name.endswith(("_" + key, "." + key, "/" + key)):
             return TOOL_LABELS[key]

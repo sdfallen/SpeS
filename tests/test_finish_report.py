@@ -91,15 +91,15 @@ class DesktopTaskReportTests(unittest.TestCase):
         chat = make_chat(directory)
         cid = chat.store.get_active()["id"]
         chat.coordination_message(cid, "user", request, {})
-        chat.coordination_message(cid, "quartz", "Görev başladı.", {"natural_task": "t1", "task_status": "running"})
+        chat.coordination_message(cid, "spes", "Görev başladı.", {"natural_task": "t1", "task_status": "running"})
         chat.coordination_message(cid, "codex", "HesapMakinesi.html kaydedildi, 12 + 3 = 15 görüldü.",
                                   {"natural_task": "t1", "task_status": "running"})
         meta = {"natural_task": "t1", "task_status": status,
                 "host_check": {"status": "OBSERVED UI CRITERION VERIFIED"}}
         if final:
             meta["final"] = True
-        chat.coordination_message(cid, "quartz", "Ajan yürütmesi tamamlandı.", meta)
-        chat.coordination_message(cid, "quartz", "Ajan yürütmesi tamamlandı.", meta)  # never twice
+        chat.coordination_message(cid, "spes", "Ajan yürütmesi tamamlandı.", meta)
+        chat.coordination_message(cid, "spes", "Ajan yürütmesi tamamlandı.", meta)  # never twice
         time.sleep(.4)
         messages = chat.store.get(cid)["messages"]
         chat._diagnostics.close()
@@ -143,7 +143,7 @@ class ChatIntegrationTests(unittest.TestCase):
         self.assertEqual(len(reports), 1)
         self.assertTrue(reports[0]["content"].startswith("Görev raporu: "))
         self.assertEqual(reports[0]["metadata"]["notify"], "call")
-        self.assertEqual(reports[0]["sender"], "quartz")
+        self.assertEqual(reports[0]["sender"], "spes")
 
     def test_no_report_without_the_request(self):
         from tests.test_team_turn import TeamRun, make_chat

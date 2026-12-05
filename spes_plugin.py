@@ -1,6 +1,6 @@
 """
-quartz_plugin.py
-Weather Plugin for Quartz AI Assistant
+spes_plugin.py
+Weather Plugin for SpeS AI Assistant
 Author: Ali Mehdi
 Version: 1.0.0
 
@@ -11,7 +11,7 @@ Uses wttr.in for weather data.
 import requests
 
 PLUGIN_INFO = {
-    "name":        "Quartz Weather Plugin",
+    "name":        "SpeS Weather Plugin",
     "version":     "1.0.0",
     "author":      "Ali Mehdi",
     "description": "Real-time weather and "

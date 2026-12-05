@@ -1,4 +1,4 @@
-# Quartz uzak geliştirme ve yerel kabul akışı
+# SpeS uzak geliştirme ve yerel kabul akışı
 
 1. `main` ve `CLAUDE.md` ile sahiplik manifestini oku. Koordinasyon baseline'ından
    kendi branch'ini ayrı clone/worktree'de oluştur.

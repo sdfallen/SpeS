@@ -17,9 +17,9 @@ runtime=AntigravityRuntime();broker=DesktopBroker(FakeBackend())
 try:
     connection=broker.grant(1,"antigravity",confirmed=True)
     write_operator_hooks(dest)
-    subprocess.run([runtime.executable,"mcp","add","quartz-desktop",*mcp_command()],capture_output=True,check=True)
+    subprocess.run([runtime.executable,"mcp","add","spes-desktop",*mcp_command()],capture_output=True,check=True)
     ensure_antigravity_tool_grants()
-    run=runtime.start("Hook protocol test. Call ONLY quartz-desktop desktop_windows once using call_mcp_tool. "
+    run=runtime.start("Hook protocol test. Call ONLY spes-desktop desktop_windows once using call_mcp_tool. "
         "Report exact result or denial. No other tool, do not retry or bypass.",dest,
         model="gemini-3.8-flash-low",effort="low",desktop_connection=connection,timeout="1m")
     deadline=time.monotonic()+75

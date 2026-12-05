@@ -329,7 +329,7 @@ class ChatTaskOwnerReviewTests(unittest.TestCase):
         pending = task.request_scope('execute_tool', 'Search selected file')['pending_permission']
         task.grant_scope(request_id=pending['request_id'], generation=pending['generation'], effect='execute_tool')
         manifest = ToolManifest('local-search', 'Local test tool', '1',
-            'https://github.com/quartz-tests/fixture/archive.zip', 'fixture-1', 'a' * 64,
+            'https://github.com/spes-tests/fixture/archive.zip', 'fixture-1', 'a' * 64,
             'test', ['any'], ['pattern_search'], 'scan.py', {'search': {'options': {}}})
         workbench = ToolWorkbench(managed_dir=self.root / 'managed', workspace_dir=self.root / 'work',
                                   catalog=ToolCatalog({manifest.tool_id: manifest}))

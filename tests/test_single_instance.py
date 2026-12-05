@@ -46,9 +46,9 @@ class SingleInstanceTests(unittest.TestCase):
         self.assertEqual(out.stdout.strip(), "False", out.stderr)
 
     def test_the_entry_point_checks_before_starting_anything(self):
-        source = (Path(__file__).resolve().parents[1] / "quartz_entry.py").read_text(encoding="utf-8")
+        source = (Path(__file__).resolve().parents[1] / "spes_entry.py").read_text(encoding="utf-8")
         guard = source.index("if not acquire():")
-        self.assertLess(source.index("--quartz-overlay"), guard, "the overlay child is not a second SpeS")
+        self.assertLess(source.index("--spes-overlay"), guard, "the overlay child is not a second SpeS")
         self.assertLess(guard, source.index("start_backend_thread()\n    app = start_gui()"))
 
 

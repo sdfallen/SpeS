@@ -418,8 +418,8 @@ class LongJobChatMixin:
                 if raw_p and Path(raw_p).is_absolute():
                     has_web = wc.detected_web_entry(raw_p)[0] is not None
             conv = self.store.get(cid)
-            self.store.append_message(cid, "assistant", text, sender="quartz", metadata={
-                "sender": "quartz", "recipient": "user", "status": "completed", "long_job": ledger.data["id"],
+            self.store.append_message(cid, "assistant", text, sender="spes", metadata={
+                "sender": "spes", "recipient": "user", "status": "completed", "long_job": ledger.data["id"],
                 **({"notify": "call"} if urgent else {}),
                 # The phone rings like a call for a report (mobile WatchService, "bitince haber ver").
                 **({"report": True} if report else {}),
@@ -635,7 +635,7 @@ class LongJobChatMixin:
         status = (user.get("metadata") or {}).get("instruction_state") or step_status or "failed"
         if status not in {"completed", "failed", "partial"}:
             status = step_status if step_status in {"completed", "failed", "partial"} else "failed"
-        replies = [m for m in after if m.get("role") == "assistant" and m.get("sender") != "quartz"]
+        replies = [m for m in after if m.get("role") == "assistant" and m.get("sender") != "spes"]
         blob = " ".join(str(m.get("content") or "") + " " + str((m.get("metadata") or {}).get("error") or "")
                         for m in replies).lower()
         if status != "completed" and any(w in blob for w in LIMIT_WORDS):

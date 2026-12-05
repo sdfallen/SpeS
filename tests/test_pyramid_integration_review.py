@@ -77,9 +77,9 @@ class ReviewTests(unittest.TestCase):
             AccessDenied=type('Denied', (Exception,), {}), Error=type('Error', (Exception,), {}))
         with patch.dict(sys.modules, {'psutil': fake}):
             self.assertFalse(stop_process_tree(proc, timeout=.01))
-            self.assertEqual(proc._quartz_pending_children, [child])
+            self.assertEqual(proc._spes_pending_children, [child])
             self.assertTrue(stop_process_tree(proc, timeout=.01))
-            self.assertEqual(proc._quartz_pending_children, [])
+            self.assertEqual(proc._spes_pending_children, [])
             self.assertEqual(factory.call_count, 1)  # Never reconstruct an orphan by PID.
 
     def test_unconfirmed_exit_keeps_process_and_writer_owned(self):

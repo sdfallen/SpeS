@@ -13,7 +13,7 @@ Kesilen mesajdan yeni oturumsuz, read-only sohbet taslağı hazırlanır; otomat
 send yok. İki ajan progress'i ayrı kayıt/gösterimdir. Son kapı 451 test:
 449 PASS + 2 expectedFailure; 34 parity PASS. EXE SHA256
 `76013abf5c2f0c7871130290d0fec210b9443b6220b84f060a5634b0bafd2421`.
-Deployment receipt `quartz-orphan-package-20261025/deployment-receipt.json`
+Deployment receipt `spes-orphan-package-20261025/deployment-receipt.json`
 backup dizininde. Gerçek ayrı host/worker process probe, Codex authored writer,
 iki CLI ve per-agent progress sonuçları raporda. Yeni GUI screenshot hâlâ
 BLOCKED: bind refresh + bir retry timeout. UIA açılışı var; kart/draft/input
@@ -31,7 +31,7 @@ kayıtları tarihsel referanstır. Kibar Türkçe/İngilizce niyet, yarım chat 
 Natural lifecycle kesinti tespiti, bounded durable SOURCE receipt eklendi.
 Yeni EXE `fcdbc6273c6e8b567f0dd005da15e21f63d653501623d3432291ed66dfe67250`.
 Kurulu paket 33 parity kontrolü ve 429 test (426 PASS + 3 expectedFailure)
-kapısını geçti. Yeni receipt dizini `quartz-recovery-package-20261025`.
+kapısını geçti. Yeni receipt dizini `spes-recovery-package-20261025`.
 İnsan verisi değiştirilmeden ayrı süreç recovery probe ve gerçek Codex authored
 writer probe VERIFIED. Güncel kanıt yolları FOLLOWUP raporunda.
 GUI görüntü yakalama hâlâ BLOCKED; safe input ile normal kapatma dışında GUI
@@ -69,14 +69,14 @@ Yine iki sağlayıcı VERIFIED, tool_events0; ilk host status ~0.00099 s.
 
 Paket staging:
 `C:/Users/LENAVO/.codex/backups/quartz-reliability-package-20261025/dist/Quartz/Quartz.exe`.
-Paket tamamlandı, `finalize_desktop_delivery.py` ile kurulu `dist/Quartz` dizinine
+Paket tamamlandı, `finalize_desktop_delivery.py` ile kurulu `dist/SpeS` dizinine
 geçti. EXE SHA256: `368ac674a87ed99d8846d77cc74b5254c4073be5cce5c61bca918001a86ac255`.
 Dağıtım alındısı aynı backup dizininde `deployment-receipt.json`.
-Eski dağıtım `quartz-before-desktop-bridge-20261025-015746` altında kurtarılabilir.
+Eski dağıtım `spes-before-desktop-bridge-20261025-015746` altında kurtarılabilir.
 Son kapı yine 416 test (411 PASS + 5 expectedFailure), JS ve paket parity PASS.
 Son küçük düzeltme: salt-okunur retry metadata.run_id yeni gerçek run'ı izler.
 
-Kurulu Quartz 01:57:52'de açıldı, gözlem PID 9928. UIA eski proje/sohbet/model
+Kurulu SpeS 01:57:52'de açıldı, gözlem PID 9928. UIA eski proje/sohbet/model
 seçimlerini gösterdi, fakat screenshot iki denemede timeout. Görsel GUI/desktop
 kabulü BLOCKED; kör girdi veya sentetik GUI chat gönderilmedi. Uygulama görev
 başlatılmadan açık. PID/handle/odak gelecekte yeniden doğrulanmalı. Antigravity

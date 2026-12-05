@@ -5,7 +5,7 @@ session loads (Codex owner review). Here the SAME session is opened first,
 its effective MCP inventory is read with that session's thread id, and only
 when it is exactly SpeS's three read tools (every other server disabled)
 is the user's prompt delivered with `turn/start`. Server requests (approvals,
-elicitations) are refused; any tool call outside quartz_project ends the turn.
+elicitations) are refused; any tool call outside spes_project ends the turn.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import json
 import threading
 import time
 
-ALLOWED_SERVER = "quartz_project"
+ALLOWED_SERVER = "spes_project"
 ALLOWED_TOOLS = frozenset({"project_list", "project_read", "project_search"})
 REQUEST_TIMEOUT = 60
 STARTUP_TIMEOUT = 45
@@ -110,7 +110,7 @@ class AppServerSession:
     def open_verified_thread(self, *, cwd, model=None, should_abort=None, expected_root=None,
                              expected_server=None):
         """initialize -> config gate -> thread/start (pinned) -> re-read -> prove the tool set."""
-        self.request("initialize", {"clientInfo": {"name": "quartz", "version": "1"}})
+        self.request("initialize", {"clientInfo": {"name": "spes", "version": "1"}})
         self.notify("initialized")
         # Start gate: the effective config of THIS app-server, read before any
         # thread exists, must already allow only SpeS's server (so no other
@@ -127,7 +127,7 @@ class AppServerSession:
         # SpeS's read server plus explicitly disabled known names -- a name added
         # by any layer meanwhile is simply not part of this thread.
         servers = {name: {"enabled": False} for name in known if name != ALLOWED_SERVER}
-        servers[ALLOWED_SERVER] = quartz_server_entry(config["mcp_servers"][ALLOWED_SERVER])
+        servers[ALLOWED_SERVER] = spes_server_entry(config["mcp_servers"][ALLOWED_SERVER])
         params = {"cwd": str(cwd), "sandbox": "read-only", "approvalPolicy": "never", "ephemeral": True,
                   "config": {"features": {name: False for name in FEATURES_OFF}, "mcp_servers": servers}}
         if model:
@@ -182,8 +182,8 @@ FEATURES_OFF = ("shell_tool", "unified_exec", "apps", "plugins", "multi_agent", 
                 "image_generation", "view_image", "memories", "hooks")
 
 
-def quartz_server_entry(verified):
-    """Re-state the already verified quartz_project entry for the thread config (no new values)."""
+def spes_server_entry(verified):
+    """Re-state the already verified spes_project entry for the thread config (no new values)."""
     entry = {"command": verified.get("command"), "args": list(verified.get("args") or []), "enabled": True}
     for key in ("enabled_tools", "tool_timeout_sec", "default_tools_approval_mode"):
         if key in verified and verified[key] is not None:
@@ -197,7 +197,7 @@ def _same_path(a, b):
 
 
 def config_refusal(config, expected_root=None, expected_server=None):
-    """None when the effective config can only start quartz_project; else a reason.
+    """None when the effective config can only start spes_project; else a reason.
 
     ``expected_server`` ({"command", "args"}) pins SpeS's helper identity:
     the exact executable and the exact argument list.
@@ -218,24 +218,24 @@ def config_refusal(config, expected_root=None, expected_server=None):
             return f"server {str(name)[:40]} unreadable"
         if name == ALLOWED_SERVER:
             if server.get("enabled") is False:
-                return "quartz_project disabled"
+                return "spes_project disabled"
             args = server.get("args")
             if not isinstance(args, list) or "--project-read-server" not in args:
-                return "quartz_project is not SpeS's read server"
+                return "spes_project is not SpeS's read server"
             if expected_root is not None and str(expected_root) not in [str(a) for a in args]:
-                return "quartz_project serves a different root"
+                return "spes_project serves a different root"
             if expected_server is not None:
                 if not _same_path(server.get("command"), expected_server["command"]):
-                    return "quartz_project runs a different program"
+                    return "spes_project runs a different program"
                 if [str(a) for a in args] != [str(a) for a in expected_server["args"]]:
-                    return "quartz_project arguments differ"
+                    return "spes_project arguments differ"
                 transport = server.get("transport") or server.get("type")
                 if transport not in (None, "stdio"):
-                    return "quartz_project is not a stdio server"
+                    return "spes_project is not a stdio server"
         elif server.get("enabled") is not False:
             return f"server {str(name)[:40]} enabled"
     if ALLOWED_SERVER not in servers:
-        return "quartz_project missing"
+        return "spes_project missing"
     return None
 
 
@@ -252,18 +252,18 @@ def inventory_state(rows):
         if status != "disabled":
             return f"extra server {row['name'][:40]} is {status}"
     if not ours:
-        return "quartz_project missing"
+        return "spes_project missing"
     if len(ours) > 1:
-        return "quartz_project listed twice"
+        return "spes_project listed twice"
     ours = ours[0]
     status = ours.get("runtimeStatus")
     if status in {"notStarted", "starting", None}:
         return "starting"
     if status != "connected":
-        return f"quartz_project {status}"
+        return f"spes_project {status}"
     tools = ours.get("tools")
     names = set(tools.keys()) if isinstance(tools, dict) else {
         t.get("name") for t in tools if isinstance(t, dict)} if isinstance(tools, list) else set()
     if names != ALLOWED_TOOLS:
-        return "quartz_project tools differ"
+        return "spes_project tools differ"
     return "ok"

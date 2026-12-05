@@ -143,13 +143,13 @@ class JarvisRegressionTests(unittest.TestCase):
         self.mouse.hotkey.assert_not_called()
 
     def test_unimplemented_profiles_do_not_call_power_plan_controller(self):
-        power=Mock();self.adv.quartz_mode=power
+        power=Mock();self.adv.spes_mode=power
         with self.assertRaisesRegex(ValueError,'uygulanmış değil'):
-            self.task.call('token-op',{'name':'jarvis_media_web','arguments':{'action':'quartz_mode','query':'coding'}})
+            self.task.call('token-op',{'name':'jarvis_media_web','arguments':{'action':'spes_mode','query':'coding'}})
         power.assert_not_called()
         from core.desktop_mcp import TOOLS
         tool=next(t for t in TOOLS if t['name']=='jarvis_media_web')
-        self.assertNotIn('quartz_mode',tool['inputSchema']['properties']['action']['enum'])
+        self.assertNotIn('spes_mode',tool['inputSchema']['properties']['action']['enum'])
 
     def test_stale_inflight_call_cannot_overlap_or_certify_next_task(self):
         entered=threading.Event();release=threading.Event();errors=[]

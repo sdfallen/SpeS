@@ -1,4 +1,4 @@
-# Quartz güvenilirlik çekirdeği — teslim raporu
+# SpeS güvenilirlik çekirdeği — teslim raporu
 
 Tarih: 25 Ekim 2026. Yerel dal: `codex/reliability-kernel-20261025`.
 Başlangıç: `36a2d9ea8a8abdd744195fa84ff8eec61b3f7444`.
@@ -79,7 +79,7 @@ ve kabul edilmeyen önerilerin gerekçesi `REVIEW_DECISIONS.md` içinde. Bunlar
 ### Gerçek paketli uygulama
 
 01:57:52'de kurulu EXE başlatıldı (gözlem anındaki PID 9928; gelecekte geçerli
-varsayılmayacak). Erişilebilirlik ağacı Quartz ana sohbetini, Q grafik öğesini,
+varsayılmayacak). Erişilebilirlik ağacı SpeS ana sohbetini, Q grafik öğesini,
 önceki proje/sohbeti ve kayıtlı `gpt-6-sol/medium` ile
 `gemini-3.8-flash-high/high` seçimlerini gösterdi. UI'de Squad kontrolü arka
 planda sürerken sohbet metni okunabildi. Bu **UIA gözlemi**, görsel QA değildir.
@@ -89,7 +89,7 @@ Gerçek screenshot iki kontrollü denemede başarısız oldu:
 yenilenerek `window capture timed out: timed out waiting on channel`.
 Kör tıklama yapılmadı; ana sohbetten yeni sentetik mesaj gönderilmedi ve hiçbir
 izin kartı onaylanmadı. **Paketli GUI görsel/desktop görev kabulü = BLOCKED**.
-Saf host sohbet testi bunun yerine GUI kabulü olarak gösterilmedi. Quartz bu
+Saf host sohbet testi bunun yerine GUI kabulü olarak gösterilmedi. SpeS bu
 kontrolden sonra yeni görev başlatılmadan açık kaldı; diğer pencerelere dokunulmadı.
 
 Dağıtım anında kopyalanan bütün üst-seviye veri dosyaları hash eşitliğini geçti.

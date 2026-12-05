@@ -44,9 +44,9 @@ class AntigravityRuntime:
         "delete_file": "delete",
     }
     _SCRATCH_WORKSPACE_PREFIXES = (
-        "quartz-chat-tool-",
-        "quartz-desktop-task-",
-        "quartz-rea-readonly-",
+        "spes-chat-tool-",
+        "spes-desktop-task-",
+        "spes-rea-readonly-",
     )
 
     def __init__(self, executable=None):
@@ -112,7 +112,7 @@ class AntigravityRuntime:
         agents = workspace / ".agents"
         try:
             hooks = json.loads((agents / "hooks.json").read_text(encoding="utf-8"))
-            expected = {"quartz-project-read": {"PreToolUse": [{"matcher": "*", "hooks": [
+            expected = {"spes-project-read": {"PreToolUse": [{"matcher": "*", "hooks": [
                 {"type": "command", "command": r".\read-guard.exe --project-read", "timeout": HOOK_TIMEOUT_SECONDS}]}]}}
             listed = json.loads((agents / "read-roots.json").read_text(encoding="utf-8")).get("roots")
             return (hooks == expected and (agents / "read-guard.exe").is_file()

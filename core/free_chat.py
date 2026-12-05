@@ -83,7 +83,7 @@ class FreeChatError(Exception):
 
 # ── where things live ─────────────────────────────────────────────────────────────────
 def home() -> Path:
-    root = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "Quartz" / "free_chat"
+    root = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "SpeS" / "free_chat"
     root.mkdir(parents=True, exist_ok=True)
     return root
 

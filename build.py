@@ -1,6 +1,6 @@
 """Build into a unique staging folder; never delete dist or local user data.
 
-Use --deploy only to replace a CLOSED local Quartz using the verified,
+Use --deploy only to replace a CLOSED local SpeS using the verified,
 recoverable deployment script. No pip installs, icon invention or user-data upload.
 """
 import argparse
@@ -22,7 +22,7 @@ def main():
         raise RuntimeError("Approved Q artwork missing; no substitute will be generated")
     for module in ("PyInstaller","webview","psutil","PIL"):
         __import__(module)
-    package=Path.home()/".codex/backups"/("quartz-workspace-package-"+time.strftime("%Y%m%d-%H%M%S"))
+    package=Path.home()/".codex/backups"/("spes-workspace-package-"+time.strftime("%Y%m%d-%H%M%S"))
     package.mkdir(parents=True,exist_ok=False)
     env = os.environ.copy()
     env['PYTHONPYCACHEPREFIX'] = str(package / 'fresh-bytecode')
@@ -30,15 +30,15 @@ def main():
     def run(command): subprocess.run([sys.executable,'-B',*command],cwd=ROOT,check=True,env=env)
     run(["scripts/check_gui_javascript.py"])
     run(["scripts/run_safe_tests.py"])
-    run(["-m","PyInstaller","--noconfirm","--onefile","--console","--name","QuartzDesktopMCP",
+    run(["-m","PyInstaller","--noconfirm","--onefile","--console","--name","SpeSDesktopMCP",
          "--distpath",str(ROOT/"build/desktop-helper"),"--workpath",str(package/"helper-work"),
          "--specpath",str(package/"helper-spec"),str(ROOT/"core/desktop_mcp.py")])
     run(["-m","PyInstaller","--noconfirm","--distpath",str(package/"dist"),
-         "--workpath",str(package/"work"),str(ROOT/"Quartz.spec")])
-    run(["scripts/verify_desktop_package.py",str(package/"dist/Quartz/Quartz.exe")])
+         "--workpath",str(package/"work"),str(ROOT/"SpeS.spec")])
+    run(["scripts/verify_desktop_package.py",str(package/"dist/SpeS/SpeS.exe")])
     if args.deploy: run(["scripts/finalize_desktop_delivery.py",str(package)])
     print("Verified staged package:",package)
-    if not args.deploy: print("Existing dist/user data untouched. Use the finalizer when Quartz is closed.")
+    if not args.deploy: print("Existing dist/user data untouched. Use the finalizer when SpeS is closed.")
 
 
 if __name__=="__main__": main()

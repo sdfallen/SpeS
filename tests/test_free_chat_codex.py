@@ -580,7 +580,7 @@ class ClosedTests(ChannelBase):
         alpha_exe.parent.mkdir(parents=True)
         alpha_exe.write_bytes(b"MZ-desktop-alpha-0.171")
 
-        managed_dir = root / "QuartzBin"
+        managed_dir = root / "SpeSBin"
         managed_dir.mkdir()
         managed_exe = managed_dir / "codex.exe"
         managed_exe.write_bytes(b"MZ-managed-0.163.0")
@@ -638,7 +638,7 @@ class ClosedTests(ChannelBase):
         ws_exe.parent.mkdir(parents=True)
         ws_exe.write_bytes(b"MZ-workspace-incompatible")
 
-        managed_dir = root / "QuartzBinS1"
+        managed_dir = root / "SpeSBinS1"
         managed_dir.mkdir()
         managed_exe = managed_dir / "codex.exe"
         managed_exe.write_bytes(b"MZ-managed-0.163.0")
@@ -692,7 +692,7 @@ class ClosedTests(ChannelBase):
         from core.free_chat_codex import account_codex_candidates
 
         root = Path(self.tmp.name)
-        managed_dir = root / "QuartzBinS2"
+        managed_dir = root / "SpeSBinS2"
         managed_dir.mkdir()
         managed_exe = managed_dir / "codex.exe"
         managed_exe.write_bytes(b"MZ-managed-s2")

@@ -71,7 +71,7 @@ class BridgeReview(unittest.TestCase):
         self.window.create_file_dialog.assert_not_called()
 
     def test_search_denial_resumes_same_job_without_installation(self):
-        text='Bu pakette "QUARTZ_MARKER" dizesini ara'
+        text='Bu pakette "SPES_MARKER" dizesini ara'
         result=self.api.coordination_route(text,'current','p',{},'full')
         self.assertEqual(result['status'],'ok',result)
         data=result['data'];job=data['diagnostics'];task=data['investigation_task'];pending=task['pending_permission']

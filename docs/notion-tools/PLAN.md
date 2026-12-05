@@ -11,7 +11,7 @@ oturum devamını yanıtladı. Bu, araç çalıştırma veya yerel masaüstü ka
 Mevcut `NotionRuntime` local_tools=false kullanıyor; ana GUI rotası Notion için
 yerel görev başlatmıyor. Bu sınırlar kanıtlı bağlantı hazır olmadan kaldırılmayacak.
 
-Hedef: ana sohbetten Notion'ın yetkili araç isteklerini Quartz'ın mevcut görev,
+Hedef: ana sohbetten Notion'ın yetkili araç isteklerini SpeS'ın mevcut görev,
 Desktop Broker, proje checkpoint, REA ve Squad mekanizmalarına bağlamak.
 Yeni genel ajan framework'ü veya ikinci masaüstü kontrol motoru oluşturulmayacak.
 
