@@ -97,3 +97,65 @@ jobs:
           path: ${{ env.SPES_ASSETS }}
           if-no-files-found: error
           retention-days: 30
+
+  # Smoke test on a fresh Windows runner: silent install, launch, look, uninstall.
+  # Shows that the installer works and SpeS opens its window; it does not sign in
+  # to any agent account or exercise chat, agents or desktop control.
+  install-smoke-test:
+    needs: windows-package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      SPES_VERSION: ${{ inputs.version || '0.1.0' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SpeS-${{ inputs.version || '0.1.0' }}-windows
+          path: assets
+      - name: Install, launch, screenshot, uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'smoke'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $setup = Resolve-Path "assets\SpeS-$env:SPES_VERSION-Setup.exe"
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/LOG=$out\install.log" -Wait -PassThru
+          "install exit code: $($p.ExitCode)" | Tee-Object -Append "$out\result.txt"
+          if ($p.ExitCode -ne 0) { throw 'Install failed' }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Quartz'
+          $exe = Join-Path $app 'Quartz.exe'
+          if (-not (Test-Path $exe)) { throw "Quartz.exe not installed at $exe" }
+          "installed: $exe" | Tee-Object -Append "$out\result.txt"
+          $proc = Start-Process $exe -WorkingDirectory $app -PassThru
+          Start-Sleep -Seconds 60
+          $proc.Refresh()
+          $alive = -not $proc.HasExited
+          $windows = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName): $($_.MainWindowTitle)" }
+          "running after 60 s: $alive" | Tee-Object -Append "$out\result.txt"
+          "windows: $($windows -join ' | ')" | Tee-Object -Append "$out\result.txt"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$out\screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+          Get-ChildItem $app -Filter '*.log*' | Copy-Item -Destination $out
+          if (Test-Path "$out\quartz_entry.log") { Get-Content "$out\quartz_entry.log" }
+          Get-Process Quartz, QuartzDesktopMCP -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 5
+          $un = Get-ChildItem $app -Filter 'unins*.exe' | Select-Object -First 1
+          $u = Start-Process $un.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$out\uninstall.log" -Wait -PassThru
+          Start-Sleep -Seconds 10
+          "uninstall exit code: $($u.ExitCode); Quartz.exe left behind: $(Test-Path $exe)" | Tee-Object -Append "$out\result.txt"
+          "SMOKE_DIR=$out" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $entry = if (Test-Path "$out\quartz_entry.log") { Get-Content -Raw "$out\quartz_entry.log" } else { '' }
+          if (-not $alive) { throw 'SpeS exited within 60 seconds' }
+          if ($entry -match 'GUI error') { throw 'SpeS reported a GUI error' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SpeS-${{ env.SPES_VERSION }}-smoke-test
+          path: ${{ env.SMOKE_DIR || runner.temp }}/
+          if-no-files-found: warn
+          retention-days: 30
