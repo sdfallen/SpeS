@@ -45,12 +45,12 @@ jobs:
         run: |
           if ($env:SPES_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Bad version: $env:SPES_VERSION" }
           $p = $env:SPES_VERSION.Split('.')
-          $text = Get-Content -Raw -Encoding utf8 version_info.txt
+          $text = [System.IO.File]::ReadAllText((Join-Path $PWD 'version_info.txt'))
           $text = $text -replace '\(2026, 10, 29, 0\)', "($($p[0]), $($p[1]), $($p[2]), 0)"
           $text = $text -replace "'2026\.10\.29'", "'$env:SPES_VERSION'"
           $text = $text -replace "'Quartz Desktop Assistant'", "'SpeS Workspace'"
           $text = $text -replace "StringStruct\('ProductName', 'Quartz'\)", "StringStruct('ProductName', 'SpeS')"
-          Set-Content -Encoding utf8 -NoNewline version_info.txt $text
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'version_info.txt'), $text, [System.Text.UTF8Encoding]::new($false))
           Get-Content version_info.txt
       - name: Build and verify the package (build.py runs the safe tests first)
         run: python -B build.py --require-brand
