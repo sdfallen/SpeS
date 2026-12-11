@@ -62,6 +62,44 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
     }
   }
 
+  // Sohbet hides the lane cards, and the model pickers live there. The composer
+  // row mirrors them so a model can be chosen in Sohbet too (11 Dec 2026).
+  function mirrorChatModels() {
+    const chatModelRow = document.getElementById('chatModelRow');
+    if (!chatModelRow) return;
+    for (const sel of chatModelRow.querySelectorAll('select[data-mirror]')) {
+      const src = document.getElementById(sel.dataset.mirror);
+      if (!src || document.activeElement === sel) continue;
+      const opts = Array.from(src.options).map(o => [o.value, o.textContent]);
+      const sig = opts.map(o => o.join(':')).join('|');
+      if (sel.dataset.optionsSig !== sig) {
+        sel.dataset.optionsSig = sig;
+        sel.innerHTML = '';
+        for (const [value, label] of opts) {
+          const opt = document.createElement('option');
+          opt.value = value; opt.textContent = label;
+          sel.appendChild(opt);
+        }
+      }
+      sel.value = src.value;
+    }
+  }
+  function showChatModels(agent) {
+    const chatModelRow = document.getElementById('chatModelRow');
+    if (!chatModelRow) return;
+    for (const item of chatModelRow.querySelectorAll('.chat-model[data-agent]')) {
+      item.hidden = !(agent === 'collaboration' || item.dataset.agent === agent);
+    }
+  }
+  for (const sel of document.querySelectorAll('#chatModelRow select[data-mirror]')) {
+    sel.addEventListener('change', () => {
+      const src = document.getElementById(sel.dataset.mirror);
+      if (!src || src.value === sel.value) return;
+      src.value = sel.value;
+      src.dispatchEvent(new Event('change'));
+    });
+  }
+
   function syncModelCatalogAndSelection(modelsCatalog, convModels) {
     if (modelsCatalog) {
       if (modelsCatalog.antigravity) {
@@ -116,6 +154,7 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
         }
       }
     }
+    mirrorChatModels();
   }
 
   async function saveAgentModelSelection(agent, changedFromModelSelect=false) {
@@ -154,6 +193,9 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
   if (codexEffortSelect) codexEffortSelect.addEventListener('change', () => saveAgentModelSelection('codex', false));
   if (claudeModelSelect) claudeModelSelect.addEventListener('change', () => saveAgentModelSelection('claude', true));
   if (claudeEffortSelect) claudeEffortSelect.addEventListener('change', () => saveAgentModelSelection('claude', false));
+  for (const src of [agyModelSelect, codexModelSelect, claudeModelSelect]) {
+    if (src) src.addEventListener('change', mirrorChatModels);
+  }
 
   function syncAgentUI(agent) {
     if (!agent) return;
@@ -179,6 +221,7 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
       const teamMode = !!claudeSeg && !claudeSeg.disabled;
       btnContinueCollab.style.display = isCollab && !teamMode ? 'inline-flex' : 'none';
     }
+    showChatModels(agent);
     renderAgentConnections(undefined, agent);
   }
 

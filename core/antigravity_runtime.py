@@ -13,6 +13,7 @@ import time
 import uuid
 from pathlib import Path
 
+from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODEL
 from core.process_tree import (CREATE_SUSPENDED, OwnedCleanupUnconfirmed,
                                bind_kill_on_close_job, close_process_job,
                                owned_cleanup_pending, stop_process_tree,
@@ -26,8 +27,8 @@ class AntigravityRuntime:
     TERMINAL = {"completed", "failed", "cancelled"}
     SUCCESS = {"SUCCESS"}
     SUPPORTED_EFFORTS = ["low", "medium", "high", "xhigh", "max"]
-    DEFAULT_MODEL = "gemini-4-argon-medium"
-    DEFAULT_EFFORT = "medium"
+    DEFAULT_MODEL = ANTIGRAVITY_DEFAULT_MODEL
+    DEFAULT_EFFORT = ANTIGRAVITY_DEFAULT_EFFORT
     PROBE_TTL = 300.0
     _SHARED_PROBE_CACHE: dict[tuple[str, str], tuple[float, dict]] = {}
     _SHARED_MODELS_CACHE: dict[tuple[str, str], tuple[float, dict]] = {}
@@ -210,6 +211,28 @@ class AntigravityRuntime:
             self._SHARED_MODELS_CACHE[cache_key] = (self._models_cache_at, dict(result))
         return dict(result)
 
+    def _offered_model(self, model: str | None) -> tuple[str | None, str | None]:
+        """Return (model to run, model it replaces) using the last `agy models` list.
+
+        A stored selection that the CLI no longer offers (an older default, a
+        retired model) runs on the CLI's default instead of failing. Without a
+        cached list nothing is changed: this never probes the CLI by itself.
+        """
+        if not model:
+            return model, None
+        with self._lock:
+            cache = self._models_cache
+            if cache is None:
+                shared = self._SHARED_MODELS_CACHE.get(self._cache_key())
+                cache = dict(shared[1]) if shared else None
+        offered = [m.get("id") for m in (cache or {}).get("models") or [] if m.get("id")]
+        if not offered or model in offered:
+            return model, None
+        fallback = (cache or {}).get("default_model") or ""
+        if fallback not in offered:
+            fallback = offered[0]
+        return fallback, model
+
     def operator_desktop_ready(self) -> bool:
         """agy reads its MCP servers from the user's own config. A Tam Yetki writer gets the
         desktop only when an earlier, consented desktop task already registered SpeS there;
@@ -288,6 +311,9 @@ class AntigravityRuntime:
 
         clean_model = str(model or "").strip() or None
         clean_effort = str(effort or "").strip().lower() or None
+        clean_model, replaced_model = self._offered_model(clean_model)
+        if replaced_model and clean_effort and any(clean_model.endswith("-"+e) for e in self.SUPPORTED_EFFORTS):
+            clean_effort = None  # the replacement model fixes its own effort
         if clean_effort and clean_effort not in self.SUPPORTED_EFFORTS:
             raise ValueError(f"Unsupported Antigravity reasoning effort: {clean_effort}")
         encoded_effort = next((e for e in self.SUPPORTED_EFFORTS if clean_model and clean_model.endswith("-"+e)), None)
@@ -328,6 +354,7 @@ class AntigravityRuntime:
                 "finished_at": None, "exit_code": None,
                 "conversation_id": conversation_id,
                 "model": clean_model, "effort": clean_effort,
+                "model_replaced": replaced_model,
                 "result": "",
                 "errors": [], "events": [], "progress_log": [], "usage": None,
                 "denied_actions": [],

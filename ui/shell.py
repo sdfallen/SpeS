@@ -326,6 +326,11 @@ SHELL_MARKUP = r"""
             <button type="button" class="agent-seg-btn" data-agent="claude">Claude</button>
             <button type="button" class="agent-seg-btn" data-agent="collaboration">Birlikte</button>
           </div>
+                <div class="chat-models space-chat-only" id="chatModelRow" role="group" aria-label="Sohbet modelleri">
+                  <label class="chat-model" data-agent="antigravity"><span>Eos</span><select data-mirror="agyModelSelect" aria-label="Eos modeli"></select></label>
+                  <label class="chat-model" data-agent="codex"><span>Fides</span><select data-mirror="codexModelSelect" aria-label="Fides modeli"></select></label>
+                  <label class="chat-model" data-agent="claude"><span>Fatum</span><select data-mirror="claudeModelSelect" aria-label="Fatum modeli"></select></label>
+                </div>
                 <div class="composer-spacer"></div>
                 <button type="button" class="chat-tool-btn" id="btnRepairPlan" aria-expanded="false" aria-controls="repairPlan" title="Testler başarısız olursa ajanın yeniden denemesi için plan kur">Onarım planı</button>
                 <button type="button" class="chat-tool-btn" id="btnContinueCollab" style="display:none" title="Birlikte modunda ajanlar arası tartışmayı 1 tur daha sürdür">@@i:loop:sm@@ 1 tur daha</button>
