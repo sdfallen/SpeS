@@ -13,7 +13,7 @@ import time
 import uuid
 from pathlib import Path
 
-from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODEL
+from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_FAMILY, ANTIGRAVITY_DEFAULT_MODEL
 from core.process_tree import (CREATE_SUSPENDED, OwnedCleanupUnconfirmed,
                                bind_kill_on_close_job, close_process_job,
                                owned_cleanup_pending, stop_process_tree,
@@ -192,9 +192,7 @@ class AntigravityRuntime:
                     "efforts": [inferred_effort] if model_id.endswith("-"+inferred_effort) else list(self.SUPPORTED_EFFORTS),
                 })
 
-        default_model = self.DEFAULT_MODEL
-        if models and not any(m["id"] == default_model for m in models):
-            default_model = models[0]["id"]
+        default_model = self._listed_default([m["id"] for m in models])
 
         result = {
             "provider": "antigravity",
@@ -210,6 +208,14 @@ class AntigravityRuntime:
             self._models_cache_at = time.monotonic()
             self._SHARED_MODELS_CACHE[cache_key] = (self._models_cache_at, dict(result))
         return dict(result)
+
+    def _listed_default(self, ids: list[str]) -> str:
+        """The default model, or the closest one agy lists from the same family."""
+        if not ids or self.DEFAULT_MODEL in ids:
+            return self.DEFAULT_MODEL
+        family = [i for i in ids if i.startswith(ANTIGRAVITY_DEFAULT_FAMILY)]
+        same_effort = [i for i in family if i.endswith(f"-{self.DEFAULT_EFFORT}")]
+        return (same_effort or family or ids)[0]
 
     def _offered_model(self, model: str | None) -> tuple[str | None, str | None]:
         """Return (model to run, model it replaces) using the last `agy models` list.

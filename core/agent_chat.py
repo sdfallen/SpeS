@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 from copy import deepcopy
 
+from core.model_defaults import ANTIGRAVITY_DEFAULT_MODEL
 from core.space_policy import normalize as normalize_space, space_of
 from core.conversation_store import ConversationStore
 from core.multi_agent_service import MultiAgentService, WriterDispatchError
@@ -297,7 +298,7 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                     },
                     "antigravity": {
                         "provider": "antigravity",
-                        "default_model": "gemini-4-argon-medium",
+                        "default_model": ANTIGRAVITY_DEFAULT_MODEL,
                         "default_effort": "medium",
                         "efforts": ["low", "medium", "high", "xhigh", "max"],
                         "models": [],

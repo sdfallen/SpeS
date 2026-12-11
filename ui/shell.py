@@ -354,6 +354,7 @@ SHELL_MARKUP = r"""
           <div class="model-selector-pill active-agy" id="agyModelPill" title="Antigravity modeli ve düşünme seviyesi">
               <span class="pill-agent-name">Antigravity</span>
               <select id="agyModelSelect" aria-label="Antigravity modeli">
+                <option value="gemini-4-hydrogen-medium">Gemini 4 Hydrogen (Medium)</option>
                 <option value="gemini-4-argon-medium">Gemini 4 Argon (Medium)</option>
                 <option value="gemini-4-argon-high">Gemini 4 Argon (High)</option>
                 <option value="gemini-4-argon-low">Gemini 4 Argon (Low)</option>

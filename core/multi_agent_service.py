@@ -12,6 +12,7 @@ import tempfile
 import copy
 from pathlib import Path
 
+from core.model_defaults import ANTIGRAVITY_DEFAULT_MODEL
 from core.antigravity_runtime import AntigravityRuntime
 from core.claude_runtime import ClaudeRuntime
 from core.codex_runtime import CodexRuntime
@@ -250,7 +251,7 @@ class MultiAgentService:
         else:
             agy_models = {
                 "provider": "antigravity",
-                "default_model": "gemini-4-argon-medium",
+                "default_model": ANTIGRAVITY_DEFAULT_MODEL,
                 "default_effort": "medium",
                 "efforts": ["low", "medium", "high", "xhigh", "max"],
                 "models": [],

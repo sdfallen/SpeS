@@ -100,6 +100,34 @@ class UnofferedModelTests(unittest.TestCase):
             self.assertEqual(meta["model_replaced"], "gemini-3.8-flash-low")
 
 
+class HydrogenDefaultTests(unittest.TestCase):
+    """Ali, 11 Dec 2026: Argon uses too much quota, Eos defaults to Gemini 4 Hydrogen."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        exe = Path(self.tmp.name) / "agy.exe"
+        exe.touch()
+        self.runtime = AntigravityRuntime(exe)
+
+    def tearDown(self):
+        self.runtime.shutdown()
+        self.tmp.cleanup()
+
+    def test_eos_defaults_to_gemini_4_hydrogen(self):
+        self.assertTrue(ANTIGRAVITY_DEFAULT_MODEL.startswith("gemini-4-hydrogen"))
+
+    def test_a_listed_default_is_used_as_is(self):
+        ids = ["gemini-3.8-flash-low", ANTIGRAVITY_DEFAULT_MODEL]
+        self.assertEqual(self.runtime._listed_default(ids), ANTIGRAVITY_DEFAULT_MODEL)
+
+    def test_hydrogen_under_another_id_is_preferred_over_other_models(self):
+        ids = ["gemini-4-argon-medium", "gemini-4-hydrogen-preview-low", "gemini-4-hydrogen-preview-medium"]
+        self.assertEqual(self.runtime._listed_default(ids), "gemini-4-hydrogen-preview-medium")
+
+    def test_without_hydrogen_the_first_listed_model_is_used(self):
+        self.assertEqual(self.runtime._listed_default(["gemini-4-argon-medium"]), "gemini-4-argon-medium")
+
+
 class SohbetPickerTests(unittest.TestCase):
     def test_sohbet_composer_mirrors_every_agent_picker(self):
         from ui.shell import SHELL_MARKUP

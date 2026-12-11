@@ -6,5 +6,7 @@ conversation never starts on a model the runtime has already moved away from
 Gemini 4 Argon).
 """
 
-ANTIGRAVITY_DEFAULT_MODEL = "gemini-4-argon-medium"
+ANTIGRAVITY_DEFAULT_MODEL = "gemini-4-hydrogen-medium"
+# When agy lists the family under another id, prefer it over an unrelated model.
+ANTIGRAVITY_DEFAULT_FAMILY = "gemini-4-hydrogen"
 ANTIGRAVITY_DEFAULT_EFFORT = "medium"
