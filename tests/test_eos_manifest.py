@@ -116,6 +116,23 @@ class SignalTests(unittest.TestCase):
         self.assertNotIn("-EncodedCommand", argv)
         self.assertIn("Remove-Item", env_paths)
 
+    def test_windows_powershell_gets_its_own_modules_not_an_inherited_pwsh_path(self):
+        seen = {}
+
+        def run(argv, **kwargs):
+            seen.update(argv=argv, env=kwargs["env"])
+            return type("Done", (), {"stdout": "[]"})()
+
+        pwsh_modules = r"C:\Program Files\PowerShell\7\Modules"
+        with unittest.mock.patch.dict("os.environ", {"PSModulePath": pwsh_modules}), \
+                tempfile.TemporaryDirectory() as folder:
+            exe = Path(folder) / "x.exe"
+            exe.write_bytes(b"MZ")
+            SignatureChecker(run=run).check([str(exe)])
+        self.assertNotIn(pwsh_modules, seen["env"]["PSModulePath"])
+        self.assertTrue(seen["env"]["PSModulePath"].replace("\\", "/").endswith("WindowsPowerShell/v1.0/Modules"))
+        self.assertTrue(seen["argv"][0].replace("\\", "/").endswith("WindowsPowerShell/v1.0/powershell.exe"))
+
     def test_a_failed_check_is_unknown_and_not_cached(self):
         def broken(argv, **kwargs):
             raise OSError("powershell missing")
