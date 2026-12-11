@@ -30,6 +30,17 @@ _SCRIPT = (
 )
 
 
+_SHELL = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+
+
+def _shell_env(paths) -> dict:
+    """Windows PowerShell 5.1 with its own modules. Started from PowerShell 7 (a pwsh terminal,
+    or a GitHub Actions step), the inherited PSModulePath makes 5.1 load 7's
+    Microsoft.PowerShell.Security, Get-AuthenticodeSignature fails silently and every answer
+    is 'unknown' (CI, 25 Nov - 5 Dec). Same guard as core.install_security.verify_publisher."""
+    return dict(os.environ, SPES_SIGNATURE_PATHS=json.dumps(paths), PSModulePath=str(_SHELL.parent / "Modules"))
+
+
 def verdict_from(status: str, subject: str, exists: bool) -> str:
     """Map Windows' answer to the manifest's signature words."""
     if not exists:
@@ -93,8 +104,8 @@ class SignatureChecker:
 
     def _ask(self, paths) -> dict:
         try:
-            done = self._run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _SCRIPT],
-                             env=dict(os.environ, SPES_SIGNATURE_PATHS=json.dumps(paths)),
+            done = self._run([str(_SHELL), "-NoProfile", "-NonInteractive", "-Command", _SCRIPT],
+                             env=_shell_env(paths),
                              capture_output=True, text=True, encoding="utf-8", errors="replace",
                              timeout=SIGNATURE_TIMEOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             rows = json.loads(done.stdout or "[]")
