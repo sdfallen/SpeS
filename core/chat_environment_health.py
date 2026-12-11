@@ -35,7 +35,9 @@ class ChatEnvironmentHealth:
         seed = {'status': 'warn', 'checks': [{'id': 'environment_health', 'status': 'unknown',
                 'summary_tr': 'Ortam kontrol ediliyor.', 'fix_tr': '', 'detail': ''}]}
         if not isinstance(project_path, str) or not project_path:
-            return seed
+            # No project selected (first launch, Sohbet): there is nothing to check yet,
+            # and the placeholder would show as a warning above the composer forever.
+            return {'status': 'ok', 'checks': []}
         with self.lock:
             if force is True:
                 self.serial += 1

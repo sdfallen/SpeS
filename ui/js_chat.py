@@ -522,13 +522,17 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
     const diag = result?.diagnostics;
     if (diag && diag.age_seconds == null) {
       if (!diag.error) return;
-      result = {status: 'warn', checks: [{id: 'environment_health', status: 'unknown',
+      result = {status: 'warn', checks: [{id: 'environment_health', status: 'warn',
         summary_tr: 'Ortam kontrolü yapılamadı.', fix_tr: "'Yeniden kontrol et' ile tekrar deneyin.",
         detail: String(diag.error)}]};
     }
     const checks = Array.isArray(result?.checks) ? result.checks : [];
     const problems = checks.filter(c => c && c.status && c.status !== 'ok');
-    const status = result?.status === 'blocked' ? 'blocked' : problems.length ? 'warn' : 'ok';
+    // A check that is still running ('unknown') is not a warning on its own: at startup
+    // every agent is being probed, and the card used to flash yellow above the composer
+    // until the probes landed. Unknowns are listed only beside a real warning or block.
+    const actionable = problems.filter(c => c.status === 'warn' || c.status === 'blocked');
+    const status = result?.status === 'blocked' ? 'blocked' : actionable.length ? 'warn' : 'ok';
     const key = JSON.stringify([status, problems.map(c => [c.id, c.status, c.summary_tr, c.fix_tr, c.detail])]);
     if (key === envHealthKey) return;
     envHealthKey = key;
