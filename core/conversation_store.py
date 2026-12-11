@@ -12,13 +12,14 @@ from pathlib import Path
 from core.space_policy import normalize as normalize_space, space_of
 
 from core.atomic_json import atomic_write_json, load_json
+from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODEL
 
 
 class ConversationStore:
     DEFAULT_MODELS = {
         "antigravity": {
-            "model": "gemini-3.8-flash-medium",
-            "effort": "medium",
+            "model": ANTIGRAVITY_DEFAULT_MODEL,
+            "effort": ANTIGRAVITY_DEFAULT_EFFORT,
         },
         "codex": {
             "model": "gpt-6.1-sol",

@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 from copy import deepcopy
 
+from core.model_defaults import ANTIGRAVITY_DEFAULT_MODEL
 from core.space_policy import normalize as normalize_space, space_of
 from core.conversation_store import ConversationStore
 from core.multi_agent_service import MultiAgentService, WriterDispatchError
@@ -297,7 +298,7 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                     },
                     "antigravity": {
                         "provider": "antigravity",
-                        "default_model": "gemini-4-argon-medium",
+                        "default_model": ANTIGRAVITY_DEFAULT_MODEL,
                         "default_effort": "medium",
                         "efforts": ["low", "medium", "high", "xhigh", "max"],
                         "models": [],
@@ -2106,6 +2107,25 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                         if exc.claim_id not in uncertain: uncertain.append(exc.claim_id)
             raise
 
+    def _keep_replaced_model(self, cid, agent, run, meta) -> None:
+        """When the CLI no longer offers the stored model, keep the model that ran.
+
+        The runtime substitutes its default for a model it does not offer (see
+        AntigravityRuntime._offered_model); storing that model keeps the picker
+        truthful and the next turn on a working model.
+        """
+        replaced = (run or {}).get("model_replaced")
+        if not replaced or not run.get("model"):
+            return
+        meta["model_replaced"] = replaced
+        meta["model"] = run["model"]
+        if run.get("effort"):
+            meta["effort"] = run["effort"]
+        try:
+            self.store.update_agent_model(cid, agent, model=run["model"], effort=run.get("effort") or None)
+        except (KeyError, ValueError):
+            pass
+
     def _execute_antigravity_bubble(self, cid: str, msg_id: str, full_prompt: str,
                                     project_id: str | None, write: bool, confirm_write: bool,
                                     *, use_session: bool = True, squad_task_id: str | None = None,
@@ -2167,6 +2187,7 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         run_id = dispatch_res["run"]["id"]
         meta['run_id'] = run_id
         meta["checkpoint"] = dispatch_res["run"].get("checkpoint")
+        self._keep_replaced_model(cid, "antigravity", dispatch_res["run"], meta)
         meta["permission_level"] = "full" if full_access else ("project" if write else "read-only")
         squad_info = dispatch_res.get("squad") or {}
         if isinstance(squad_info, dict) and "connected" in squad_info:
@@ -2381,6 +2402,7 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         run_id = dispatch_res["run"]["id"]
         meta['run_id'] = run_id
         meta["checkpoint"] = dispatch_res["run"].get("checkpoint")
+        self._keep_replaced_model(cid, agent, dispatch_res["run"], meta)
         meta["permission_level"] = "full" if full_access else ("project" if write else "read-only")
         squad_info = dispatch_res.get("squad") or {}
         if isinstance(squad_info, dict) and "connected" in squad_info:

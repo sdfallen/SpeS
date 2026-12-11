@@ -846,6 +846,11 @@ body.show-preview .preview-pane { display: flex; }
 .space-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .space-chat-only { display: none; }
 :root[data-space="chat"] .space-chat-only { display: flex; }
+.chat-models { align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.chat-model { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--text-xs); color: var(--text-3); }
+.chat-model[hidden] { display: none; }
+.chat-model select { appearance: none; height: 28px; max-width: 168px; padding: 0 8px; font-size: var(--text-xs); color: var(--text-2); background: color-mix(in oklab, var(--surface-2) 80%, transparent); border: 1px solid var(--line); border-radius: var(--r-md); text-overflow: ellipsis; cursor: pointer; }
+.chat-model select:hover { color: var(--text); }
 :root[data-space="chat"] p.space-chat-only { display: block; }
 :root[data-space="chat"] .space-work-only { display: none; }
 :root[data-space="chat"] .lane-col,
