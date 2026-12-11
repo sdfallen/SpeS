@@ -1,0 +1,161 @@
+name: SpeS Windows release build
+
+# Builds the Windows package with the repository's own tooling
+# (build.py -> prepare_distribution.py -> build_installer.ps1) and keeps the
+# result as a workflow artifact. It never creates a tag or a GitHub release.
+on:
+  push:
+    branches: ['release/**']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, for example 0.1.0'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spes-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      SPES_VERSION: ${{ inputs.version || '0.1.0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+      - name: Stamp version into the EXE metadata (runner copy only)
+        shell: pwsh
+        run: |
+          if ($env:SPES_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Bad version: $env:SPES_VERSION" }
+          $p = $env:SPES_VERSION.Split('.')
+          $text = [System.IO.File]::ReadAllText((Join-Path $PWD 'version_info.txt'))
+          $text = $text -replace '\(2026, 10, 29, 0\)', "($($p[0]), $($p[1]), $($p[2]), 0)"
+          $text = $text -replace "'2026\.10\.29'", "'$env:SPES_VERSION'"
+          $text = $text -replace "'Quartz Desktop Assistant'", "'SpeS Workspace'"
+          $text = $text -replace "StringStruct\('ProductName', 'Quartz'\)", "StringStruct('ProductName', 'SpeS')"
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'version_info.txt'), $text, [System.Text.UTF8Encoding]::new($false))
+          Get-Content version_info.txt
+      - name: Build and verify the package (build.py runs the safe tests first)
+        run: python -B build.py --require-brand
+      - name: Prepare the clean new-user distribution
+        shell: pwsh
+        run: |
+          $staged = Get-ChildItem "$HOME\.codex\backups" -Directory -Filter 'quartz-workspace-package-*' |
+            Sort-Object LastWriteTime | Select-Object -Last 1
+          if (-not $staged) { throw 'Staged package not found' }
+          $dist = Join-Path $staged.FullName 'dist\Quartz'
+          $clean = Join-Path $env:RUNNER_TEMP 'spes-clean'
+          python -B scripts/prepare_distribution.py $dist $clean
+          if ($LASTEXITCODE -ne 0) { throw 'prepare_distribution failed' }
+          "SPES_CLEAN=$clean" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Make sure Inno Setup 6 is available
+        shell: pwsh
+        run: |
+          $paths = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
+          if (-not ($paths | Where-Object { Test-Path -LiteralPath $_ })) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'spes-installer'
+          ./build_installer.ps1 -PackageDir $env:SPES_CLEAN -Version $env:SPES_VERSION -OutputDir $out
+          "SPES_INSTALLER_DIR=$out" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Collect release assets
+        shell: pwsh
+        run: |
+          $assets = Join-Path $env:RUNNER_TEMP 'spes-assets'
+          New-Item -ItemType Directory -Path $assets | Out-Null
+          Copy-Item (Join-Path $env:SPES_INSTALLER_DIR "SpeSSetup-$env:SPES_VERSION.exe") (Join-Path $assets "SpeS-$env:SPES_VERSION-Setup.exe")
+          Compress-Archive -Path (Join-Path $env:SPES_CLEAN '*') -DestinationPath (Join-Path $assets "SpeS-$env:SPES_VERSION-windows-x64-portable.zip")
+          Get-ChildItem $assets -File | ForEach-Object {
+            "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $($_.Name)"
+          } | Set-Content -Encoding ascii (Join-Path $assets 'SHA256SUMS.txt')
+          Get-ChildItem $assets | Format-Table Name, Length
+          Get-Content (Join-Path $assets 'SHA256SUMS.txt')
+          "SPES_ASSETS=$assets" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpeS-${{ env.SPES_VERSION }}-windows
+          path: ${{ env.SPES_ASSETS }}
+          if-no-files-found: error
+          retention-days: 30
+
+  # Smoke test on a fresh Windows runner: silent install, launch, look, uninstall.
+  # Shows that the installer works and SpeS opens its window; it does not sign in
+  # to any agent account or exercise chat, agents or desktop control.
+  install-smoke-test:
+    needs: windows-package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      SPES_VERSION: ${{ inputs.version || '0.1.0' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SpeS-${{ inputs.version || '0.1.0' }}-windows
+          path: assets
+      - name: Install, launch, screenshot, uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'smoke'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $setup = Resolve-Path "assets\SpeS-$env:SPES_VERSION-Setup.exe"
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/LOG=$out\install.log" -Wait -PassThru
+          "install exit code: $($p.ExitCode)" | Tee-Object -Append "$out\result.txt"
+          if ($p.ExitCode -ne 0) { throw 'Install failed' }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Quartz'
+          $exe = Join-Path $app 'Quartz.exe'
+          if (-not (Test-Path $exe)) { throw "Quartz.exe not installed at $exe" }
+          "installed: $exe" | Tee-Object -Append "$out\result.txt"
+          $proc = Start-Process $exe -WorkingDirectory $app -PassThru
+          Start-Sleep -Seconds 60
+          $proc.Refresh()
+          $alive = -not $proc.HasExited
+          $windows = Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName): $($_.MainWindowTitle)" }
+          "running after 60 s: $alive" | Tee-Object -Append "$out\result.txt"
+          "windows: $($windows -join ' | ')" | Tee-Object -Append "$out\result.txt"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$out\screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+          Get-ChildItem $app -Filter '*.log*' | Copy-Item -Destination $out
+          if (Test-Path "$out\quartz_entry.log") { Get-Content "$out\quartz_entry.log" }
+          Get-Process Quartz, QuartzDesktopMCP -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 5
+          $un = Get-ChildItem $app -Filter 'unins*.exe' | Select-Object -First 1
+          $u = Start-Process $un.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$out\uninstall.log" -Wait -PassThru
+          Start-Sleep -Seconds 10
+          "uninstall exit code: $($u.ExitCode); Quartz.exe left behind: $(Test-Path $exe)" | Tee-Object -Append "$out\result.txt"
+          "SMOKE_DIR=$out" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $entry = if (Test-Path "$out\quartz_entry.log") { Get-Content -Raw "$out\quartz_entry.log" } else { '' }
+          if (-not $alive) { throw 'SpeS exited within 60 seconds' }
+          if ($entry -match 'GUI error') { throw 'SpeS reported a GUI error' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SpeS-${{ env.SPES_VERSION }}-smoke-test
+          path: ${{ env.SMOKE_DIR || runner.temp }}/
+          if-no-files-found: warn
+          retention-days: 30
