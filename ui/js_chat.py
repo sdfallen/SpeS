@@ -64,8 +64,12 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
 
   // Sohbet hides the lane cards, and the model pickers live there. The composer
   // row mirrors them so a model can be chosen in Sohbet too (11 Dec 2026).
+  // Optional call: the row is absent in older layouts and in test harnesses.
+  function chatModelRowElement() {
+    return document.getElementById?.('chatModelRow') || null;
+  }
   function mirrorChatModels() {
-    const chatModelRow = document.getElementById('chatModelRow');
+    const chatModelRow = chatModelRowElement();
     if (!chatModelRow) return;
     for (const sel of chatModelRow.querySelectorAll('select[data-mirror]')) {
       const src = document.getElementById(sel.dataset.mirror);
@@ -85,13 +89,13 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
     }
   }
   function showChatModels(agent) {
-    const chatModelRow = document.getElementById('chatModelRow');
+    const chatModelRow = chatModelRowElement();
     if (!chatModelRow) return;
     for (const item of chatModelRow.querySelectorAll('.chat-model[data-agent]')) {
       item.hidden = !(agent === 'collaboration' || item.dataset.agent === agent);
     }
   }
-  for (const sel of document.querySelectorAll('#chatModelRow select[data-mirror]')) {
+  for (const sel of chatModelRowElement()?.querySelectorAll('select[data-mirror]') || []) {
     sel.addEventListener('change', () => {
       const src = document.getElementById(sel.dataset.mirror);
       if (!src || src.value === sel.value) return;
