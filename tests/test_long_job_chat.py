@@ -110,15 +110,19 @@ class LongJobChatTests(unittest.TestCase):
                 "milestones": [{"title": "Yürüme", "acceptance": "8 yön döngü"}], **extra}
 
     def wait_done(self, chat, job_id):
-        for _ in range(200):
-            status = chat._jobs()[job_id].ledger.data["status"]
+        # 11 Dec: 200 polls (about 4 s) ran out on a busy Windows runner while the job was
+        # still working ("'running' != 'done'"). The job thread ends with the job, so wait for
+        # it; the cap only keeps a really hung job from hanging the suite.
+        job = chat._jobs()[job_id]
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            status = job.ledger.data["status"]
             if status in {"done", "needs_user", "failed", "stopped"}:
-                thread = chat._jobs()[job_id].thread
-                if thread is not None:
-                    thread.join(5)  # the last ledger write happens after the status
-                return status
+                break
             time.sleep(0.02)
-        return status
+        if job.thread is not None:
+            job.thread.join(max(0.0, deadline - time.monotonic()))  # the last ledger write follows the status
+        return job.ledger.data["status"]
 
     def test_a_milestone_is_one_confirmed_workspace_write_turn(self):
         chat = FakeChat(self.project, replies=[("completed", "Yürüme döngüsü eklendi.", "claude")])

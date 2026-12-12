@@ -21,6 +21,28 @@ def make_chat(directory, *, claude_ready=True):
     return chat
 
 
+# A background turn can take far longer on a busy Windows CI runner than here. A fixed
+# few-second wait let the test go on while the turn still ran: its patches were already
+# gone, so the turn reached the real code with mocks (12 Dec: "cannot pickle RLock",
+# "'running' != 'completed'"). Wait for the turn's own worker to end instead; the cap only
+# keeps a really hung turn from hanging the suite.
+TURN_WAIT_SECONDS = 60
+
+
+def wait_for_turn(chat, timeout=TURN_WAIT_SECONDS):
+    deadline = time.monotonic() + timeout
+    with chat._lock:
+        workers = list(chat._worker_threads.values())
+    for worker in workers:
+        worker.join(max(0.0, deadline - time.monotonic()))
+    while time.monotonic() < deadline:
+        turn = chat._active_turn or {}
+        if turn.get("status") not in {"running", "cancelling"} and not turn.get("worker_pending"):
+            break
+        time.sleep(0.02)
+    return chat._active_turn
+
+
 class TeamRun:
     def __init__(self, chat, reply_words=6):
         self.calls, self.lock, self.active = [], threading.Lock(), {"max": 0, "now": 0}
@@ -51,10 +73,7 @@ class TeamRun:
         with patch.object(self.chat, "_execute_codex_bubble", side_effect=self.codex), \
              patch.object(self.chat, "_execute_antigravity_bubble", side_effect=self.agy):
             self.chat.send_message(text, agent="collaboration", **send_kwargs)
-            deadline = time.monotonic() + 5
-            while self.chat._active_turn.get("status") == "running" and time.monotonic() < deadline:
-                time.sleep(0.02)
-        return self.chat._active_turn
+            return wait_for_turn(self.chat)
 
 
 class PersonaTests(unittest.TestCase):
