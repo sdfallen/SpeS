@@ -194,6 +194,26 @@ class AcquisitionSafety(unittest.TestCase):
         self.assertEqual(sorted(item["status"] for item in results), ["acquired", "cached"])
         self.assertEqual(len(calls), 1)
 
+    @unittest.skipUnless(os.name == "nt", "Windows byte-range locks are mandatory; POSIX flock is not")
+    def test_waiting_acquirer_does_not_write_into_a_held_lock(self):
+        # A peer holds byte 0 of the (still empty) lock file. The waiting acquirer must keep
+        # waiting until cancelled, not fail with PermissionError by writing into the lock file.
+        import msvcrt
+        self.managed.mkdir(parents=True)
+        lock = self.managed / ".acquire-safe-tool-v1.lock"
+        with lock.open("a+b") as held:
+            held.seek(0)
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
+            try:
+                cancel = threading.Event()
+                threading.Timer(.3, cancel.set).start()
+                with self.assertRaises(CancellationError):
+                    self.acquire(cancel_event=cancel)
+            finally:
+                held.seek(0)
+                msvcrt.locking(held.fileno(), msvcrt.LK_UNLCK, 1)
+        self.assertEqual(self.acquire()["status"], "acquired")
+
     def test_source_prefix_spoof_and_untrusted_redirect_are_rejected(self):
         for source in ("https://github.com.evil.invalid/tool.zip", "https://github.com@evil.invalid/tool.zip"):
             with self.assertRaises(SecurityViolationError):
