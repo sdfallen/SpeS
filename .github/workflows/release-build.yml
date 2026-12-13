@@ -48,8 +48,6 @@ jobs:
           $text = [System.IO.File]::ReadAllText((Join-Path $PWD 'version_info.txt'))
           $text = $text -replace '\(2026, 10, 29, 0\)', "($($p[0]), $($p[1]), $($p[2]), 0)"
           $text = $text -replace "'2026\.10\.29'", "'$env:SPES_VERSION'"
-          $text = $text -replace "'Quartz Desktop Assistant'", "'SpeS Workspace'"
-          $text = $text -replace "StringStruct\('ProductName', 'Quartz'\)", "StringStruct('ProductName', 'SpeS')"
           [System.IO.File]::WriteAllText((Join-Path $PWD 'version_info.txt'), $text, [System.Text.UTF8Encoding]::new($false))
           Get-Content version_info.txt
       - name: Build and verify the package (build.py runs the safe tests first)
@@ -60,7 +58,7 @@ jobs:
           $staged = Get-ChildItem "$HOME\.codex\backups" -Directory -Filter 'quartz-workspace-package-*' |
             Sort-Object LastWriteTime | Select-Object -Last 1
           if (-not $staged) { throw 'Staged package not found' }
-          $dist = Join-Path $staged.FullName 'dist\Quartz'
+          $dist = Join-Path $staged.FullName 'dist\SpeS'
           $clean = Join-Path $env:RUNNER_TEMP 'spes-clean'
           python -B scripts/prepare_distribution.py $dist $clean
           if ($LASTEXITCODE -ne 0) { throw 'prepare_distribution failed' }
@@ -122,9 +120,10 @@ jobs:
           $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/LOG=$out\install.log" -Wait -PassThru
           "install exit code: $($p.ExitCode)" | Tee-Object -Append "$out\result.txt"
           if ($p.ExitCode -ne 0) { throw 'Install failed' }
-          $app = Join-Path $env:LOCALAPPDATA 'Programs\Quartz'
-          $exe = Join-Path $app 'Quartz.exe'
-          if (-not (Test-Path $exe)) { throw "Quartz.exe not installed at $exe" }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\SpeS'
+          $exe = Join-Path $app 'SpeS.exe'
+          if (-not (Test-Path $exe)) { throw "SpeS.exe not installed at $exe" }
+          if (Test-Path (Join-Path $app 'Quartz.exe')) { throw 'Old Quartz.exe was installed next to SpeS.exe' }
           "installed: $exe" | Tee-Object -Append "$out\result.txt"
           $proc = Start-Process $exe -WorkingDirectory $app -PassThru
           Start-Sleep -Seconds 60
@@ -141,15 +140,15 @@ jobs:
           $bmp.Save("$out\screenshot.png", [System.Drawing.Imaging.ImageFormat]::Png)
           $g.Dispose(); $bmp.Dispose()
           Get-ChildItem $app -Filter '*.log*' | Copy-Item -Destination $out
-          if (Test-Path "$out\quartz_entry.log") { Get-Content "$out\quartz_entry.log" }
-          Get-Process Quartz, QuartzDesktopMCP -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (Test-Path "$out\spes_entry.log") { Get-Content "$out\spes_entry.log" }
+          Get-Process SpeS, SpeSDesktopMCP -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 5
           $un = Get-ChildItem $app -Filter 'unins*.exe' | Select-Object -First 1
           $u = Start-Process $un.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$out\uninstall.log" -Wait -PassThru
           Start-Sleep -Seconds 10
-          "uninstall exit code: $($u.ExitCode); Quartz.exe left behind: $(Test-Path $exe)" | Tee-Object -Append "$out\result.txt"
+          "uninstall exit code: $($u.ExitCode); SpeS.exe left behind: $(Test-Path $exe)" | Tee-Object -Append "$out\result.txt"
           "SMOKE_DIR=$out" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-          $entry = if (Test-Path "$out\quartz_entry.log") { Get-Content -Raw "$out\quartz_entry.log" } else { '' }
+          $entry = if (Test-Path "$out\spes_entry.log") { Get-Content -Raw "$out\spes_entry.log" } else { '' }
           if (-not $alive) { throw 'SpeS exited within 60 seconds' }
           if ($entry -match 'GUI error') { throw 'SpeS reported a GUI error' }
       - uses: actions/upload-artifact@v4
