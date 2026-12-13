@@ -1326,3 +1326,53 @@ body.low-spec .sidebar, body.low-spec .inspector, body.low-spec .composer { back
 @media (prefers-reduced-transparency: reduce) {
   .sidebar, .inspector, .composer, .recipient-menu { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
 }
+
+/* ── Floating glass panels (13 Dec 2026, Ali: "nerede buz görünümü?") ─────────
+   The first pass was too faint to notice. Now the sidebar and the team panel
+   float as rounded frosted cards with a gap round them, the hard dividing lines
+   go, and a clearer colour wash sits behind the glass. Narrow and compact
+   windows keep the plain layout. */
+body {
+  background:
+    radial-gradient(820px 620px at 100% 0%, color-mix(in oklab, var(--amethyst) 30%, transparent), transparent 66%),
+    radial-gradient(720px 560px at 0% 100%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 64%),
+    radial-gradient(560px 420px at 0% 12%, color-mix(in oklab, var(--amethyst) 20%, transparent), transparent 62%),
+    radial-gradient(520px 380px at 62% 104%, color-mix(in oklab, var(--agent-codex, var(--amethyst)) 12%, transparent), transparent 62%),
+    var(--bg);
+}
+:root, :root[data-theme] {
+  --glass: color-mix(in oklab, var(--surface-1) 46%, transparent);
+  --glass-edge: color-mix(in oklab, var(--text) 11%, transparent);
+  --glass-sheen: linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, transparent), transparent 42%);
+  --panel-r: 16px;
+}
+.topbar { border-bottom: 0; }
+@media (min-width: 1100px) {
+  body:not(.show-preview):not(.compact) .sidebar {
+    margin: 10px 0 10px 10px; height: calc(100% - 20px); border-radius: var(--panel-r);
+    border: 1px solid var(--glass-edge); background: var(--glass-sheen), var(--glass);
+    box-shadow: 0 18px 48px rgba(0,0,0,.28), inset 0 1px 0 color-mix(in oklab, var(--text) 8%, transparent);
+  }
+  body:not(.show-preview):not(.compact) .side-foot { border-top-color: transparent; }
+}
+@container (min-width: 820px) {
+  .stage { position: relative; padding: 0 10px 10px 0; background: none; }
+  .stage::before {
+    content: ""; position: absolute; top: 0; right: 10px; bottom: 10px; width: 288px; z-index: 0; pointer-events: none;
+    border-radius: var(--panel-r); border: 1px solid var(--glass-edge); background: var(--glass-sheen), var(--glass);
+    box-shadow: 0 18px 48px rgba(0,0,0,.28), inset 0 1px 0 color-mix(in oklab, var(--text) 8%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  }
+  .team-head { position: relative; z-index: 1; }
+  .lane-col, .lane-claude, .lane-antigravity { z-index: 1; }
+  .team-head, .lane-col, .lane-claude, .lane-antigravity { border-top-color: transparent; }
+  .lane-col:has(.lane-card[aria-pressed="true"]) { background: color-mix(in oklab, var(--lane) 9%, transparent); }
+  body.team-hidden .stage::before, :root[data-space="chat"] .stage::before { display: none; }
+}
+.composer { background: var(--glass-sheen), color-mix(in oklab, var(--surface-1) 58%, transparent); border-color: var(--glass-edge); border-radius: var(--panel-r); }
+.space-switch { background: color-mix(in oklab, var(--surface-1) 50%, transparent); border: 1px solid var(--glass-edge); }
+body.low-spec .stage::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
+body.low-spec .sidebar, body.low-spec .composer { background: var(--surface-1) !important; }
+@media (prefers-reduced-transparency: reduce) {
+  .stage::before, .sidebar, .composer { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
+}

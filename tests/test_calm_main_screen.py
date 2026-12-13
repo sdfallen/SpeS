@@ -100,6 +100,16 @@ class SoftGlassTests(unittest.TestCase):
         self.assertIn("@media (prefers-reduced-transparency: reduce)", glass)
 
 
+    def test_sidebar_and_team_panel_float_as_glass_cards(self):
+        css = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
+        floating = css[css.index("Floating glass panels"):]
+        self.assertIn("border-radius: var(--panel-r);", floating)
+        self.assertIn(".stage::before {", floating)
+        self.assertIn("backdrop-filter: blur(22px)", floating)
+        self.assertIn(".topbar { border-bottom: 0; }", floating)
+        self.assertIn("body.low-spec .stage::before", floating)
+
+
 @unittest.skipUnless(shutil.which("node"), "node")
 class CalmBehaviourTests(unittest.TestCase):
     def test_limit_panel_shows_each_window_with_its_own_reset(self):
