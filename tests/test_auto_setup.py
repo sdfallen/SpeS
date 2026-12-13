@@ -301,7 +301,7 @@ class InstallerTests(unittest.TestCase):
                     capture_output=True, text=True, timeout=60,
                 )
                 self.assertEqual(res.returncode, 0, res.stderr or res.stdout)
-                self.assertTrue((out / "QuartzSetup-1.0.0.exe").is_file())
+                self.assertTrue((out / "SpeSSetup-1.0.0.exe").is_file())
 
     def test_the_first_run_screen_offers_free_chat_and_says_setup_is_automatic(self):
         from ui.shell import SHELL_MARKUP
