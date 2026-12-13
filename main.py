@@ -19,7 +19,7 @@ def GitHubAssistant(*args, **kwargs):
     return _GitHubAssistant(*args, **kwargs)
 from core.multi_agent_service import MultiAgentService
 from core.agent_chat import AgentChatService
-from core.local_ipc import authorized
+from core.local_ipc import authorized, prepare_listener, register_server, unregister_server
 from config import (
     ASSISTANT_NAME,
     AUTO_START,
@@ -205,11 +205,19 @@ class IPCServer:
             if self._coordinator.is_admission_closed(): return
             server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self._server = server
-            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            server.bind((IPC_HOST, IPC_PORT))
+            prepare_listener(server)
+            try:
+                server.bind((IPC_HOST, IPC_PORT))
+            except OSError:
+                # Another program holds the port: never hand the GUI's capability to it.
+                log.error("IPC port %d is in use by another program; SpeS will not connect to it", IPC_PORT)
+                server.close()
+                self._server = None
+                raise
             server.listen(5)
             server.settimeout(.2)
             self._running = True
+            register_server(server.getsockname()[1])
         log.info("IPC server listening on %s:%d", IPC_HOST, IPC_PORT)
         while self._running:
             try:
@@ -226,6 +234,8 @@ class IPCServer:
             with self._listener_lock:
                 server = self._server
                 if server is not None:
+                    try: unregister_server(server.getsockname()[1])
+                    except OSError: unregister_server()
                     try: server.shutdown(socket.SHUT_RDWR)
                     except OSError: pass
                     server.close()
@@ -769,6 +779,11 @@ class IPCServer:
             if assistant is not None:
                 assistant.cancel_current()
             return {"status": "ok", "data": "Cancellation requested"}
+
+        if action == "full_access":
+            enabled = req.get("data", {}).get("enabled") is True
+            return {"status": "ok", "data": {
+                "enabled": self._assistant.set_full_access(enabled)}}
 
         if action == "safe_mode":
             enabled = bool(req.get("data", {}).get("enabled"))

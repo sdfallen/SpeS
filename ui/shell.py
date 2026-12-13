@@ -487,6 +487,12 @@ SHELL_MARKUP = r"""
       <section class="card">
         <div class="card-label">Güvenlik</div>
         <button type="button" class="qa-btn" id="btnSafe">@@i:shield@@ <span id="safeLabel">Güvenli mod: kapalı</span></button>
+        <button type="button" class="qa-btn" id="btnFullAccess" title="Yazma, tuşlar, tıklama ve adres açma için onay">@@i:shield@@ <span id="fullAccessLabel">Bilgisayar kontrolü: onay ister</span></button>
+        <div class="work-note" id="fullAccessWarn" hidden>
+          <p>Tam yetkide SpeS yazı yazma, tuşa basma, tıklama ve adres açma işlerini sana sormadan yapar. Bir dosyada ya da web sayfasında gizli bir talimat varsa onu da sormadan yapabilir. Komut çalıştırma ve silme yine onay ister. SpeS her açılışta onaylı modda başlar.</p>
+          <button type="button" class="qa-btn" id="btnFullAccessYes">Tam yetkiyi aç</button>
+          <button type="button" class="qa-btn" id="btnFullAccessNo">Vazgeç</button>
+        </div>
         <div class="log-box plugin-permissions" id="pluginPermissions"></div>
       </section>
       <section class="card" id="memoryCard">
