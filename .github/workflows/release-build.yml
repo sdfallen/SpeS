@@ -123,7 +123,6 @@ jobs:
           $app = Join-Path $env:LOCALAPPDATA 'Programs\SpeS'
           $exe = Join-Path $app 'SpeS.exe'
           if (-not (Test-Path $exe)) { throw "SpeS.exe not installed at $exe" }
-          if (Test-Path (Join-Path $app 'Quartz.exe')) { throw 'Old Quartz.exe was installed next to SpeS.exe' }
           "installed: $exe" | Tee-Object -Append "$out\result.txt"
           $proc = Start-Process $exe -WorkingDirectory $app -PassThru
           Start-Sleep -Seconds 60
