@@ -293,6 +293,43 @@ DANGEROUS_TOOLS = {
     "steam_install_game",
     "desktop_action",
 }
+# Typing, key presses, clicks, the clipboard and opening addresses or files can
+# do anything the user could do at the keyboard (Win+R and a command, say), so
+# they need the same approval as running a command. Text the model read in a
+# file or a page must never reach the keyboard without the user's yes.
+INPUT_CONTROL_TOOLS = {
+    "type_text",
+    "press_keys",
+    "type_and_enter",
+    "hotkey",
+    "mouse_click",
+    "clipboard_paste",
+    "set_clipboard",
+    "browser_open_url",
+    "open_url",
+}
+DANGEROUS_TOOLS |= INPUT_CONTROL_TOOLS
+# Opening an installed app by name stays quick; a path can start any downloaded
+# program, so smart_open with a path needs the same approval.
+PATH_LAUNCH_TOOLS = {"smart_open"}
+
+
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _strings(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _strings(item)
+
+
+def _launches_a_path(name, arguments) -> bool:
+    if name not in PATH_LAUNCH_TOOLS:
+        return False
+    return any("\\" in text or "/" in text or re.match(r"^\s*[A-Za-z]:", text)
+               for text in _strings(arguments))
 
 # ── Vision wrappers ───────────────────────────────────
 
@@ -2089,7 +2126,7 @@ class AssistantOrchestrator:
             self._ui_events.append({
                 "type": "blocked", "tool": name, "reason": "safe_mode"})
             return f"Güvenli Mod '{name}' aracını engelledi."
-        if self._requires_confirmation(name):
+        if self._requires_confirmation(name, display_args):
             self._pending_agent_resume = None
             self._pending_task_id = None
             self._pending_operation_request = self._current_user_message
@@ -2141,10 +2178,11 @@ class AssistantOrchestrator:
         return result
 
     @staticmethod
-    def _requires_confirmation(name: str) -> bool:
+    def _requires_confirmation(name: str, arguments=None) -> bool:
         return (
             name in DANGEROUS_TOOLS
             or _tool_registry.risk(name) in {"destructive", "system"}
+            or _launches_a_path(name, arguments)
         )
 
     def _handle_tool_calls(self, messages, message, tool_calls, system,
@@ -2183,7 +2221,7 @@ class AssistantOrchestrator:
 
         dangerous = [
             item for item in prepared
-            if self._requires_confirmation(item[1])
+            if self._requires_confirmation(item[1], item[2])
         ]
         if self._safe_mode:
             blocked = [item for item in prepared

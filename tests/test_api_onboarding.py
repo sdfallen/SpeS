@@ -6,6 +6,7 @@ from unittest.mock import patch
 import assistant
 import config
 import gui
+from core.secret_store import reveal
 
 
 class ProbeCompletions:
@@ -27,7 +28,8 @@ class ApiOnboardingTests(unittest.TestCase):
                 config.save_api_key("nvidia", "nvapi-test-secret-value")
             contents = env.read_text(encoding="utf-8")
             self.assertIn("VOICE_LANGUAGE=tr-TR", contents)
-            self.assertIn("NVIDIA_API_KEY=nvapi-test-secret-value", contents)
+            values = dict(line.split("=", 1) for line in contents.splitlines())
+            self.assertEqual(reveal(values["NVIDIA_API_KEY"]), "nvapi-test-secret-value")
 
     def test_provider_is_activated_only_after_successful_probe(self):
         provider = {"name": "test", "model": "fake", "api_key": "x",
@@ -54,7 +56,8 @@ class ApiOnboardingTests(unittest.TestCase):
             with patch.object(config, "BASE_DIR", directory):
                 config.save_api_key("groq", "gsk-test-secret-value")
             content = (Path(directory) / ".env").read_text(encoding="utf-8")
-            self.assertIn("GROQ_API_KEY=gsk-test-secret-value", content)
+            values = dict(line.split("=", 1) for line in content.splitlines())
+            self.assertEqual(reveal(values["GROQ_API_KEY"]), "gsk-test-secret-value")
             self.assertIn("LLM_PROVIDER=groq", content)
             self.assertNotIn("GITHUB_TOKEN", content)
 

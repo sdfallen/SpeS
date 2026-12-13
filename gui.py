@@ -20,7 +20,7 @@ from pathlib import Path
 import webview
 from core.application_services import (ServicesClosed,
     CONFIRMED, FAILED, PENDING, ApplicationServices, ServicesClosed, overall_status)
-from core.local_ipc import request_token
+from core.local_ipc import request_token, server_port
 from core.preview_url import PreviewUrlError, frame_policy, normalize_preview_url
 from core.ui_preferences import apply_to_document, load_ui_preferences, save_ui_preference, window_background
 from core.ui_window import full_window_rect, initial_geometry, maximized_window_rect
@@ -68,13 +68,19 @@ def _free_conversation(conversation_id) -> bool:
 
 
 def ipc_send(action: str, data=None) -> dict:
+    port = server_port()
+    if port is None:
+        # Our own backend is not listening (still starting, or the port was taken):
+        # the capability is never sent to whatever else may answer on the port.
+        return {"status": "error",
+                "data": "SpeS bağlantısı kapalı. Uygulamayı Quartz.exe veya quartz_entry.py ile birlikte başlatın."}
     req = {"action": action, "auth": request_token()}
     if data is not None:
         req["data"] = data
     try:
         long_action = action == "chat" or action.startswith("agent_center_")
         with socket.create_connection(
-                (IPC_HOST, IPC_PORT), timeout=300 if long_action else 15) as s:
+                (IPC_HOST, port), timeout=300 if long_action else 15) as s:
             s.settimeout(300 if long_action else 15)
             s.sendall((json.dumps(req) + "\n").encode())
             raw = b""

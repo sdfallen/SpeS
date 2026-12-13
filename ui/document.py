@@ -232,12 +232,18 @@ NOTION_TOOLS_SCRIPT = r"""
 # Everything before the stylesheet. The leading newline matches the former
 # ``r\"\"\"`` literal in gui.py, which started with a line break. The Notion
 # renderer only defines an object here; it touches the DOM on first update.
+# Extra protection for the app page: no plugins, no <base> rewrites and no form
+# posts to other sites. Scripts are not restricted here, because the window
+# bridge injects its own; the preview frame keeps its loopback-only address check.
+DOCUMENT_POLICY = "object-src 'none'; base-uri 'none'; form-action 'none'"
+
 DOCUMENT_HEAD = (
     "\n"
     "<!DOCTYPE html>\n"
     '<html lang="tr">\n'
     "<head>\n"
     '<meta charset="UTF-8">\n'
+    f'<meta http-equiv="Content-Security-Policy" content="{DOCUMENT_POLICY}">\n'
     "<title>SpeS</title>\n"
 )
 
