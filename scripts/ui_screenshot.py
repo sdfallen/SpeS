@@ -86,7 +86,11 @@ def sample_data(now: float) -> dict:
             "claude": {"five_hour": 10, "week": 9, "resets_at": now + 3 * hour, "week_resets_at": now + 2 * 24 * hour,
                        "source": "claude-stream", "state": "ok"},
             "antigravity": {"source": "unavailable", "state": "unknown"}}},
-        "onboarding_status": {"status": "ok", "data": {"needs_setup": False, "providers": {}}},
+        "onboarding_status": {"status": "ok", "data": {"needs_setup": False, "providers": {
+            name: {"installed": True, "configured": True, "ready": True} for name in ("codex", "claude", "gemini")}}},
+        "desktop_task_status": {"status": "ok", "data": {
+            "code": "normal", "label": "Normal sohbet", "stop_ref": None,
+            "detail": "Dosya erişimi ayrı; masaüstü kontrolü görev onayı gerektirir."}},
         "ping": {"online": True, "health": {}},
         "ui_preferences": {"status": "ok", "data": {"theme": "dark", "crystal": "rose"}},
     }
