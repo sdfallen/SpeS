@@ -63,6 +63,8 @@ MODERN_CSS = r"""
   body.show-panels:not(.low-spec) .inspector { animation:q-panel-in var(--t-slow) var(--ease) both; }
   body:not(.low-spec) .tab-panel:not([hidden]) { animation:q-fade var(--t-med) var(--ease) both; }
   body:not(.low-spec) .notion-tools:not([hidden]) { animation:q-rise var(--t-slow) var(--ease) both; }
+  body:not(.low-spec) .recipient-menu:not([hidden]) { animation:q-rise var(--t-med) var(--ease) both; }
+  body:not(.low-spec) .lane-col[data-settings="open"] .model-selector-pill { animation:q-fade var(--t-med) var(--ease) both; }
 
   body:not(.low-spec) .signature-intro { animation:q-intro-out 220ms var(--ease-exit) 620ms both; }
   body:not(.low-spec) .signature-intro .f { transform-box:fill-box; transform-origin:center; animation:q-facet 420ms var(--spring) both; }

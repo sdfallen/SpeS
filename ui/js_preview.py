@@ -242,9 +242,54 @@ JAVASCRIPT = r"""
       const reset = entry.resets_at ? new Date(entry.resets_at * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'}) : '';
       chip.title = worst === null
         ? `${name}: ${entry.source === 'unavailable' ? 'bu CLI limit bilgisi vermiyor' : 'henüz ölçülmedi'}`
-        : `${name}: 5 saatlik %${Math.round(entry.five_hour ?? 0)} · haftalık %${Math.round(entry.week ?? 0)}${reset ? ` · sıfırlanma ${reset}` : ''}`;
+        : `${name}: 5 saatlik %${Math.round(entry.five_hour ?? 0)}${reset ? ` (sıfırlanma ${reset})` : ''} · haftalık %${Math.round(entry.week ?? 0)}${entry.week_resets_at ? ` (${limitResetText(entry.week_resets_at).toLocaleLowerCase('tr-TR')})` : ''}`;
       chip.setAttribute('aria-label', chip.title);
     }
+    for (const agent of Object.keys(LIMIT_PANELS)) renderLimitPanel(agent, (data || {})[agent] || {});
+  }
+  // Team panel (13 Dec 2026, Ali): the 5-hour and the weekly window apart, each with
+  // its own reset time. Numbers come from the agents' own reports; never guessed.
+  const LIMIT_PANELS = {codex: 'laneCodexLimits', claude: 'laneClaudeLimits', antigravity: 'laneAgyLimits'};
+  function limitEpochMs(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    if (Number.isFinite(number)) return number > 1e12 ? number : number * 1000;
+    const parsed = Date.parse(String(value));
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  function limitResetText(value, now) {
+    const ms = limitEpochMs(value);
+    if (ms === null) return '';
+    const when = new Date(ms);
+    const today = now || new Date();
+    const time = when.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    const day = when.toDateString() === today.toDateString() ? 'bugün'
+      : when.toDateString() === tomorrow.toDateString() ? 'yarın'
+      : when.toLocaleDateString('tr-TR', {weekday: 'short', day: 'numeric', month: 'short'});
+    return `Yenilenir: ${day} ${time}`;
+  }
+  function renderLimitPanel(agent, entry, now) {
+    const panel = document.getElementById(LIMIT_PANELS[agent]);
+    if (!panel) return;
+    const unavailable = entry.source === 'unavailable';
+    panel.dataset.state = entry.state || 'unknown';
+    panel.querySelectorAll('.lane-limit').forEach((row, index) => {
+      const weekly = row.dataset.window === 'week';
+      const value = weekly ? entry.week : entry.five_hour;
+      const known = typeof value === 'number' && Number.isFinite(value);
+      const percent = known ? Math.max(0, Math.min(100, value)) : null;
+      row.dataset.state = !known ? 'unknown' : percent >= 100 ? 'full' : percent >= 80 ? 'warn' : 'ok';
+      row.querySelector('.lane-limit-val').textContent = known ? `%${Math.round(percent)}` : '—';
+      row.querySelector('.lane-limit-bar i').style.width = known ? `${percent}%` : '0';
+      const reset = limitResetText(weekly ? entry.week_resets_at : entry.resets_at, now);
+      let note;
+      if (!known) note = unavailable ? (index === 0 ? 'Bu ajan limit bilgisi vermiyor.' : '') : 'Henüz ölçülmedi.';
+      else if (percent >= 100) note = reset ? `Doldu. ${reset}` : 'Doldu.';
+      else if (percent >= 80) note = reset ? `Az kaldı. ${reset}` : 'Az kaldı.';
+      else note = reset || 'Yenilenme saati bilinmiyor.';
+      row.querySelector('.lane-limit-note').textContent = note;
+    });
   }
   async function refreshAgentLimits() {
     try {

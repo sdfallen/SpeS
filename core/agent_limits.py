@@ -25,10 +25,15 @@ def _state(percent):
     return "full" if percent >= 100 else "warn" if percent >= 80 else "ok"
 
 
-def _entry(five_hour=None, week=None, resets_at=None, source="", observed_at=None):
+def _entry(five_hour=None, week=None, resets_at=None, source="", observed_at=None, week_resets_at=None):
+    """``resets_at`` is the 5-hour window's reset; ``week_resets_at`` the weekly one's.
+
+    The main screen shows the two windows separately, each with its own reset time
+    (Ali, 13 Dec 2026)."""
     worst = max([p for p in (five_hour, week) if p is not None], default=None)
     return {"state": _state(worst), "five_hour": five_hour, "week": week,
-            "resets_at": resets_at, "source": source, "observed_at": observed_at}
+            "resets_at": resets_at, "week_resets_at": week_resets_at,
+            "source": source, "observed_at": observed_at}
 
 
 def _find_key(value, key):
@@ -71,7 +76,8 @@ def codex_limits(home=None):
                 continue
             primary, secondary = limits.get("primary") or {}, limits.get("secondary") or {}
             return _entry(primary.get("used_percent"), secondary.get("used_percent"),
-                          primary.get("resets_at"), "codex-session", path.stat().st_mtime)
+                          primary.get("resets_at"), "codex-session", path.stat().st_mtime,
+                          week_resets_at=secondary.get("resets_at"))
     return _entry(source="none")
 
 
@@ -82,7 +88,7 @@ def record_claude_event(event, store=STORE):
     five, week = windows.get("five_hour") or {}, windows.get("seven_day") or {}
     pct = lambda w: round(float(w["utilization"]) * 100, 1) if isinstance(w.get("utilization"), (int, float)) else None
     snapshot = _entry(pct(five), pct(week), five.get("resetsAt") or info.get("resetsAt"),
-                      "claude-stream", time.time())
+                      "claude-stream", time.time(), week_resets_at=week.get("resetsAt"))
     if info.get("status") == "rejected":
         snapshot["state"] = "full"
     try:
