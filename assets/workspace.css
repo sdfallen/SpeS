@@ -1282,15 +1282,15 @@ body:not(.detail-technical) .msg-technical { display: none; }
    "Köşeler çok kaba duruyor" and "biraz şeffaflık katabiliriz". Corners settle on
    one light radius (about 8px) instead of pill shapes; the composer's coloured
    frame goes quiet. The sidebar, the team panel and the composer become slightly
-   see-through over a faint colour wash, with a blur behind them. The chat area
-   stays nearly solid so text reads easily. Low-spec machines and "reduce
+   see-through over a faint colour wash, with a blur behind them. The chat itself
+   has no panel, so text sits straight on the dark ground. Low-spec machines and "reduce
    transparency" keep solid panels. */
-:root, :root[data-theme] { --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-xl: 12px; --glass: color-mix(in oklab, var(--surface-1) 62%, transparent); --glass-edge: color-mix(in oklab, var(--text) 7%, transparent); }
+:root, :root[data-theme] { --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-xl: 12px; --glass: color-mix(in oklab, var(--surface-1) 55%, transparent); --glass-edge: color-mix(in oklab, var(--text) 7%, transparent); }
 body {
   background:
-    radial-gradient(900px 640px at 96% 8%, color-mix(in oklab, var(--amethyst) 16%, transparent), transparent 64%),
-    radial-gradient(760px 560px at 4% 96%, color-mix(in oklab, var(--accent) 11%, transparent), transparent 62%),
-    radial-gradient(620px 420px at 2% 18%, color-mix(in oklab, var(--amethyst) 9%, transparent), transparent 60%),
+    radial-gradient(900px 640px at 96% 8%, color-mix(in oklab, var(--amethyst) 22%, transparent), transparent 64%),
+    radial-gradient(760px 560px at 4% 96%, color-mix(in oklab, var(--accent) 15%, transparent), transparent 62%),
+    radial-gradient(620px 420px at 2% 18%, color-mix(in oklab, var(--amethyst) 14%, transparent), transparent 60%),
     var(--bg);
 }
 
@@ -1315,7 +1315,6 @@ body {
 .sidebar, .inspector, .composer, .recipient-menu {
   -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
 }
-.chat { background: color-mix(in oklab, var(--bg) 55%, transparent); }
 @container (min-width: 820px) {
   .stage { background: linear-gradient(to left, var(--glass) 288px, var(--glass-edge) 288px, var(--glass-edge) 289px, transparent 289px); }
 }
