@@ -774,6 +774,7 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
       if ('repair_plan' in data) renderRepairPlanChip(data.repair_plan, data.active_conversation?.id);
       document.getElementById('responseDetail').value = data.preferences?.response_detail || 'short';
       savedResponseDetail = document.getElementById('responseDetail').value;
+      document.body.classList.toggle('detail-technical', savedResponseDetail === 'technical');
       updateAntigravitySafety(data.agents?.antigravity);
       if (data.squad) updateSquadBadge(data.squad, data.active_conversation?.id);
       const conv = data.active_conversation;
@@ -973,6 +974,7 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
       if (result.status !== 'ok') throw new Error(result.data || 'Ayar kaydedilemedi');
       savedResponseDetail = selected;
       document.querySelectorAll('.technical-details').forEach(item => { item.open = selected === 'technical'; });
+      document.body.classList.toggle('detail-technical', selected === 'technical');
     } catch (error) {
       event.target.value = savedResponseDetail;
       logLine('Yanıt ayrıntısı kaydedilemedi: ' + String(error));

@@ -23,8 +23,16 @@ class CalmMarkupTests(unittest.TestCase):
     def test_rail_tools_live_in_the_sidebar(self):
         self.assertNotIn('class="app-rail', SHELL_MARKUP)
         sidebar = SHELL_MARKUP[SHELL_MARKUP.index('<aside class="sidebar"'):SHELL_MARKUP.index('<main class="main')]
-        for element_id in ("btnNewChat", "btnCommand", "btnSelfDiagnostics", "btnPreview", "btnPanels", "orbCore"):
+        for element_id in ("btnNewChat", "btnCommand", "btnSelfDiagnostics", "btnPanels", "orbCore"):
             self.assertIn(f'id="{element_id}"', sidebar)
+        # Second pass (Ali, 13 Dec): the sidebar keeps only chats and four links; the agent list,
+        # the work panel, the repair plan and the cleanup button live in Ayarlar.
+        tools = SHELL_MARKUP[SHELL_MARKUP.index('<aside class="inspector"'):SHELL_MARKUP.index('<aside class="preview-pane"')]
+        for element_id in ("agentConnections", "btnPreview", "btnRepairPlan", "btnDeleteProjectChats"):
+            self.assertNotIn(f'id="{element_id}"', sidebar)
+            self.assertIn(f'id="{element_id}"', tools)
+        composer = SHELL_MARKUP[SHELL_MARKUP.index('id="recipientPicker"'):SHELL_MARKUP.index('id="btnSend"')]
+        self.assertNotIn("Onarım planı", composer)
         topbar = SHELL_MARKUP[SHELL_MARKUP.index('<header class="topbar'):SHELL_MARKUP.index('</header>')]
         self.assertIn('id="btnSidebar"', topbar)
         self.assertIn('id="btnTeamPanel"', topbar)
@@ -53,6 +61,53 @@ class CalmMarkupTests(unittest.TestCase):
         self.assertIn('body.team-hidden .lane-col, body.team-hidden .team-head { display: none; }', calm)
         # The topbar has no room for the team button at 820px and below (window controls clipped at 780px).
         self.assertIn("@container (max-width: 820px) { .team-panel-btn { display: none; } }", calm)
+
+
+class CalmSecondPassTests(unittest.TestCase):
+    """Ali, 13 Dec: "Hâlâ öncekine benziyor ve çok karmaşık." The old parts leave the main screen."""
+
+    def test_technical_details_and_expired_alerts_stay_out_of_sight(self):
+        css = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
+        second = css[css.index("Calm main screen, second pass"):]
+        self.assertIn("body:not(.detail-technical) .msg-technical { display: none; }", second)
+        self.assertIn('.chat:not(.show-old-alerts) > .msg[data-old-alert="1"] { display: none; }', second)
+        messages = (ROOT / "ui" / "js_messages.py").read_text(encoding="utf-8")
+        self.assertIn("details.className = 'technical-details msg-technical'", messages)
+        self.assertIn("syncOldAlertsBar();", messages)
+        chat = (ROOT / "ui" / "js_chat.py").read_text(encoding="utf-8")
+        self.assertEqual(chat.count("classList.toggle('detail-technical'"), 2)
+
+    def test_team_cards_keep_ekipte_behind_the_gear_and_the_tab_says_is(self):
+        self.assertIn('data-space="work" id="spaceTabWork" aria-selected="true" title="İş: görevler, dosyalar ve bilgisayar kontrolü">İş</button>', SHELL_MARKUP)
+        self.assertNotIn("Kime yazarsan o cevaplar", SHELL_MARKUP)
+        self.assertEqual(SHELL_MARKUP.count('<small class="lane-limits-none">Limit bilgisi yok</small>'), 3)
+        css = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
+        second = css[css.index("Calm main screen, second pass"):]
+        self.assertIn('.crew[data-focus="collaboration"] .lane-col[data-settings="open"] .team-toggle { display: inline-flex; }', second)
+
+
+class SoftGlassTests(unittest.TestCase):
+    """Ali, 13 Dec: corners too heavy, add a little transparency."""
+
+    def test_light_corners_and_frosted_panels_with_solid_fallbacks(self):
+        css = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
+        glass = css[css.index("Softer corners and frosted glass"):]
+        self.assertIn("--r-md: 8px;", glass)
+        self.assertIn("--r-xl: 12px;", glass)
+        self.assertNotIn("999px", glass)
+        self.assertIn("backdrop-filter: blur(18px)", glass)
+        self.assertIn("body.low-spec .sidebar, body.low-spec .inspector, body.low-spec .composer { background: var(--surface-1); }", glass)
+        self.assertIn("@media (prefers-reduced-transparency: reduce)", glass)
+
+
+    def test_sidebar_and_team_panel_float_as_glass_cards(self):
+        css = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
+        floating = css[css.index("Floating glass panels"):]
+        self.assertIn("border-radius: var(--panel-r);", floating)
+        self.assertIn(".stage::before {", floating)
+        self.assertIn("backdrop-filter: blur(22px)", floating)
+        self.assertIn(".topbar { border-bottom: 0; }", floating)
+        self.assertIn("body.low-spec .stage::before", floating)
 
 
 @unittest.skipUnless(shutil.which("node"), "node")
@@ -88,6 +143,10 @@ renderLimitPanel('antigravity',{source:'unavailable',state:'unknown'},now);
 const [afive,aweek]=panels.laneAgyLimits.rows;
 assert.equal(afive.val.textContent,'—'); assert.equal(afive.note.textContent,'Bu ajan limit bilgisi vermiyor.');
 assert.equal(aweek.note.textContent,'');
+// One short line instead of two empty bars (second pass, Ali 13 Dec).
+assert.equal(panels.laneAgyLimits.dataset.source,'none');
+renderLimitPanel('antigravity',{five_hour:20,week:5,source:'agy',state:'ok'},now);
+assert.equal(panels.laneAgyLimits.dataset.source,undefined);
 '''
         result = _node(code)
         self.assertEqual(result.returncode, 0, result.stderr)

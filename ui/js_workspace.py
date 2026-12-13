@@ -107,6 +107,10 @@ JAVASCRIPT = r"""
       gear.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   });
+  // Tools that moved into Ayarlar (work panel, repair plan) close it so their own panel shows.
+  document.querySelectorAll('[data-close-panels]').forEach(btn => {
+    btn.addEventListener('click', () => { if (document.body.classList.contains('show-panels')) document.getElementById('btnInspectorClose')?.click(); });
+  });
   const recipientPicker = document.getElementById('recipientPicker');
   const btnRecipient = document.getElementById('btnRecipient');
   const recipientMenu = document.getElementById('recipientMenu');

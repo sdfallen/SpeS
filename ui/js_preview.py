@@ -274,6 +274,8 @@ JAVASCRIPT = r"""
     if (!panel) return;
     const unavailable = entry.source === 'unavailable';
     panel.dataset.state = entry.state || 'unknown';
+    // An agent that reports no limits gets one short line instead of two empty bars.
+    if (unavailable) panel.dataset.source = 'none'; else delete panel.dataset.source;
     panel.querySelectorAll('.lane-limit').forEach((row, index) => {
       const weekly = row.dataset.window === 'week';
       const value = weekly ? entry.week : entry.five_hour;
