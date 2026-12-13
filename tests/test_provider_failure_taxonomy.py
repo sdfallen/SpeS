@@ -61,7 +61,7 @@ class _TaxonomyFakeProcess:
 
 class ProviderFailureTaxonomyTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="quartz-taxonomy-test-")
+        self.tmp = tempfile.TemporaryDirectory(prefix="spes-taxonomy-test-")
         self.root = Path(self.tmp.name)
         self.codex_exe = self.root / "codex.exe"
         self.codex_exe.touch()

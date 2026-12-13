@@ -30,7 +30,7 @@ from core.notion_cli import NotionCli, NotionError, profile_root
 from core.notion_worker_bridge import NotionQueueApi, ReadOnlyWorkerBridge, load_bridge_key, rich, sign
 
 MODE = "readonly-fixture"
-PROJECT_ID = "quartz-readonly-fixture"
+PROJECT_ID = "spes-readonly-fixture"
 TOOL = "read_test_file"
 TERMINAL = {"completed", "blocked", "failed", "cancelled"}
 SCOPE_SUMMARY = "SpeS test projesi · yalnız fixture.txt · salt okunur · 15 dakika"
@@ -352,11 +352,11 @@ class NotionWorkerTasks:
             manifest["request_submitted"] = True
             atomic_write_json(manifest_path, manifest)
             message = (str(prompt).strip() + "\n\n[SpeS] Bu görev için yerel salt okunur test izni verildi. "
-                       "quartzReadTestFile aracını bir kez çağır: grant_page_id=" + row["id"] +
+                       "spesReadTestFile aracını bir kez çağır: grant_page_id=" + row["id"] +
                        ", request_id=" + manifest["request_id"] + ", relative_path=fixture.txt. "
                        "Kuyruğa alındıysa sonucu uydurma; SpeS'in hazır bildirimini bekle.")
             run_id = self.runtime.start(message, session_id=session_id)["id"]
-            self._set_view(state="executing", operator="quartz",
+            self._set_view(state="executing", operator="spes",
                            message="Notion aracı çağırıyor; SpeS yerel okuyucusu imzalı isteği bekliyor.")
             publish("Notion yerel okuma isteğini hazırlıyor…", self._view)
             local_result, done_without_request = None, 0
@@ -412,7 +412,7 @@ class NotionWorkerTasks:
             if not manifest.get("result_notice_submitted"):
                 manifest["result_notice_submitted"] = True
                 atomic_write_json(manifest_path, manifest)
-                run_id = self.runtime.start("Yerel okuyucu işlemi bitirdi. quartzReadResult aracını request_page_id=" +
+                run_id = self.runtime.start("Yerel okuyucu işlemi bitirdi. spesReadResult aracını request_page_id=" +
                                             manifest["request_page_id"] + " ile kullan. Dosyadaki okuma kanıtını ve "
                                             "sha256 değerini yalnız gerçek araç sonucundan okuyarak yaz.",
                                             session_id=session_id)["id"]

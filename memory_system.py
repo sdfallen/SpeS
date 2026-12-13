@@ -1,5 +1,5 @@
 """
-memory_system.py  —  Quartz Persistent Memory
+memory_system.py  —  SpeS Persistent Memory
 Fixed:
   - Debounced writes (no disk write every call)
   - Thread-safe with lock
@@ -18,7 +18,7 @@ from core.atomic_json import atomic_write_json, load_json
 log = get_logger(__name__)
 
 BASE_DIR      = Path(__file__).parent
-MEMORY_FILE   = BASE_DIR / "quartz_memory.json"
+MEMORY_FILE   = BASE_DIR / "spes_memory.json"
 _OLD_MEMORY_FILE = BASE_DIR / "jarvis_memory.json"  # pre-rename fallback
 
 
@@ -128,7 +128,7 @@ class MemorySystem:
                     "Memory flush failed: %s", exc)
 
     def shutdown(self) -> None:
-        """Force save on Quartz exit."""
+        """Force save on SpeS exit."""
         if self._save_timer:
             self._save_timer.cancel()
         self._dirty = True
@@ -414,7 +414,7 @@ class MemorySystem:
         top_songs = self.get_top_songs(3)
         notes     = self.get_notes(limit=3)
 
-        lines = ["[QUARTZ MEMORY]"]
+        lines = ["[SPES MEMORY]"]
 
         if name:
             lines.append(f"User name: {name}")

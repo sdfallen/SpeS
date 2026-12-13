@@ -29,7 +29,7 @@ class GeminiAuthSelectionTests(unittest.TestCase):
         self.temp.cleanup()
 
     def write_meta(self):
-        (self.root / "quartz_memory.json").write_text(json.dumps({"cli_connections": {"gemini": self.meta}}), encoding="utf-8")
+        (self.root / "spes_memory.json").write_text(json.dumps({"cli_connections": {"gemini": self.meta}}), encoding="utf-8")
 
     def write_oauth(self, **fields):
         folder = self.root / ".gemini"
@@ -164,7 +164,7 @@ class GeminiAuthSelectionTests(unittest.TestCase):
         checked = oauth_status(self.env, self.root, verify=True, validator=validator)
         self.assertTrue(checked["auth_verified"])
         validator.assert_called_once_with("placeholder-token")
-        cache = (self.root / ".quartz/gemini-oauth-check.json").read_text()
+        cache = (self.root / ".spes/gemini-oauth-check.json").read_text()
         self.assertNotIn("placeholder-token", cache)
         self.assertNotIn("access_token", cache)
         self.assertEqual(path.read_bytes(), before)

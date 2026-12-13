@@ -106,7 +106,7 @@ assert.equal(view('interrupted',{interrupted_while:'awaiting_approval'}),
 assert.equal(view('interrupted',{}),'Önceki oturum kesildi; otomatik sürdürülmedi');
 ''')
 
-    def test_quartz_text_check_has_its_own_scoped_label(self):
+    def test_spes_text_check_has_its_own_scoped_label(self):
         self.view(r'''
 const ok={status:'OBSERVED UI CRITERION VERIFIED',expected_text:['deneme']};
 assert.equal(view('completed',{natural_task:'job',host_check:ok}),'İstenen metin SpeS gözlemiyle ekranda görüldü; kullanıcı kabulü ayrı.');

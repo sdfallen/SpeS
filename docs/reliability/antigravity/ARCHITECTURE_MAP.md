@@ -1,4 +1,4 @@
-# Quartz Mimari Haritası (Architecture Map)
+# SpeS Mimari Haritası (Architecture Map)
 
 **İnceleme Tarihi:** 25 Ekim 2026  
 **İncelenen Git Commit:** `36a2d9ea8a8abdd744195fa84ff8eec61b3f7444`  
@@ -9,7 +9,7 @@
 
 ## 1. Genel Mimari Bakış
 
-Quartz; Windows işletim sistemi üzerinde yerel olarak çalışan, pywebview (Edge WebView2) tabanlı bir masaüstü arayüzü ile arka plandaki Python çekirdeğini aynı süreç içinde birleştiren çoklu ajan asistanıdır. Sistem; OpenAI Codex CLI (`codex`) ve Google Antigravity CLI (`agy`) araçlarını tek bir masaüstü ve sohbet bağlamında koordine eder.
+SpeS; Windows işletim sistemi üzerinde yerel olarak çalışan, pywebview (Edge WebView2) tabanlı bir masaüstü arayüzü ile arka plandaki Python çekirdeğini aynı süreç içinde birleştiren çoklu ajan asistanıdır. Sistem; OpenAI Codex CLI (`codex`) ve Google Antigravity CLI (`agy`) araçlarını tek bir masaüstü ve sohbet bağlamında koordine eder.
 
 ```mermaid
 graph TD
@@ -53,7 +53,7 @@ graph TD
 ## 2. Temel Bileşenler ve Görev Sorumlulukları
 
 ### 2.1 Arayüz ve Yönlendirme (Frontend & Dispatch)
-* **`gui.py` (`QuartzGUI` / `QuartzWindow`):**
+* **`gui.py` (`SpeSGUI` / `SpeSWindow`):**
   * pywebview penceresini ve gömülü HTML/CSS/JS arayüzünü yükler.
   * Tekil süreç içi IPC (`core.local_ipc`) yetkisiyle tarayıcı API çağrılarını (`pywebview.api.*`) karşılar.
   * Kullanıcının girdiği her mesajı önce `coordination_route` süzgecinden geçirir; mesajın görev mi, sohbet mi, devam komutu mu olduğunu belirler.
@@ -99,7 +99,7 @@ graph TD
   * Model (`gpt-6-luna`, `gpt-6.1-sol` vb.), düşünme seviyesi (`effort`) ve oturum devamını (`resume_thread_id`) sağlar.
 * **`core/antigravity_runtime.py` (`AntigravityRuntime`):**
   * `agy --mode ...` süreçlerini yönetir.
-  * MCP sunucu kaydı (`agy mcp add quartz-desktop`) ve hooks yapılandırmasını kurar.
+  * MCP sunucu kaydı (`agy mcp add spes-desktop`) ve hooks yapılandırmasını kurar.
 
 ---
 

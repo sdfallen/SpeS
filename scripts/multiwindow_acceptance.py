@@ -32,11 +32,11 @@ def main():
         squad=SquadAdapter(dest);squad.initialize()
         windows={}
         for name in "ABC":
-            child=subprocess.Popen([str(exe)],env={**os.environ,"QUARTZ_FIXTURE_DIR":str(dest),"QUARTZ_FIXTURE_NAME":name})
+            child=subprocess.Popen([str(exe)],env={**os.environ,"SPES_FIXTURE_DIR":str(dest),"SPES_FIXTURE_NAME":name})
             children.append(child)
             deadline=time.monotonic()+10
             while time.monotonic()<deadline:
-                matches=[w for w in desktop.windows() if w["pid"]==child.pid and w["title"]=="Quartz Multiwindow Fixture "+name]
+                matches=[w for w in desktop.windows() if w["pid"]==child.pid and w["title"]=="SpeS Multiwindow Fixture "+name]
                 if len(matches)==1: windows[name]=matches[0];break
                 time.sleep(.2)
             if name not in windows: raise RuntimeError("Owned fixture window absent: "+name)

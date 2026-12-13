@@ -1,6 +1,6 @@
 """One SpeS per Windows session (live 25 Nov 2026).
 
-Starting Quartz.exe a second time started a second backend on the same IPC port (the server
+Starting SpeS.exe a second time started a second backend on the same IPC port (the server
 binds with SO_REUSEADDR, which Windows lets two processes share). The window then talked to
 either backend: no projects, "Çevrimdışı", a conversation from nowhere. Now the second start
 brings the running SpeS window to the front and exits before any backend or window starts.
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sys
 
-MUTEX_NAME = "Local\\SpeS-Quartz-Main"
+MUTEX_NAME = "Local\\SpeS-Main"
 ERROR_ALREADY_EXISTS = 183
 WINDOW_TITLE = "SpeS"
 

@@ -1,6 +1,6 @@
 """Preserve the closed desktop distribution, deploy and record validation.
 
-Never starts the GUI or a native input session. Refuses a running Quartz EXE.
+Never starts the GUI or a native input session. Refuses a running SpeS EXE.
 """
 import hashlib
 import json
@@ -20,23 +20,23 @@ def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def main():
     import psutil
-    def ensure_quartz_closed():
+    def ensure_spes_closed():
         for proc in psutil.process_iter(["name"]):
-            if (proc.info["name"] or "").lower() == "quartz.exe":
-                raise RuntimeError("Quartz is running; no deployment performed")
-    ensure_quartz_closed()
-    user_files = [ROOT / name for name in (".env", "quartz_memory.json", "quartz_conversations.json", "quartz_user_memory.json")]
+            if (proc.info["name"] or "").lower() == "spes.exe":
+                raise RuntimeError("SpeS is running; no deployment performed")
+    ensure_spes_closed()
+    user_files = [ROOT / name for name in (".env", "spes_memory.json", "spes_conversations.json", "spes_user_memory.json")]
     baseline = {str(path): digest(path) for path in user_files}
     tests = subprocess.run([sys.executable, str(ROOT / "scripts/run_safe_tests.py")], cwd=ROOT, capture_output=True)
     (PACKAGE / "regression-final.log").write_bytes(tests.stdout + tests.stderr)
     if tests.returncode: raise RuntimeError("Regression failed; old distribution untouched")
     check = subprocess.run([sys.executable, str(ROOT / "scripts/verify_desktop_package.py"),
-                            str(PACKAGE / "dist/Quartz/Quartz.exe")], cwd=ROOT, capture_output=True)
+                            str(PACKAGE / "dist/SpeS/SpeS.exe")], cwd=ROOT, capture_output=True)
     (PACKAGE / "package-verification.json").write_bytes(check.stdout)
     if check.returncode: raise RuntimeError("Package code mismatch; old distribution untouched")
-    helper = PACKAGE / "dist/Quartz/_internal/operator/QuartzDesktopMCP.exe"
+    helper = PACKAGE / "dist/SpeS/_internal/operator/SpeSDesktopMCP.exe"
     env = os.environ.copy()
-    env.pop("QUARTZ_DESKTOP_TOKEN", None); env.pop("QUARTZ_DESKTOP_URL", None)
+    env.pop("SPES_DESKTOP_TOKEN", None); env.pop("SPES_DESKTOP_URL", None)
     requests = [{"jsonrpc": "2.0", "id": "işlem-漢字", "method": "initialize"},
                 {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
                 {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "desktop_observe"}}]
@@ -46,12 +46,12 @@ def main():
     if (response.returncode or len(protocol) != 3 or protocol[0].get("id") != "işlem-漢字"
             or not protocol[-1].get("result", {}).get("isError")):
         raise RuntimeError("Packaged helper fail-closed acceptance failed")
-    old = ROOT / "dist/Quartz"
+    old = ROOT / "dist/SpeS"
     old_backup = Path.home() / (".codex/backups/quartz-before-desktop-bridge-" + time.strftime("%Y%m%d-%H%M%S"))
-    stage = PACKAGE / "dist/Quartz"
+    stage = PACKAGE / "dist/SpeS"
     if not old.is_dir() or not stage.is_dir() or old_backup.exists(): raise RuntimeError("Unexpected deployment paths")
     preserved = {}
-    ensure_quartz_closed()
+    ensure_spes_closed()
     # Preserve top-level local data/logs; never copy stale binary internals over new code.
     for item in old.iterdir():
         if item.name == "_internal" or item.suffix.lower() in {".exe", ".dll"}: continue
@@ -63,7 +63,7 @@ def main():
             if digest(item) != digest(target): raise RuntimeError("Data copy differs")
             preserved[item.name] = digest(item)
     # Exact, validated, recoverable directory moves; no deletion or broad cleanup.
-    ensure_quartz_closed()
+    ensure_spes_closed()
     if old.anchor != old_backup.anchor or old.anchor != stage.anchor:
         raise RuntimeError("Deployment must use same-volume atomic directory renames")
     os.rename(old, old_backup)
@@ -74,7 +74,7 @@ def main():
         raise
     final = {str(path): digest(path) for path in user_files}
     if final != baseline: raise RuntimeError("Source user-data changed during validation")
-    receipt = {"exe": str(old / "Quartz.exe"), "sha256": digest(old / "Quartz.exe"),
+    receipt = {"exe": str(old / "SpeS.exe"), "sha256": digest(old / "SpeS.exe"),
                "old_distribution": str(old_backup), "preserved_data": preserved,
                "all_preserved_data_equal": all(digest(old / name) == value for name, value in preserved.items()),
                "source_user_data_before": baseline, "source_user_data_after": final,

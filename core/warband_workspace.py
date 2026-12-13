@@ -184,7 +184,7 @@ class WarbandWorkspace:
     @contextmanager
     def _project_lock(self):
         import msvcrt
-        folder=Path(os.environ.get("LOCALAPPDATA",str(Path.home())))/"Quartz"
+        folder=Path(os.environ.get("LOCALAPPDATA",str(Path.home())))/"SpeS"
         folder.mkdir(parents=True,exist_ok=True)
         key=hashlib.sha256(str(self.root.resolve()).casefold().encode()).hexdigest()[:12]
         stream=(folder/("warband-workspace-"+key+".lock")).open("a+b")
@@ -193,7 +193,7 @@ class WarbandWorkspace:
             if not stream.read(1):stream.write(b"0");stream.flush()
             stream.seek(0)
             try:msvcrt.locking(stream.fileno(),msvcrt.LK_NBLCK,1)
-            except OSError:raise RuntimeError("Another Quartz task is preparing, building or restoring ASTER") from None
+            except OSError:raise RuntimeError("Another SpeS task is preparing, building or restoring ASTER") from None
             yield
         finally:stream.close()
 
@@ -250,9 +250,9 @@ class WarbandWorkspace:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target); copied[source.relative_to(self.root).as_posix()] = digest(source)
         stamp = uuid.uuid4().hex[:10]
-        snapshots = {"source": self._backup(stage, "quartz-aster-source-" + stamp),
-                     "saves": self._backup(self.saves, "quartz-aster-saves-" + stamp),
-                     "module": self._backup(self.game / "Modules/AI_Island_Test", "quartz-aster-module-" + stamp)}
+        snapshots = {"source": self._backup(stage, "spes-aster-source-" + stamp),
+                     "saves": self._backup(self.saves, "spes-aster-saves-" + stamp),
+                     "module": self._backup(self.game / "Modules/AI_Island_Test", "spes-aster-module-" + stamp)}
         self.prepared = {"at": time.time(), "snapshots": snapshots, "source_hashes": copied,
                          "save_hashes": {p.name:digest(p) for p in sorted(self.saves.glob("sg*.sav"))}}
         (self.evidence / "preparation.json").write_text(json.dumps(self.prepared, indent=2), encoding="utf-8")
@@ -294,7 +294,7 @@ class WarbandWorkspace:
             if identity != sha256 or not old or text.count(old) != 1 or len(old) + len(new) > 16000:
                 raise ValueError("Fresh SHA256 and a single exact replacement required")
             # A new UM source checkpoint precedes every write, even a later patch.
-            before = self._backup(source.parent if source.parent.name == "source" else self._source_stage(), "quartz-aster-patch-" + uuid.uuid4().hex[:10])
+            before = self._backup(source.parent if source.parent.name == "source" else self._source_stage(), "spes-aster-patch-" + uuid.uuid4().hex[:10])
             patched = text.replace(old, new, 1)
             candidate = self.evidence / ("candidate-"+uuid.uuid4().hex+".py")
             candidate.write_bytes(patched.encode("utf-8-sig") if raw.startswith(b"\xef\xbb\xbf") else patched.encode("utf-8"))
@@ -303,7 +303,7 @@ class WarbandWorkspace:
             backup = self.evidence / ("before-" + uuid.uuid4().hex + ".txt")
             backup.write_bytes(raw)
             output=patched.replace("\n","\r\n") if b"\r\n" in raw else patched
-            temporary=source.with_name(source.name+".quartz-"+uuid.uuid4().hex+".tmp")
+            temporary=source.with_name(source.name+".spes-"+uuid.uuid4().hex+".tmp")
             with temporary.open("xb") as out:
                 out.write(output.encode("utf-8-sig") if raw.startswith(b"\xef\xbb\xbf") else output.encode("utf-8"))
                 out.flush(); os.fsync(out.fileno())
@@ -349,7 +349,7 @@ class WarbandWorkspace:
             with self.lock:
                 self.job.update(status=status, result=result, finished_at=time.time())
                 (self.evidence / ("job-"+identity+".json")).write_text(json.dumps(self.job,indent=2),encoding="utf-8")
-        threading.Thread(target=worker,daemon=True,name="quartz-warband-"+operation).start()
+        threading.Thread(target=worker,daemon=True,name="spes-warband-"+operation).start()
         return dict(self.job)
 
     def _run(self, operation):
@@ -370,7 +370,7 @@ class WarbandWorkspace:
             return {"level":"SOURCE/STATIC", "results":results}
         if operation == "build":
             if not self.prepared: raise PermissionError("UM preparation checkpoint required before build")
-            before = self._backup(self.game / "Modules/AI_Island_Test", "quartz-aster-prebuild-"+uuid.uuid4().hex[:10])
+            before = self._backup(self.game / "Modules/AI_Island_Test", "spes-aster-prebuild-"+uuid.uuid4().hex[:10])
             try:
                 result = self._command(["powershell.exe","-NoProfile","-NonInteractive","-File",str(self.root/"build.ps1"),"-CodeOnly"],600)
                 checks=self._run("preservation")
@@ -708,7 +708,7 @@ class WarbandWorkspace:
                     (self.evidence/"save-preservation.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
                 finally:
                     guard.close();self.guard=None
-            threading.Thread(target=finish,daemon=True,name="quartz-warband-save-watch").start()
+            threading.Thread(target=finish,daemon=True,name="spes-warband-save-watch").start()
         (self.evidence/"audit.json").write_text(json.dumps(self.audit,indent=2),encoding="utf-8")
 
     def pause_input(self):

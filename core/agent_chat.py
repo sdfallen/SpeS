@@ -730,7 +730,7 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         cached = self.__dict__.get("_limit_cache")
         if cached and now - cached[0] < 30:
             return cached[1]
-        if os.getenv("QUARTZ_AGENT_LIMITS_OFF") == "1":
+        if os.getenv("SPES_AGENT_LIMITS_OFF") == "1":
             # The test runner never reads this computer's real usage records (26 Nov: a full
             # agent on the build machine made eight unrelated team tests fail).
             return set()
@@ -780,13 +780,13 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
 
     def coordination_message(self, cid, sender, content, metadata=None):
         self._refuse_if_free(cid)
-        if sender not in {"user", "quartz", "codex", "antigravity", "claude"}:
+        if sender not in {"user", "spes", "codex", "antigravity", "claude"}:
             raise ValueError("Geçersiz koordinasyon katılımcısı")
         if not isinstance(content, str) or len(content) > 64000: raise ValueError("Geçersiz mesaj")
         meta = dict(metadata or {})
         meta.update(status="completed", recipient="all")
         message = self.store.append_message(cid, "user" if sender == "user" else "assistant", content, sender=sender, metadata=meta)
-        if sender == "quartz" and meta.get("final") and meta.get("natural_task"):
+        if sender == "spes" and meta.get("final") and meta.get("natural_task"):
             self._natural_finish_report(cid, str(meta["natural_task"]), str(meta.get("task_status") or ""))
         return message
 
@@ -986,8 +986,8 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         # The manifest's reason (core.security_manifest) goes with the finding (25 Nov).
         why = f" Neden: {alert['why']}" if alert.get("why") else ""
         self.store.append_message(cid, "assistant", f"Güvenlik uyarısı ({icon}): {alert['title']}. {alert['detail']}{why}",
-                                  sender="quartz", metadata={
-            "sender": "quartz", "persona": "Eos", "recipient": "user", "status": "completed",
+                                  sender="spes", metadata={
+            "sender": "spes", "persona": "Eos", "recipient": "user", "status": "completed",
             "security_alert": alert, **({"notify": "call"} if alert["severity"] == "high" else {}),
             "sequence": self._next_sequence(self.store.get(cid))})
 
@@ -1005,8 +1005,8 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 severity = next((a.get("severity") for a in watch.alerts()
                                  if str(a.get("id")) == str(alert_id)), "medium")
                 cid = self._alert_conversation(severity)
-                self.store.append_message(cid, "assistant", "Eos: " + result["message"], sender="quartz", metadata={
-                    "sender": "quartz", "persona": "Eos", "recipient": "user", "status": "completed",
+                self.store.append_message(cid, "assistant", "Eos: " + result["message"], sender="spes", metadata={
+                    "sender": "spes", "persona": "Eos", "recipient": "user", "status": "completed",
                     "security_result": {"alert": str(alert_id), "action": action, "undo": bool(result.get("undo"))},
                     "sequence": self._next_sequence(self.store.get(cid))})
             except Exception:
@@ -1017,11 +1017,11 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         """SpeS answers itself (e.g. the skill shelf); no agent run, no turn."""
         with self._lock:
             user = self.store.append_message(cid, "user", text, sender="user", metadata={
-                "sender": "user", "recipient": "quartz", "sequence": self._next_sequence(self.store.get(cid))})
-            note = self.store.append_message(cid, "assistant", answer, sender="quartz", metadata={
-                "sender": "quartz", "recipient": "user", "status": "completed",
+                "sender": "user", "recipient": "spes", "sequence": self._next_sequence(self.store.get(cid))})
+            note = self.store.append_message(cid, "assistant", answer, sender="spes", metadata={
+                "sender": "spes", "recipient": "user", "status": "completed",
                 "sequence": self._next_sequence(self.store.get(cid))})
-        return {"conversation_id": cid, "user_message": user, "assistant_message": note, "agent": "quartz"}
+        return {"conversation_id": cid, "user_message": user, "assistant_message": note, "agent": "spes"}
 
     def skills_list(self):
         return self.skills.list()
@@ -2000,8 +2000,8 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         try:
             conv = self.store.get(cid)
             text = write_report(collect_facts(conv.get("messages", []), user_mid, status))
-            self.store.append_message(cid, "assistant", "Görev raporu: " + text, sender="quartz", metadata={
-                "sender": "quartz", "recipient": "user", "report": True, "notify": "call", "turn_status": status,
+            self.store.append_message(cid, "assistant", "Görev raporu: " + text, sender="spes", metadata={
+                "sender": "spes", "recipient": "user", "report": True, "notify": "call", "turn_status": status,
                 "sequence": self._next_sequence(self.store.get(cid))})
         except Exception:
             log.exception("Finish report could not be written")

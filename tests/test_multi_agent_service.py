@@ -132,12 +132,12 @@ class MultiAgentServiceTests(unittest.TestCase):
     def test_dispatch_links_squad_task_and_real_runtime(self):
         service, runtime, _ = self.make_service()
         squad = MagicMock()
-        squad.agents.return_value = [{"id": "quartz-codex"}]
+        squad.agents.return_value = [{"id": "spes-codex"}]
         squad.create_task.return_value = {"id": "task-1"}
         with patch.object(service, "_squad", return_value=squad), \
              patch("core.multi_agent_service.threading.Thread"):
             result = service.dispatch_codex("inspect code")
-        squad.ack_task.assert_called_once_with("quartz-codex", "task-1")
+        squad.ack_task.assert_called_once_with("spes-codex", "task-1")
         runtime.start.assert_called_once()
         self.assertEqual(result["task"]["id"], "task-1")
         self.assertEqual(runtime.start.call_args.kwargs["sandbox"], "read-only")
@@ -163,12 +163,12 @@ class MultiAgentServiceTests(unittest.TestCase):
     def test_antigravity_dispatch_uses_documented_squad_bridge(self):
         service, _, agy = self.make_service()
         squad = MagicMock()
-        squad.agents.return_value = [{"id": "quartz-antigravity"}]
+        squad.agents.return_value = [{"id": "spes-antigravity"}]
         squad.create_task.return_value = {"id": "task-agy"}
         with patch.object(service, "_squad", return_value=squad), \
              patch("core.multi_agent_service.threading.Thread"):
             result = service.dispatch_antigravity("review code")
-        squad.ack_task.assert_called_once_with("quartz-antigravity", "task-agy")
+        squad.ack_task.assert_called_once_with("spes-antigravity", "task-agy")
         agy.start.assert_called_once()
         self.assertEqual(result["bridge"], "squad-cli")
         self.assertFalse(agy.start.call_args.kwargs["write"])
@@ -189,7 +189,7 @@ class MultiAgentServiceTests(unittest.TestCase):
         }
         squad = MagicMock()
         squad.agents.return_value = [
-            {"id": "quartz-codex"}, {"id": "quartz-antigravity"},
+            {"id": "spes-codex"}, {"id": "spes-antigravity"},
         ]
         codex_dispatches = [
             {"run": {"id": "codex-1"}, "task": {"id": "task-1"}},
@@ -209,9 +209,9 @@ class MultiAgentServiceTests(unittest.TestCase):
         self.assertIn("Independently inspect the relevant files", agy_call.call_args.args[0])
         directions = [(call.args[0], call.args[1]) for call in squad.send.call_args_list]
         self.assertEqual(directions, [
-            ("quartz-codex", "quartz-antigravity"),
-            ("quartz-antigravity", "quartz-codex"),
-            ("quartz-codex", "quartz-antigravity"),
+            ("spes-codex", "spes-antigravity"),
+            ("spes-antigravity", "spes-codex"),
+            ("spes-codex", "spes-antigravity"),
         ])
         self.assertEqual(service._collaborations["pair-1"]["status"], "completed")
         self.assertEqual(service._collaborations["pair-1"]["result"], "final")
@@ -227,7 +227,7 @@ class MultiAgentServiceTests(unittest.TestCase):
         }
         squad = MagicMock()
         squad.agents.return_value = [
-            {"id": "quartz-codex"}, {"id": "quartz-antigravity"},
+            {"id": "spes-codex"}, {"id": "spes-antigravity"},
         ]
         codex_dispatches = [
             {"run": {"id": "codex-1"}, "task": {"id": "task-1"}},
@@ -275,7 +275,7 @@ class MultiAgentServiceTests(unittest.TestCase):
         }
         squad = MagicMock()
         squad.agents.return_value = [
-            {"id": "quartz-codex"}, {"id": "quartz-antigravity"},
+            {"id": "spes-codex"}, {"id": "spes-antigravity"},
         ]
         codex_dispatch = {"run": {"id": "codex-1"}, "task": {"id": "task-1"}}
         agy_dispatch = {"run": {"id": "agy-1"}, "task": {"id": "task-2"}}

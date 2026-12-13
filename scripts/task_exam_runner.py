@@ -37,7 +37,7 @@ def private_output(path):
 
 def package_summary(path):
     if path is None: return {'status': 'NOT SUPPLIED'}
-    exe = Path(path).resolve() / 'Quartz.exe'
+    exe = Path(path).resolve() / 'SpeS.exe'
     return {'status': 'HASHED, NOT LAUNCHED', 'exe_sha256': digest(exe),
             'exe_bytes': exe.stat().st_size}
 
@@ -97,8 +97,8 @@ def run_task(task, directory, catalog, permissions=(), execute=False):
             raise ValueError('Invalid test timeout (not a gameplay deadline)')
         directory.mkdir()
         env = os.environ.copy()
-        env.pop('QUARTZ_LIVE_TOOL_TESTS', None)
-        env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONUTF8='1', QUARTZ_TASK_EXAM_DIR=str(directory))
+        env.pop('SPES_LIVE_TOOL_TESTS', None)
+        env.update(PYTHONDONTWRITEBYTECODE='1', PYTHONUTF8='1', SPES_TASK_EXAM_DIR=str(directory))
         with (directory/'stdout.log').open('wb') as out, (directory/'stderr.log').open('wb') as err:
             owner = ExamProcess()
             try:

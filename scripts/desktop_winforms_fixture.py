@@ -12,7 +12,7 @@ from System.Drawing import Point, Size
 STATE = Path(__file__).resolve().parents[1] / "labs/desktop-bridge-20261020/native-fixture-state.json"
 
 form = Form()
-form.Text = "Quartz Disposable Desktop Test"
+form.Text = "SpeS Disposable Desktop Test"
 form.Size = Size(850, 550)
 
 def label(text, x, y, width=750):

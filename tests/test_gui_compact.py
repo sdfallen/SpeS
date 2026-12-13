@@ -61,7 +61,7 @@ class CompactWindowTests(unittest.TestCase):
 
     def test_removed_tool_buttons_stay_removed(self):
         # User, 7 Nov: Ajan merkezi, Açık pencereler, SpeS Mode and Ekran rehberi leave the UI.
-        for marker in ('data-action="quartz_mode"', 'data-action="windows"', 'id="btnAdvisor"',
+        for marker in ('data-action="spes_mode"', 'data-action="windows"', 'id="btnAdvisor"',
                        'id="btnAgentCenter"', "Ajan merkezini aç", "'Açık pencereler'"):
             self.assertNotIn(marker, gui._HTML)
         self.assertNotIn("advisorBtn", gui._HTML)  # No handler left pointing at a removed button.

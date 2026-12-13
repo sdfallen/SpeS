@@ -49,16 +49,16 @@ def squad_home(project_path) -> Path:
     """The folder whose .squad/ holds a project's Squad workspace.
 
     Live 14 Nov (freelance trial): SpeS left .squad/ (message database, roles) inside a
-    client's project. New workspaces live under %LOCALAPPDATA%/Quartz/squad-workspaces,
+    client's project. New workspaces live under %LOCALAPPDATA%/SpeS/squad-workspaces,
     one folder per project path. A project that already has .squad/ keeps it in place so
-    its history is not lost. QUARTZ_SQUAD_HOME overrides the base folder (tests).
+    its history is not lost. SPES_SQUAD_HOME overrides the base folder (tests).
     """
     import hashlib
     project = Path(project_path).resolve()
     if (project / ".squad").is_dir():
         return project
-    base = Path(os.getenv("QUARTZ_SQUAD_HOME") or
-                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "Quartz" / "squad-workspaces")
+    base = Path(os.getenv("SPES_SQUAD_HOME") or
+                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "squad-workspaces")
     key = hashlib.sha256(os.path.normcase(str(project)).encode("utf-8")).hexdigest()[:16]
     name = re.sub(r"[^A-Za-z0-9._-]+", "-", project.name)[:40].strip("-.") or "project"
     home = base / f"{name}-{key}"
@@ -83,7 +83,7 @@ class SquadAdapter:
 
     @staticmethod
     def _find_executable(explicit=None) -> str:
-        candidates = [explicit, os.getenv("QUARTZ_SQUAD_PATH"), shutil.which("squad.exe"), shutil.which("squad")]
+        candidates = [explicit, os.getenv("SPES_SQUAD_PATH"), shutil.which("squad.exe"), shutil.which("squad")]
         bundle = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
         candidates.append(bundle / "assets" / "bin" / "squad.exe")
         candidates.append(r"C:\squad\squad.exe")

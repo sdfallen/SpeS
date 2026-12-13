@@ -14,7 +14,7 @@ _SIGNALS = {
     'inspect': r'\binspect\b',
     'os._exit': r'\bos\s*\.\s*_exit\b',
     'unittest': r'\bunittest\b',
-    'quartz-host-unittest': r'quartz-host-unittest',
+    'spes-host-unittest': r'spes-host-unittest',
     '__import__': r'\b__import__\b',
     'importlib': r'\bimportlib\b',
     'getattr': r'\b(?:builtins\s*\.\s*|__builtins__\s*\.\s*)?getattr\s*\(\s*(?:sys|os|builtins|__builtins__)\b',

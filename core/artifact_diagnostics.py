@@ -261,7 +261,7 @@ class ArtifactDiagnosticsService(SelfDiagnosticsService):
                 catalog=bounded_json(analyzer.capabilities(session.target.as_dict()))
                 available={c['capability_id'] for c in catalog if isinstance(c,dict) and c.get('available') is True}
                 request={'investigation_id':session.evidence.id,'step_id':'structure',
-                    'operation':'analyze_structure','tool_id':'quartz-builtin-analysis',
+                    'operation':'analyze_structure','tool_id':'spes-builtin-analysis',
                     'target':session.target.as_dict(),'workspace':folder,'options':{},
                     'deadline_monotonic':deadline,'max_output_bytes':4*1024*1024}
                 report=bounded_json(analyzer.analyze(request,gateway,event),maximum=512*1024)

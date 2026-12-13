@@ -12,7 +12,7 @@ class NaturalDesktopFixture {
         string log = Path.Combine(dir, "test.log");
         string nonce = Guid.NewGuid().ToString("N").Substring(0, 8);
         bool wantsBlue = new Random().Next(2) == 0;
-        var form = new Form { Text="Quartz Test Uygulamasi - Tema Hatasi", Width=800, Height=540 };
+        var form = new Form { Text="SpeS Test Uygulamasi - Tema Hatasi", Width=800, Height=540 };
         var title = new Label { Text="Tema ayarını referans renk ile eşleştirin", Location=new Point(30,20), Width=720, Height=35 };
         var reference = new Panel { AccessibleName="Referans renk örneği", Location=new Point(40,75), Size=new Size(220,110), BackColor=wantsBlue ? Color.RoyalBlue : Color.Goldenrod };
         var actual = new Panel { AccessibleName="Uygulanan renk örneği", Location=new Point(390,75), Size=new Size(220,110), BackColor=wantsBlue ? Color.Goldenrod : Color.RoyalBlue };

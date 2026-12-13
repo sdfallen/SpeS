@@ -28,11 +28,11 @@ class OnboardingTests(unittest.TestCase):
 
     def test_one_key_saves_atomically_without_overwriting_preferences_or_exposing_secret(self):
         (self.root/'.env').write_text('VOICE_LANGUAGE=tr-TR\n')
-        (self.root/'quartz_memory.json').write_text('{"preferences":{"theme":"dark"}}')
+        (self.root/'spes_memory.json').write_text('{"preferences":{"theme":"dark"}}')
         with patch('core.onboarding.resolve_cli',return_value='gemini.exe'):
             self.service._work('key','gemini','test-secret-value')
         self.assertEqual(self.service.job['state'],'done')
-        env=(self.root/'.env').read_text(); memory=(self.root/'quartz_memory.json').read_text()
+        env=(self.root/'.env').read_text(); memory=(self.root/'spes_memory.json').read_text()
         self.assertIn('VOICE_LANGUAGE=tr-TR',env);self.assertIn('GEMINI_API_KEY=',env)
         self.assertNotIn('test-secret-value',memory)
         self.assertNotIn('test-secret-value',json.dumps(self.service.job))
@@ -94,13 +94,13 @@ class GeminiAdapterTests(unittest.TestCase):
     def test_desktop_config_does_not_persist_bearer_token(self):
         runtime=object.__new__(GeminiRuntime)
         with patch('core.gemini_runtime.cli_environment',return_value={}),patch('core.desktop_agents.mcp_command',return_value=['helper.exe']):
-            options=runtime._process_options({'env':{'QUARTZ_DESKTOP_TOKEN':'secret-token','QUARTZ_DESKTOP_URL':'http://localhost/tool'}},Path('.'),{'token':'secret-token','url':'http://localhost/tool'},False)
+            options=runtime._process_options({'env':{'SPES_DESKTOP_TOKEN':'secret-token','SPES_DESKTOP_URL':'http://localhost/tool'}},Path('.'),{'token':'secret-token','url':'http://localhost/tool'},False)
         path=Path(options['env']['GEMINI_CLI_SYSTEM_SETTINGS_PATH'])
         try:
             text=path.read_text();self.assertNotIn('secret-token',text)
             allowed=json.loads(text)['tools']['core']
             self.assertTrue(allowed)
-            self.assertTrue(all(name.startswith('mcp_quartz-desktop_') for name in allowed))
+            self.assertTrue(all(name.startswith('mcp_spes-desktop_') for name in allowed))
         finally:path.unlink();path.parent.rmdir()
 
 

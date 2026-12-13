@@ -47,7 +47,7 @@ class StopDiscoveryFailureTests(unittest.TestCase):
             self.assertFalse(stop_process_tree(proc, .01))
         self.assertEqual(proc.terminates, 1)
         self.assertIsNotNone(proc.poll())
-        self.assertTrue(getattr(proc, '_quartz_tree_discovery_incomplete', False))
+        self.assertTrue(getattr(proc, '_spes_tree_discovery_incomplete', False))
         self.assertFalse(stop_process_tree(proc, .01))  # Root exit cannot erase uncertainty.
 
     def test_missing_psutil_identity_still_terminates_owned_root(self):
@@ -72,11 +72,11 @@ class StopDiscoveryFailureTests(unittest.TestCase):
         self.assertIsNone(proc.poll())
 
     def test_missing_psutil_does_not_skip_root_stop_with_known_children(self):
-        proc = OwnedStub();child = MagicMock();proc._quartz_pending_children = [child]
+        proc = OwnedStub();child = MagicMock();proc._spes_pending_children = [child]
         with patch.dict(sys.modules, {'psutil': None}):
             self.assertFalse(stop_process_tree(proc, .01))
         self.assertEqual(proc.terminates, 1)
-        self.assertEqual(proc._quartz_pending_children, [child])
+        self.assertEqual(proc._spes_pending_children, [child])
 
     def test_verification_failure_retains_observed_identities_for_retry(self):
         proc = OwnedStub();parent = MagicMock();child = MagicMock()
@@ -85,20 +85,20 @@ class StopDiscoveryFailureTests(unittest.TestCase):
              patch('psutil.wait_procs', side_effect=psutil.AccessDenied(proc.pid)):
             self.assertFalse(stop_process_tree(proc, .01))
         self.assertEqual(proc.terminates, 1)
-        self.assertIn(child, proc._quartz_pending_children)
+        self.assertIn(child, proc._spes_pending_children)
         with patch('psutil.Process', side_effect=AssertionError('Do not rediscover an exited root')), \
              patch('psutil.wait_procs', return_value=([], [])):
             self.assertTrue(stop_process_tree(proc, .01))
-        self.assertEqual(proc._quartz_pending_children, [])
+        self.assertEqual(proc._spes_pending_children, [])
         self.assertEqual(discover.call_count, 1)
 
     def test_watcher_does_not_confirm_exited_root_with_unknown_tree(self):
-        proc = OwnedStub();proc.code = 0;proc._quartz_tree_discovery_incomplete = True
+        proc = OwnedStub();proc.code = 0;proc._spes_tree_discovery_incomplete = True
         with self.assertRaisesRegex(RuntimeError, 'tree_discovery_incomplete'):
             wait_for_owned_cleanup(proc, lambda: None)
 
     def test_tool_fallback_retains_unknown_tree_unless_job_proves_empty(self):
-        proc = OwnedStub();proc.code = 0;proc._quartz_tree_discovery_incomplete = True
+        proc = OwnedStub();proc.code = 0;proc._spes_tree_discovery_incomplete = True
         executor = ToolExecutor.__new__(ToolExecutor)
         record = {'process':proc, 'job':None, 'children':{}, 'observation_failed':False}
         self.assertFalse(executor._tree_empty(record))
@@ -136,7 +136,7 @@ class StopDiscoveryFailureTests(unittest.TestCase):
     def test_runtime_retains_claim_and_shutdown_rejects_unknown_tree(self):
         for cls in (CodexRuntime, AntigravityRuntime):
             with self.subTest(provider=cls.__name__):
-                proc = OwnedStub();proc.code = 0;proc._quartz_tree_discovery_incomplete = True
+                proc = OwnedStub();proc.code = 0;proc._spes_tree_discovery_incomplete = True
                 rt = cls.__new__(cls);rt._lock = threading.RLock()
                 rt._runs = {'r': {'status':'running', 'timeout_seconds':.01, 'cancel_requested':True,
                     'errors':[], 'events':[], 'result':'fixture response', 'remote_status':'completed', 'denied_actions':[]}}

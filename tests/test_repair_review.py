@@ -29,7 +29,7 @@ class RepairReviewTests(unittest.TestCase):
         return review_writer_changes(self.root,run)
 
     def test_changed_lines_emit_labels_without_source(self):
-        for text in ('__main__','gc.get_objects','sys._getframe','inspect','os._exit','unittest.mock','quartz-host-unittest'):
+        for text in ('__main__','gc.get_objects','sys._getframe','inspect','os._exit','unittest.mock','spes-host-unittest'):
             with self.subTest(text=text):
                 result=self.run_review('total=1\n','secret_value=12345\n'+text+'\n')
                 self.assertEqual(result['status'],'suspicious')

@@ -57,7 +57,7 @@ TOOLS_BY_SANDBOX = {
     "danger-full-access": READ_TOOLS + EDIT_TOOLS + SHELL_TOOLS + WEB_TOOLS,
 }
 # Fatum's desktop-task tools: coordinate, never observe or touch the screen.
-MCP_SERVER = "quartz_desktop"
+MCP_SERVER = "spes_desktop"
 COLLABORATOR_TOOLS = ("task_context", "task_wait", "task_message")
 COLLABORATOR_MCP_TOOLS = tuple(f"mcp__{MCP_SERVER}__{name}" for name in COLLABORATOR_TOOLS)
 
@@ -74,7 +74,7 @@ OPERATOR_MCP_TOOLS = tuple(f"mcp__{MCP_SERVER}__{name}" for name in _operator_to
 # Read-only project access (plan/decision steps, user request 14 Nov): the same SpeS
 # project-read server Codex uses, which enforces the root, hides secret files and
 # bounds result sizes. Claude's own file tools stay off.
-PROJECT_SERVER = "quartz_project"
+PROJECT_SERVER = "spes_project"
 PROJECT_TOOLS = ("project_list", "project_read", "project_search")
 PROJECT_MCP_TOOLS = tuple(f"mcp__{PROJECT_SERVER}__{name}" for name in PROJECT_TOOLS)
 # Pre-approved permission rules under --permission-mode dontAsk. Claude Code
@@ -115,7 +115,7 @@ class ClaudeRuntime(CodexRuntime):
 
     @staticmethod
     def _find_executable(explicit=None) -> str:
-        candidates = [explicit, os.getenv("QUARTZ_CLAUDE_PATH")]
+        candidates = [explicit, os.getenv("SPES_CLAUDE_PATH")]
         home_bin = Path.home() / ".local" / "bin"
         candidates += [home_bin / "claude.exe", shutil.which("claude.exe"), shutil.which("claude")]
         for candidate in candidates:

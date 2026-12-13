@@ -6,12 +6,12 @@ veya paketli GUI başarısı değildir.
 
 ## Gerçek oluşturulan ve doğrulanan
 
-- Özel `Quartz Tool Queue` oluşturuldu (MCP'de parent verilmeden private root).
-  Şema MCP ve Quartz'ın resmî ntn transportuyla tekrar okundu; 8 alan doğrulandı.
+- Özel `SpeS Tool Queue` oluşturuldu (MCP'de parent verilmeden private root).
+  Şema MCP ve SpeS'ın resmî ntn transportuyla tekrar okundu; 8 alan doğrulandı.
   Mevcut sayfa şeması veya paylaşımı değiştirilmedi.
-- `Quartz Local Tools` resmî CLI ile yeni Worker olarak deploy edildi.
-  İki tool capability'si sunucudan tekrar listelendi: quartzReadTestFile ve
-  quartzReadResult. Webhook, cron, managed database veya inbound broker portu yok.
+- `SpeS Local Tools` resmî CLI ile yeni Worker olarak deploy edildi.
+  İki tool capability'si sunucudan tekrar listelendi: spesReadTestFile ve
+  spesReadResult. Webhook, cron, managed database veya inbound broker portu yok.
 - Aynı workspace'e ait Worker'ın kimliği/adı ayrı get çağrısıyla doğrulandı.
   Gerçek queue/Worker ID'leri non-secret yerel profile ve Notion proje notuna
   kaydedilir; kaynakta sabitlenmez, workers.json Git dışındadır.
@@ -34,7 +34,7 @@ veya paketli GUI başarısı değildir.
   receipt, crash sonrası claimed kaydın tekrar yürütülmemesi, publish timeout,
   Stop ve aynı oturum devamının kaynak testleri eklendi.
 - Test öncesi/sonrası 9 mevcut kullanıcı/ayar dosyasında hash diff0.
-- Kanıtlar yerel Codex backups/quartz-modern-notion-20261101/worker-bridge
+- Kanıtlar yerel Codex backups/spes-modern-notion-20261101/worker-bridge
   altında; ham deploy çıktısı ve test kayıtları public Git'e eklenmedi.
 
 ## Tarihsel blok — aşağıdaki v7 testiyle giderildi
@@ -60,7 +60,7 @@ oluşturur. Dosyadaki rastgele kanıt modele önceden gönderilmez.
 `--run` yalnız bir kez istek gönderir, task/session'a özel kuyruğu okuyup imzalı
 isteği doğrular; sadece tek fixture.txt dosyasını yerel manifest/file identity/hash
 ile okur. Sonuç durable receipt ve imzalı kuyruk kaydına yazılır. Notion'dan
-quartzReadResult çağrısı ve gerçek dosya kanıtı istenir.
+spesReadResult çağrısı ve gerçek dosya kanıtı istenir.
 
 requires_action otomatik onaylanmaz. Belirsiz POST otomatik tekrarlanmaz.
 `--stop` bu fixture'ı kalıcı yerel stop dosyasıyla iptal eder; cron/arkaplan
@@ -69,7 +69,7 @@ bağlamayı beklerken başlatılmadı.
 
 Son hüküm: Worker DEPLOYED, kaynak/derleme/test PASS. Gerçek Notion Worker tool
 -> yerel okuma -> aynı Notion oturumunda sonuç LIVE ACCEPTANCE BEKLİYOR.
-Normal Quartz sohbetinde yerel araçlar henüz açılmadı, canlı EXE değiştirilmedi.
+Normal SpeS sohbetinde yerel araçlar henüz açılmadı, canlı EXE değiştirilmedi.
 Terminal, dosya yazma, gerçek masaüstü kontrolü, REA ve Squad bu sınırlı prototipin
 canlı kabulü olarak gösterilemez; ayrı sonraki kapılardır.
 
@@ -77,7 +77,7 @@ canlı kabulü olarak gösterilemez; ayrı sonraki kapılardır.
 
 Kullanıcının Save işlemi ardından ajan v4 yayımlandı. Notion Agent API'sindeki
 `connections` listesinde Worker görünmese de gerçek çağrı başarıyla Worker'a
-ulaştı: server run kaydı `tool:quartzReadTestFile`, aktör Quartz ajanı, exit0.
+ulaştı: server run kaydı `tool:spesReadTestFile`, aktör SpeS ajanı, exit0.
 Bu liste Worker bağlantısı için eksiksiz inventory kabul edilmemeli.
 
 İlk gerçek sonuç blocked idi. Güvenli aşama/http-code teşhisi eklendi, Node
@@ -106,7 +106,7 @@ gate/driver hedefli 14 test OK. Tam 808-test koşusu bu son küçük değişikli
 
 Yerel kanıtlar: first-live-blocked.json, diagnostic-live.json,
 reader-scope-live.json ve worker-call-receipts.json; normal user dosyaları ve
-çalışan Quartz EXE'si değiştirilmedi. Worker çağrısı LIVE OBSERVED; dosya okuma
+çalışan SpeS EXE'si değiştirilmedi. Worker çağrısı LIVE OBSERVED; dosya okuma
 ve roundtrip kuyruk yazma yetkisinin yayımlanması yüzünden BLOCKED.
 
 ## v7 — gerçek salt okunur uçtan uca kabul GEÇTİ
@@ -115,11 +115,11 @@ ve roundtrip kuyruk yazma yetkisinin yayımlanması yüzünden BLOCKED.
 yalnız özel kuyrukta editor; web_search disallow. Kullanıcının yayımlama
 onayından sonra taze owned session, nonce ve 15 dakikalık fixture grant'i açıldı.
 
-- Gerçek bulut ajanının quartzReadTestFile çağrısı 12:48:27–30 UTC arasında
+- Gerçek bulut ajanının spesReadTestFile çağrısı 12:48:27–30 UTC arasında
   Worker run kaydıyla doğrulandı. Signed Request gerçek kuyrukta oluştu.
 - Yerel scope/path/file-identity/hash kontrolleriyle fixture.txt gerçekten
   okundu: 108 byte. Sonuç imzalandı, durable SQLite receipt ve kuyruk kaydına yazıldı.
-- Aynı ajan quartzReadResult aracını 12:49:09–11 UTC arasında gerçekten çağırdı.
+- Aynı ajan spesReadResult aracını 12:49:09–11 UTC arasında gerçekten çağırdı.
   Aynı Notion oturumundaki tamamlanmış yanıtta dosyadaki rastgele 64-hex kanıt ve
   SHA-256 birebir bulundu. Kanıt veya dosya içeriği modele önceden gönderilmedi.
 - Sonuç `AUTONOMOUS LIVE VERIFIED — read-only CLI pilot`. Bu, modelin yalnız
@@ -145,7 +145,7 @@ edildi; bu bölüm yalnız sonuç dokümantasyonudur, gameplay/GUI değişikliğ
 
 ### Kalan entegrasyon sınırı
 
-Normal Quartz ana sohbeti bu pilotu henüz başlatmaz; CLI sürücüsü test içindir.
+Normal SpeS ana sohbeti bu pilotu henüz başlatmaz; CLI sürücüsü test içindir.
 Ana EXE değiştirilmedi; paketli GUI kabulü yapılmadı. NotionRuntime.local_tools
 ve normal sohbet araç durumu hâlâ kapalı/unavailable. Sonraki kapı, mevcut
 görev izni ve Stop yaşam döngüsüne bu doğrulanmış taşımanın sınırlı biçimde

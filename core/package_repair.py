@@ -48,8 +48,8 @@ class PackageRepair:
             root = root.resolve(strict=True)
             if root == self.base:
                 raise ValueError('Ayrı, bilinen sağlam bir paket seçilmeli')
-            target_exe = safe_member(self.base, 'Quartz.exe')
-            reference_exe = safe_member(root, 'Quartz.exe')
+            target_exe = safe_member(self.base, 'SpeS.exe')
+            reference_exe = safe_member(root, 'SpeS.exe')
             if any(not p.is_file() or p.stat().st_size > 512 * 1024 * 1024
                    for p in (target_exe, reference_exe)):
                 raise ValueError('Paket EXE dosyası eksik veya inceleme sınırını aşıyor')
@@ -60,7 +60,7 @@ class PackageRepair:
             if manifest.is_symlink() or manifest.stat().st_size > 2 * 1024 * 1024:
                 raise ValueError('Referans manifesti geçersiz')
             files = json.loads(manifest.read_text(encoding='utf-8')).get('files', {})
-            if files.get('Quartz.exe') != build:
+            if files.get('SpeS.exe') != build:
                 raise ValueError('Referans EXE manifestle eşleşmiyor')
             changes = []
             for name in self.ALLOWED:
@@ -103,7 +103,7 @@ class PackageRepair:
             plan, self.plan = self.plan, None  # One use; retries cannot apply twice.
             if not plan or identity != plan['id'] or time.monotonic() > plan['expires']:
                 raise ValueError('Onarım planı geçersiz veya süresi dolmuş; yeniden inceleyin')
-            if self.digest(safe_member(self.base, 'Quartz.exe')) != plan['build']:
+            if self.digest(safe_member(self.base, 'SpeS.exe')) != plan['build']:
                 raise ValueError('Çalışan paket sürümü değişti; onarım uygulanmadı')
             originals = {}
             for item in plan['changes']:

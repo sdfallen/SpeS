@@ -39,7 +39,7 @@ class ScreenAdvisor:
             if self._enabled and (not self._thread or not self._thread.is_alive()):
                 self._stop.clear()
                 self._thread = threading.Thread(
-                    target=self._run, name="quartz-screen-advisor", daemon=True)
+                    target=self._run, name="spes-screen-advisor", daemon=True)
                 self._thread.start()
             return self._enabled
 

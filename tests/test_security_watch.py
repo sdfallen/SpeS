@@ -90,7 +90,7 @@ class WatchTests(unittest.TestCase):
             self.assertTrue(self.watch.is_own(child.pid))  # our own child
             self.watch.tick(force=True)
             self.procs.append({"pid": child.pid, "name": "read-guard.exe",
-                               "exe": str(self.temp / "quartz-text-chat-x" / "read-guard.exe"), "create": 5.0, "cmdline": ""})
+                               "exe": str(self.temp / "spes-text-chat-x" / "read-guard.exe"), "create": 5.0, "cmdline": ""})
             self.tick()
             self.assertEqual([a for a in self.emitted if a["kind"] == "process"], [])
         finally:
@@ -98,9 +98,9 @@ class WatchTests(unittest.TestCase):
         self.assertFalse(self.watch.is_own(4))  # the System process is not ours
 
     def test_a_copy_of_the_spes_helper_is_recognised_by_its_content(self):
-        helper = self.temp / "QuartzDesktopMCP.exe"
+        helper = self.temp / "SpeSDesktopMCP.exe"
         helper.write_bytes(b"MZ-spes-helper")
-        copy = self.temp / "quartz-text-chat-y" / ".agents" / "read-guard.exe"
+        copy = self.temp / "spes-text-chat-y" / ".agents" / "read-guard.exe"
         copy.parent.mkdir(parents=True)
         copy.write_bytes(b"MZ-spes-helper")
         stranger = self.temp / "read-guard2.exe"

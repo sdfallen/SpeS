@@ -73,7 +73,7 @@ def ipc_send(action: str, data=None) -> dict:
         # Our own backend is not listening (still starting, or the port was taken):
         # the capability is never sent to whatever else may answer on the port.
         return {"status": "error",
-                "data": "SpeS bağlantısı kapalı. Uygulamayı Quartz.exe veya quartz_entry.py ile birlikte başlatın."}
+                "data": "SpeS bağlantısı kapalı. Uygulamayı SpeS.exe veya spes_entry.py ile birlikte başlatın."}
     req = {"action": action, "auth": request_token()}
     if data is not None:
         req["data"] = data
@@ -95,7 +95,7 @@ def ipc_send(action: str, data=None) -> dict:
     except ConnectionRefusedError:
         return {
             "status": "error",
-            "data": "SpeS bağlantısı kapalı. Uygulamayı Quartz.exe veya quartz_entry.py ile birlikte başlatın.",
+            "data": "SpeS bağlantısı kapalı. Uygulamayı SpeS.exe veya spes_entry.py ile birlikte başlatın.",
         }
     except Exception as exc:
         return {"status": "error", "data": str(exc)}
@@ -108,7 +108,7 @@ _QUICK_ACTIONS = {
     "desktop":    "List all files on my Desktop",
     "plugins":    "list plugins",
     "update_all": "update all plugins",
-    "quartz_mode": "SpeS Mode",
+    "spes_mode": "SpeS Mode",
     "windows": "pencereleri listele",
 }
 
@@ -522,7 +522,7 @@ class Api:
                 else:
                     reply+='Şu an bu sorgu yeni bir ajan veya bilgisayar kontrolü başlatmadı. '
                 reply+='Yapılacak işi doğrudan bu sohbete yazabilirsiniz; Codex ve Antigravity Tam Yetki ile hazırdır.'
-                for sender,content in (('user',text),('quartz',reply)):
+                for sender,content in (('user',text),('spes',reply)):
                     result=ipc_send('chat_coordination_message',{'conversation_id':conversation_id,'sender':sender,'content':content})
                     if result.get('status')!='ok': raise RuntimeError('Yetki durumu sohbete yazılamadı')
                 return {'status':'ok','data':{'handled':True,'permission_status':reply}}
@@ -548,7 +548,7 @@ class Api:
             if intent == "help":
                 view = self.desktop_task_status()["data"]
                 reply = desktop_help(view)
-                for sender,content in (("user",text),("quartz",reply)):
+                for sender,content in (("user",text),("spes",reply)):
                     result=ipc_send("chat_coordination_message",{"conversation_id":conversation_id,"sender":sender,"content":content})
                     if result.get("status") != "ok": raise RuntimeError("Sohbet bağlantısı hazır değil")
                 return {"status":"ok","data":{"handled":True,"desktop_help":reply,"view":view}}
@@ -582,7 +582,7 @@ class Api:
                     reply='Şu anda durdurulacak etkin bir görev yok.'
                 else:
                     reply='Şu anda devam eden bir görev yok. Kaldığımız işi kısaca belirtin; bu sohbette yeni görev olarak sürdürelim. Önceki işlem otomatik tekrarlanmadı.'
-                for sender,content in (('user',text),('quartz',reply)):
+                for sender,content in (('user',text),('spes',reply)):
                     result=ipc_send('chat_coordination_message',{'conversation_id':conversation_id,'sender':sender,'content':content})
                     if result.get('status')!='ok': raise RuntimeError('Görev durumu sohbete yazılamadı')
                 return {'status':'ok','data':{'handled':True,'continuation_status':reply}}
@@ -1225,7 +1225,7 @@ class Api:
                         cleanup_stale_cli_artifacts(),
                     ),
                     daemon=True,
-                    name="quartz-low-spec-housekeeping",
+                    name="spes-low-spec-housekeeping",
                 ).start()
             elif prof["low_spec_mode"]:
                 trim_working_set(force=False, min_interval_sec=45.0, include_children=True)
@@ -1496,7 +1496,7 @@ _BRAND_MARK = _ASSET_ROOT / BRAND_MARK
 _HTML = build_document(_HTML_BODY, _ASSET_ROOT)
 
 
-class QuartzUI:
+class SpeSUI:
     """Thin wrapper that boots a pywebview window running the
     HTML/CSS/JS interface above, bridged to the backend via
     the Api class (which itself talks to the IPC socket)."""
@@ -1530,5 +1530,5 @@ class QuartzUI:
 
 
 if __name__ == "__main__":
-    app = QuartzUI()
+    app = SpeSUI()
     app.run()

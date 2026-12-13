@@ -15,16 +15,18 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE_NAMES = {
-    '.env', 'chat_history.json', 'quartz_conversations.json', 'quartz_user_memory.json', 'jarvis_memory.json',
-    'quartz_memory.json', 'quartz_projects.json', 'quartz_operation.json',
-    'quartz_tasks.json', 'quartz_workflows.json', 'quartz_agent_runs.json',
+    '.env', 'chat_history.json', 'spes_conversations.json', 'spes_user_memory.json', 'jarvis_memory.json',
+    'spes_memory.json', 'spes_projects.json', 'spes_operation.json',
+    'spes_tasks.json', 'spes_workflows.json', 'spes_agent_runs.json',
     'mobile_access.json', 'mcp_skills.json', 'credentials.json', 'token.json',
     'tokens.json', 'auth.json', 'auth-state.json',
     'oauth_creds.json', 'cookies', 'cookies-journal', 'login data', 'web data',
     'cli_connections.json', 'gemini-oauth-check.json',
 }
-PRIVATE_DIRS = {'labs', 'dist', 'build', 'vision_captures', '.squad', '.quartz', '.agents', '.venv', 'venv'}
-PRIVATE_DIRS |= {'.codex', '.gemini', '.agy', 'quartz_deleted_chats', 'user data',
+# 13 Ara: the same private files under the app's former name (Quartz) stay private.
+PRIVATE_NAMES |= {name.replace('spes_', 'quartz_') for name in PRIVATE_NAMES if name.startswith('spes_')}
+PRIVATE_DIRS = {'labs', 'dist', 'build', 'vision_captures', '.squad', '.spes', '.agents', '.venv', 'venv'}
+PRIVATE_DIRS |= {'.codex', '.gemini', '.agy', 'spes_deleted_chats', 'user data', '.quartz', 'quartz_deleted_chats',
                  'local storage', 'session storage', 'network', 'webview2', 'ebwebview'}
 TOKEN_PATTERNS = {
     'github-token': rb'\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b',
@@ -109,7 +111,7 @@ def audit_package(directory, local_secrets=()):
                 original = Path(spec.origin).parent / resource
                 public_ca = (original.is_file() and b'-----BEGIN CERTIFICATE-----' in content
                              and original.read_bytes() == content)
-        if (parts[0] not in {'quartz.exe', '_internal', 'readme.txt', 'release-manifest.json'}
+        if (parts[0] not in {'spes.exe', '_internal', 'readme.txt', 'release-manifest.json'}
                 or (len(parts) > 1 and parts[0] != '_internal')
                 or name in PRIVATE_NAMES or name in {'brand-manifest.json'} or name.startswith('.env')
                 or any(part in PRIVATE_DIRS for part in parts)
@@ -118,7 +120,7 @@ def audit_package(directory, local_secrets=()):
             findings.append({'path': relative, 'rule': 'personal-or-unexpected-package-path'})
         for rule in content_rules(content, local_secrets):
             findings.append({'path': relative, 'rule': rule})
-    if not (root / 'Quartz.exe').is_file() or not (root / '_internal').is_dir():
+    if not (root / 'SpeS.exe').is_file() or not (root / '_internal').is_dir():
         findings.append({'path': '.', 'rule': 'incomplete-package'})
     manifest_file = root / 'release-manifest.json'
     if manifest_file.is_file():
@@ -137,7 +139,7 @@ def audit_package(directory, local_secrets=()):
 
 def env_secrets():
     result = []
-    for path in (ROOT / '.env', ROOT / 'dist/Quartz/.env'):
+    for path in (ROOT / '.env', ROOT / 'dist/SpeS/.env'):
         if not path.is_file():
             continue
         for line in path.read_text(encoding='utf-8-sig').splitlines():

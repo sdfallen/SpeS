@@ -1,7 +1,7 @@
 # Gemini ToolWorkbench integration review
 
 Date: 2026-11-02. Review/fix integration tree: `C:/Users/LENAVO/.codex/worktrees/quartz-rea-codex`.
-Original delivery: `c6ada13a3184826d406f5c0dce516fda62b2f776`, documentation `2a9e1f8`, in the separate `quartz-rea-gemini` tree. The original delivery was preserved. Review findings and integration fixes are separate from its original production/live claims.
+Original delivery: `c6ada13a3184826d406f5c0dce516fda62b2f776`, documentation `2a9e1f8`, in the separate `spes-rea-gemini` tree. The original delivery was preserved. Review findings and integration fixes are separate from its original production/live claims.
 
 ## Original findings and integration scope
 
@@ -18,7 +18,7 @@ Original delivery: `c6ada13a3184826d406f5c0dce516fda62b2f776`, documentation `2a
 | Arbitrary/stale workspaces and unbounded/link-following artifact reads corrupted scope and evidence. | Configured-root containment, fresh per-run directories, regular-file/link checks, streaming bounded hashes, entry/count/byte/time bounds. Artifact paths are relative to the supplied workspace. |
 | Serialized stdout-only results retained counts but no match evidence. | Bounded stdout/stderr are persisted as SHA-256 artifact files. Parent evidence ingestion can retain and independently verify the result. |
 
-The default catalog retains the actual ripgrep candidate; unverified `quartz-assistant/pe-inspector` and `quartz-assistant/rea-agents` remote entries were removed. Generic Python execution in a frozen Quartz process fails explicitly rather than using `Quartz.exe` as a Python interpreter. Job ownership, cwd and environment filtering are process supervision/policy controls, not an OS filesystem/network sandbox. Packaged application/UI acceptance and official live tool acquisition are separate gates; mock success and original benchmark text do not prove those gates.
+The default catalog retains the actual ripgrep candidate; unverified `spes-assistant/pe-inspector` and `spes-assistant/rea-agents` remote entries were removed. Generic Python execution in a frozen SpeS process fails explicitly rather than using `SpeS.exe` as a Python interpreter. Job ownership, cwd and environment filtering are process supervision/policy controls, not an OS filesystem/network sandbox. Packaged application/UI acceptance and official live tool acquisition are separate gates; mock success and original benchmark text do not prove those gates.
 
 ## Actual full-suite fixture failure and correction
 

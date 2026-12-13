@@ -10,10 +10,10 @@
   aynı (`b91ac3e`).
 - **Git durumu:** Codex worktree'sinde `e9c3ae2` zamanından sonra değişmiş,
   Git'in takip ettiği dosya yok. Takip edilmeyenler: `node_modules`,
-  `workers/.../dist`, Git dışı `workers.json`, `quartz_conversations.json`,
+  `workers/.../dist`, Git dışı `workers.json`, `spes_conversations.json`,
   `__pycache__`, `build/`. Hiçbiri silinmedi veya değiştirilmedi. Ortak
   checkout'ta dal değiştirilmedi; çalışma ayrı bir clone'da yapıldı.
-- Depo kökünde `AGENTS.md` yok. `workers/quartz-local-tools/AGENTS.md` ise
+- Depo kökünde `AGENTS.md` yok. `workers/spes-local-tools/AGENTS.md` ise
   Notion iskeletinin genel dosyası; geçerli talimatlar `CLAUDE.md` ve
   `docs/notion-tools/*` olarak okundu.
 
@@ -35,10 +35,10 @@ grant/request/result ayrımı, dosya kimliği ve hash, kalıcı SQLite makbuzu)
 | `core/multi_agent_service.py` | Servisi ihtiyaç anında oluşturan (lazy) `notion_tools`. Kapanışta önce yerel yetki geri alınır. |
 | `main.py` | Kimliği doğrulanmış IPC eylemi `notion_tool_decide` (mevcut IPC auth). |
 | `gui.py` | `Api.notion_tool_decide`; sohbet içi izin kartı (`syncNotionTools`); `chat_poll` sırasında da güncelleme (aktif tur sırasında kart görünür). |
-| `ui/document.py` | Panel Stop ipucu mevcut İptal düğmesini tanıyor; yerel okumayı "Yürüten: Quartz yerel okuyucu · isteyen Notion" diye gösteriyor. |
+| `ui/document.py` | Panel Stop ipucu mevcut İptal düğmesini tanıyor; yerel okumayı "Yürüten: SpeS yerel okuyucu · isteyen Notion" diye gösteriyor. |
 | `ui/theme.py` | İzin kartına mevcut izin kartlarıyla aynı stil. |
 | `scripts/notion_worker_acceptance.py` | Profil başına açık yönetici adımı: `--enable-main-chat` / `--disable-main-chat`. |
-| `Quartz.spec` | Lazy import edilen `core.notion_worker_task`, `core.notion_worker_bridge` ve `win32cred` hiddenimports'a eklendi. |
+| `SpeS.spec` | Lazy import edilen `core.notion_worker_task`, `core.notion_worker_bridge` ve `win32cred` hiddenimports'a eklendi. |
 | `tests/test_notion_main_chat_tools.py` (yeni) | 28 yaşam döngüsü, uygunluk, niyet ve bağlantı testi. |
 | `tests/test_notion_review_wiring.py` | Yeni `syncNotionTools` yolu ve `chat_poll` bağlantısı için güncellendi. |
 
@@ -48,9 +48,9 @@ grant/request/result ayrımı, dosya kimliği ve hash, kalıcı SQLite makbuzu)
    dosyayı incele". Niyet tespiti bilerek muhafazakâr: test projesi veya
    dosyası (ya da `fixture`) ile okuma/inceleme fiili birlikte geçmeli. Başka
    her şey bugünkü bulut sohbetidir.
-2. Araçlar `ready` ise Quartz turu başlatır. Sohbete "izin istiyor" mesajı
+2. Araçlar `ready` ise SpeS turu başlatır. Sohbete "izin istiyor" mesajı
    düşer. Görev şeridinin altında Notion paneli "İzin bekleniyor" gösterir,
-   sohbette izin kartı açılır: kapsam, okumayı Quartz'ın yaptığı, yazma,
+   sohbette izin kartı açılır: kapsam, okumayı SpeS'ın yaptığı, yazma,
    terminal ve masaüstü erişimi olmadığı yazar.
 3. **Bu görev için izin ver** basılınca:
    - Notion oturumu, gerekiyorsa sahipli yeni oturum olarak açılır.
@@ -58,10 +58,10 @@ grant/request/result ayrımı, dosya kimliği ve hash, kalıcı SQLite makbuzu)
      oluşturulur.
    - Kullanıcının mesajı ve grant/request kimlikleri Notion'a **bir kez**
      gönderilir.
-4. Panel "Yürütülüyor · Yürüten: Quartz yerel okuyucu · isteyen Notion".
+4. Panel "Yürütülüyor · Yürüten: SpeS yerel okuyucu · isteyen Notion".
    İmzalı istek gelir, `ReadOnlyWorkerBridge` gerçek dosyayı okur, imzalı
    sonucu kuyruğa yazar.
-5. "Sonuç doğrulanıyor". Notion'a `quartzReadResult` bildirimi gider. Ajan
+5. "Sonuç doğrulanıyor". Notion'a `spesReadResult` bildirimi gider. Ajan
    yanıtında dosyadaki rastgele kanıt **ve** SHA-256 geçerse "Tamamlandı ve
    doğrulandı". Geçmezse "dosya okundu, ajan yanıtı doğrulanmadı". Yanıt aynı
    sohbet mesajına yazılır, oturum aynı sohbette saklanır.
@@ -178,7 +178,7 @@ sunulmaz.
 ### Canlı kabul adımları (Codex)
 
 1. Ayrı test paketi oluşturun: `build.py`, staging. Kurulu EXE'ye ve açık
-   Quartz'a dokunmayın.
+   SpeS'a dokunmayın.
 2. Paketli EXE'nin kendi profilinde (Store Python profiliyle karıştırmadan)
    Notion girişi, `worker-bridge.json` ve Credential Manager anahtarı mevcut
    mu, kontrol edin. Ardından **o profilde**
@@ -188,8 +188,8 @@ sunulmaz.
 3. İzole veri klasörüyle paketi açın, Notion'ı seçin, "Test projesindeki
    dosyayı incele" yazın.
 4. Kartı **reddedin**: Notion'a istek ve fixture olmamalı.
-5. Tekrar yazıp onaylayın. Worker run kaydında `quartzReadTestFile` ve
-   `quartzReadResult` görülmeli; yanıtta kanıt ve SHA-256 manifest'le eşleşmeli;
+5. Tekrar yazıp onaylayın. Worker run kaydında `spesReadTestFile` ve
+   `spesReadResult` görülmeli; yanıtta kanıt ve SHA-256 manifest'le eşleşmeli;
    panel "Tamamlandı ve doğrulandı" göstermeli.
 6. Yeni turda yürütme sırasında İptal'e basın: yerel `.stopped` oluşmalı,
    sonuç yayımlanmamalı, uzak durum ayrı yazılmalı.
@@ -211,7 +211,7 @@ NOT TESTED. Testler yalnız geçici dizinlerde çalıştı.
 - LIVE ve BUILT yok (yukarıda).
 - Niyet tespiti kural tabanlı ve dar; açık bir "test dosyası" isteği dışındaki
   ifadeler bulut sohbetinde kalır.
-- Fixture her görevde Quartz tarafından üretilir ("onaylı disposable test
+- Fixture her görevde SpeS tarafından üretilir ("onaylı disposable test
   projesi" yorumu). Kalıcı bir test klasörü istenirse ayrıca tanımlanmalı.
 - Fixture klasörleri otomatik silinmez; retention ayrı bir karar.
 - İlk turda Notion oturumu yoksa kısa bir oturum açma mesajı gönderilir (bir

@@ -21,17 +21,17 @@ def main():
     args = parser.parse_args()
     args.evidence.mkdir(parents=True, exist_ok=True)
     result = {'scope': 'Real file IO and REA services on disposable copies; not GUI acceptance'}
-    before = PackageRepair.digest(args.package/'Quartz.exe')
-    with tempfile.TemporaryDirectory(prefix='quartz-repair-acceptance-') as folder:
+    before = PackageRepair.digest(args.package/'SpeS.exe')
+    with tempfile.TemporaryDirectory(prefix='spes-repair-acceptance-') as folder:
         root = Path(folder)
         reference, target = root/'reference', root/'target'
         for location in (reference, target):
             location.mkdir()
-            for name in ('Quartz.exe', *PackageRepair.ALLOWED):
+            for name in ('SpeS.exe', *PackageRepair.ALLOWED):
                 destination = location/name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(args.package/name, destination)
-        files = {name: PackageRepair.digest(reference/name) for name in ('Quartz.exe', *PackageRepair.ALLOWED)}
+        files = {name: PackageRepair.digest(reference/name) for name in ('SpeS.exe', *PackageRepair.ALLOWED)}
         (reference/'release-manifest.json').write_text(json.dumps({'files': files}))
         css = target/PackageRepair.ALLOWED[0]
         css.write_bytes(b'/* Deliberately damaged disposable fixture, never deployed */')
@@ -49,7 +49,7 @@ def main():
             duplicate_denied = True
         assert duplicate_denied
         result['repair'] = {'state': 'verified', 'backup_verified': True,
-                            'duplicate_denied': True, 'exe_unchanged': PackageRepair.digest(target/'Quartz.exe') == before}
+                            'duplicate_denied': True, 'exe_unchanged': PackageRepair.digest(target/'SpeS.exe') == before}
     original = PackageRepair.digest(args.artifact)
     service = ArtifactDiagnosticsService(args.artifact, reports=args.evidence/'reports')
     try:
@@ -61,7 +61,7 @@ def main():
         result['artifact_unchanged'] = True
     finally:
         service.shutdown()
-    assert PackageRepair.digest(args.package/'Quartz.exe') == before
+    assert PackageRepair.digest(args.package/'SpeS.exe') == before
     result['source_package_unchanged'] = True
     (args.evidence/'acceptance.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({'repair': result['repair'], 'artifact_state': result['artifact']['state'],

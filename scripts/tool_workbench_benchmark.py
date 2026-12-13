@@ -1,6 +1,6 @@
 """
 scripts/tool_workbench_benchmark.py
-Real process-tree resource measurements (CPU, RAM, disk, time) for Quartz Tool Workbench.
+Real process-tree resource measurements (CPU, RAM, disk, time) for SpeS Tool Workbench.
 Measures genuine execution overhead and resource consumption of acquired GitHub tools.
 """
 
@@ -81,10 +81,10 @@ def measure_tool_run(
 
 def main():
     print("=" * 60)
-    print("  Quartz Tool Workbench — Real Resource Measurement")
+    print("  SpeS Tool Workbench — Real Resource Measurement")
     print("=" * 60)
 
-    temp_dir = tempfile.TemporaryDirectory(prefix="quartz_bench_")
+    temp_dir = tempfile.TemporaryDirectory(prefix="spes_bench_")
     managed_dir = Path(temp_dir.name) / "managed"
     workspace_dir = Path(temp_dir.name) / "workspaces"
 
@@ -112,7 +112,7 @@ def main():
         print("\n[3/4] Preparing target dataset (5 MB structured payload)...")
         target_path = Path(temp_dir.name) / "benchmark_target.bin"
         chunk = (
-            b"QUARTZ_SIGNATURE_BLOCK_START\n"
+            b"SPES_SIGNATURE_BLOCK_START\n"
             b"FUNCTION_NAME_InitEngine=0x00401000\n"
             b"FUNCTION_NAME_TickPhysics=0x00402000\n"
             b"SECRET_KEY_CONFIG=TEST_VALUE_ABC_123\n"
@@ -162,7 +162,7 @@ def main():
             tool_id,
             "search",
             target,
-            {"pattern": "QUARTZ_SIGNATURE_BLOCK_START", "fixed_strings": True},
+            {"pattern": "SPES_SIGNATURE_BLOCK_START", "fixed_strings": True},
         )
         print(f"\n  Run 3 [Fixed String Fast Search]:")
         print(f"    - Status: {m3['status']} (exit code: {m3['exit_code']})")

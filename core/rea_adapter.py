@@ -71,7 +71,7 @@ class ReaAdapter:
     @staticmethod
     def discover():
         local = (Path(os.environ.get('LOCALAPPDATA') or Path.home()) / 'SpeS/tools/rea').resolve()
-        script = os.environ.get('QUARTZ_REA_SCRIPT')
+        script = os.environ.get('SPES_REA_SCRIPT')
         recorded_node = None
         receipt = local / 'tool.json'
         if not script and receipt.exists():
@@ -105,7 +105,7 @@ class ReaAdapter:
         meta = json.loads((entry.parent.parent / 'package.json').read_text(encoding='utf-8'))
         if meta.get('name') != 'rea-agents' or meta.get('version') != ReaAdapter.SUPPORTED_VERSION:
             raise ValueError('REA sürümü bu adaptörde doğrulanmadı')
-        candidates = [os.environ.get('QUARTZ_REA_NODE'), recorded_node, managed_root() / 'node/node.exe', shutil.which('node.exe'), shutil.which('node')]
+        candidates = [os.environ.get('SPES_REA_NODE'), recorded_node, managed_root() / 'node/node.exe', shutil.which('node.exe'), shutil.which('node')]
         node = next((str(Path(p).resolve()) for p in candidates if p and Path(p).is_file()), None)
         if not node: raise FileNotFoundError('REA için Node bulunamadı')
         return [node, str(entry)]
@@ -180,7 +180,7 @@ class ReaAdapter:
             return {'status': 'NOT_TESTED', 'message': 'REA hedefi salt okunur inceleme sınırını aşıyor.', 'used': False}
         with target.open('rb') as stream:
             target_hash = hashlib.file_digest(stream, 'sha256').hexdigest()
-        with tempfile.TemporaryDirectory(prefix='quartz-rea-readonly-') as directory:
+        with tempfile.TemporaryDirectory(prefix='spes-rea-readonly-') as directory:
             working = Path(directory)
             runtime_key = self._runtime_cache_key(command)
             with self._CACHE_LOCK:

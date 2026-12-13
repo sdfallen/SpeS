@@ -8,6 +8,10 @@ import tempfile
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
+# 13 Ara: settings saved under the app's former name (QUARTZ_*) keep working as SPES_*.
+from core.app_paths import adopt_legacy_env  # noqa: E402
+
+adopt_legacy_env()
 
 log = logging.getLogger(__name__)
 
@@ -164,9 +168,9 @@ BASE_DIR = (
 )
 LOG_FILE     = os.path.join(BASE_DIR, "assistant.log")
 HISTORY_FILE = os.path.join(BASE_DIR, "chat_history.json")
-TASKS_FILE   = os.path.join(BASE_DIR, "quartz_tasks.json")
-OPERATION_CONTEXT_FILE = os.path.join(BASE_DIR, "quartz_operation.json")
-WORKFLOWS_FILE = os.path.join(BASE_DIR, "quartz_workflows.json")
+TASKS_FILE   = os.path.join(BASE_DIR, "spes_tasks.json")
+OPERATION_CONTEXT_FILE = os.path.join(BASE_DIR, "spes_operation.json")
+WORKFLOWS_FILE = os.path.join(BASE_DIR, "spes_workflows.json")
 SEARCH_INDEX_FILE = os.path.join(BASE_DIR, "local_search_index.json")
 LOG_MAX_BYTES = int(os.getenv("LOG_MAX_BYTES", str(2 * 1024 * 1024)))
 LOG_BACKUP_COUNT = int(os.getenv("LOG_BACKUP_COUNT", "5"))

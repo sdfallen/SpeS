@@ -6,7 +6,7 @@ görevini henüz içermez; örnek liste altyapı smoke kontrolüdür, G1–G8 sk
 
 ```powershell
 python -B scripts/task_exam_runner.py --manifest docs/task_exam_manifest.example.json --output C:\PrivateEvidence\exam-new
-python -B scripts/task_exam_runner.py --manifest docs/task_exam_manifest.example.json --output C:\PrivateEvidence\exam-run --execute --package C:\Path\Quartz
+python -B scripts/task_exam_runner.py --manifest docs/task_exam_manifest.example.json --output C:\PrivateEvidence\exam-run --execute --package C:\Path\SpeS
 ```
 
 İlk komut dry-run yapar. Kanıt yolu yeni olmalı ve herhangi bir Git checkout'u
@@ -17,7 +17,7 @@ veya gerçek çalışma sonucu otomatik kopyalanmaz.
 Her satırda source SHA, kirli kaynak uyarısı, paket özeti, süre, sonuç ve adım
 sayısı alanı bulunur. Agent adımları ölçülmüyorsa `step_count=null`; süreç açma
 sayısı agent adımı diye sunulmaz. Gelecekteki incelenmiş adaptörler
-`QUARTZ_TASK_EXAM_DIR/steps.json` içine `{"step_count": 3}` yazabilir. Bu ölçüm
+`SPES_TASK_EXAM_DIR/steps.json` içine `{"step_count": 3}` yazabilir. Bu ölçüm
 tek başına görev başarısını doğrulamaz. Görev başına bağımsız oracle gerekir.
 
 Yalnız iki adaptör etkin:

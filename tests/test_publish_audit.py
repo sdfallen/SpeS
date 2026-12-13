@@ -4,8 +4,8 @@ from scripts.audit_publish import content_rules, forbidden_path
 
 class PublishAuditTests(unittest.TestCase):
     def test_private_runtime_and_rotated_logs_denied(self):
-        for path in ('.env', '.env.production', 'assistant.log.1', 'quartz_projects.json',
-                     'labs/run/output.json', '.squad/messages.db', 'dist/Quartz.exe', 'keys/key.pem'):
+        for path in ('.env', '.env.production', 'assistant.log.1', 'spes_projects.json',
+                     'labs/run/output.json', '.squad/messages.db', 'dist/SpeS.exe', 'keys/key.pem'):
             with self.subTest(path=path): self.assertTrue(forbidden_path(path))
 
     def test_source_sample_and_approved_assets_allowed(self):

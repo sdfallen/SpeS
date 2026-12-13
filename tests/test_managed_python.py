@@ -26,7 +26,7 @@ class ManagedPythonTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name) / "bin"
-        patcher = patch.dict(os.environ, {"QUARTZ_CLI_ROOT": str(self.root)})
+        patcher = patch.dict(os.environ, {"SPES_CLI_ROOT": str(self.root)})
         patcher.start()
         self.addCleanup(patcher.stop)
         self.source = Path(self.tmp.name) / "source.zip"
@@ -225,13 +225,13 @@ class ManagedPythonTests(unittest.TestCase):
         project = Path(self.tmp.name) / "pipsiz"
         project.mkdir()
         from core.cli_installer import with_project
-        desktop = {"PATH": "C:/masaustu", "QUARTZ_DESKTOP_URL": "u"}
+        desktop = {"PATH": "C:/masaustu", "SPES_DESKTOP_URL": "u"}
         with patch.dict(os.environ, {"PATH": "C:/host"}):
             os.environ.pop("PIP_REQUIRE_VIRTUALENV", None)
             self.assertEqual(with_project(None, project)["PIP_REQUIRE_VIRTUALENV"], "1")
             capability = with_project(desktop, project)
         self.assertEqual(capability["PIP_REQUIRE_VIRTUALENV"], "1")
-        self.assertEqual(capability["QUARTZ_DESKTOP_URL"], "u")
+        self.assertEqual(capability["SPES_DESKTOP_URL"], "u")
         self.assertNotIn("PIP_REQUIRE_VIRTUALENV", desktop)  # the given dict is never changed
         made = mp.ensure_project_venv(project, run=self.fake_venv_run())
         venv_env = with_project(None, project)
@@ -612,12 +612,12 @@ class ManagedPythonTests(unittest.TestCase):
         project.mkdir()
         made = mp.ensure_project_venv(project, run=self.fake_venv_run())
         from core.cli_installer import with_project, cli_environment
-        base = {"PATH": "C:/base", "PYTHONPATH": "x", "QUARTZ_DESKTOP_URL": "u", "CODEX_HOME": "h"}
+        base = {"PATH": "C:/base", "PYTHONPATH": "x", "SPES_DESKTOP_URL": "u", "CODEX_HOME": "h"}
         env = with_project(base, project)
         self.assertEqual(env["PATH"].split(os.pathsep)[0], str(made.parent))
         self.assertEqual(env["VIRTUAL_ENV"], str(project / ".venv"))
         self.assertNotIn("PYTHONPATH", env)
-        self.assertEqual((env["QUARTZ_DESKTOP_URL"], env["CODEX_HOME"]), ("u", "h"))  # the runtime's own env kept
+        self.assertEqual((env["SPES_DESKTOP_URL"], env["CODEX_HOME"]), ("u", "h"))  # the runtime's own env kept
         other = Path(self.tmp.name) / "baska"
         other.mkdir()
         plain = with_project(base, other)  # no venv: no venv fields, no leak between projects

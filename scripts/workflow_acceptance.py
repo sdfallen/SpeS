@@ -32,12 +32,12 @@ def main():
         SquadAdapter(dest).initialize()
         windows={}
         for name in "ABC":
-            child=subprocess.Popen([str(exe)],env={**os.environ,"QUARTZ_FIXTURE_DIR":str(dest),
-                "QUARTZ_FIXTURE_NAME":name,"QUARTZ_FIXTURE_COLOR":color,"QUARTZ_FIXTURE_NONCE":nonce})
+            child=subprocess.Popen([str(exe)],env={**os.environ,"SPES_FIXTURE_DIR":str(dest),
+                "SPES_FIXTURE_NAME":name,"SPES_FIXTURE_COLOR":color,"SPES_FIXTURE_NONCE":nonce})
             children.append(child)
             until=time.monotonic()+12
             while time.monotonic()<until:
-                found=[w for w in desktop.windows() if w["pid"]==child.pid and w["title"]=="Quartz Workflow Fixture "+name]
+                found=[w for w in desktop.windows() if w["pid"]==child.pid and w["title"]=="SpeS Workflow Fixture "+name]
                 if len(found)==1:windows[name]=found[0];break
                 time.sleep(.15)
             if name not in windows:raise RuntimeError("Fixture window missing: "+name)

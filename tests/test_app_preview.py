@@ -133,9 +133,9 @@ class PreviewMarkupTests(unittest.TestCase):
             self.assertEqual(SHELL_MARKUP.count(f'id="{element_id}"'), 1, element_id)
         self.assertNotIn("@@i:", SHELL_MARKUP)
         self.assertIn(PREVIEW_JS, SCRIPT_PARTS)
-        self.assertIn("window.QuartzPreview", APPLICATION_JS)
+        self.assertIn("window.SpeSPreview", APPLICATION_JS)
 
-    def test_frame_sandbox_cannot_navigate_or_escape_quartz(self):
+    def test_frame_sandbox_cannot_navigate_or_escape_spes(self):
         sandbox = re.search(r'id="previewFrame"[^>]*sandbox="([^"]+)"', SHELL_MARKUP).group(1).split()
         for token in ("allow-top-navigation", "allow-top-navigation-by-user-activation",
                       "allow-popups-to-escape-sandbox", "allow-popups"):

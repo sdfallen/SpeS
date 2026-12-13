@@ -38,7 +38,7 @@ def save(path, data):
 
 def prepare():
     runtime, cfg, bridge, key = owned_context()
-    run = runtime.start('Quartz salt okunur araç kabul oturumu. İmzalı test iznini sonraki mesajda vereceğim; şu anda araç çağırma.')
+    run = runtime.start('SpeS salt okunur araç kabul oturumu. İmzalı test iznini sonraki mesajda vereceğim; şu anda araç çağırma.')
     while run['status'] not in runtime.TERMINAL:
         time.sleep(.2)
         run = runtime.get(run['id'])
@@ -48,9 +48,9 @@ def prepare():
     folder.mkdir(parents=True, exist_ok=False)
     path = folder/'fixture.txt'
     proof = uuid.uuid4().hex + uuid.uuid4().hex
-    path.write_text('Quartz yerel test dosyası. Okuma kanıtı: '+proof, encoding='utf-8')
+    path.write_text('SpeS yerel test dosyası. Okuma kanıtı: '+proof, encoding='utf-8')
     stat = path.stat()
-    manifest = {'task_id':task,'session_id':run['session_id'],'project_id':'quartz-readonly-fixture',
+    manifest = {'task_id':task,'session_id':run['session_id'],'project_id':'spes-readonly-fixture',
         'scope_ref':uuid.uuid4().hex,'request_id':uuid.uuid4().hex,'relative_path':'fixture.txt',
         'expires_at':time.time()+900,'root':str(folder.resolve()),
         'file_identity':[stat.st_dev,stat.st_ino,stat.st_size],
@@ -96,7 +96,7 @@ def run_acceptance():
         # Persist BEFORE the uncertain API boundary. A crash never auto-resends.
         manifest['request_submitted']=True
         save(manifest_path,manifest)
-        message = ('quartzReadTestFile aracını bir kez çağır. grant_page_id='+manifest['grant_page_id']+
+        message = ('spesReadTestFile aracını bir kez çağır. grant_page_id='+manifest['grant_page_id']+
             ', request_id='+manifest['request_id']+', relative_path=fixture.txt. '+
             'Bu yalnız onaylı test okumasıdır. Kuyruğa alındıysa sonucu uydurma; yerel okuyucunun hazır bildirimini bekle.')
         client.request('v1/sessions', {'session_id':sid,'message':message})
@@ -130,7 +130,7 @@ def run_acceptance():
         manifest['result_notice_submitted']=True
         save(manifest_path,manifest)
         client.request('v1/sessions',{'session_id':sid,'message':
-            'Yerel okuyucu işlemi bitirdi. quartzReadResult aracını request_page_id='+manifest['request_page_id']+
+            'Yerel okuyucu işlemi bitirdi. spesReadResult aracını request_page_id='+manifest['request_page_id']+
             ' ile kullan. Dosyadaki okuma kanıtını ve sha256 değerini yalnız gerçek araç sonucundan okuyarak yaz.'})
     for _ in range(35):
         if stop.exists():local.stop();return {'status':'stopped'}

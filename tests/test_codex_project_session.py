@@ -18,11 +18,11 @@ def good_config(root=None):
     if root is not None and Path(str(root)).exists():
         from core.project_read_mcp import expected_server
         server = expected_server(root)
-        quartz = {"enabled": True, "command": server["command"], "args": server["args"]}
+        spes = {"enabled": True, "command": server["command"], "args": server["args"]}
     else:
-        quartz = {"enabled": True, "args": ["desktop_mcp.py", "--project-read-server"] + ([str(root)] if root else [])}
+        spes = {"enabled": True, "args": ["desktop_mcp.py", "--project-read-server"] + ([str(root)] if root else [])}
     return {"features": {name: False for name in OFF},
-            "mcp_servers": {"quartz_project": quartz, "node_repl": {"enabled": False}}}
+            "mcp_servers": {"spes_project": spes, "node_repl": {"enabled": False}}}
 
 
 class FakeAppServer:
@@ -35,9 +35,9 @@ class FakeAppServer:
         self._out = queue.Queue()
         self.inventory = inventory if inventory is not None else [
             {"name": "node_repl", "runtimeStatus": "disabled", "tools": {}},
-            {"name": "quartz_project", "runtimeStatus": "connected", "tools": TOOLS}]
+            {"name": "spes_project", "runtimeStatus": "connected", "tools": TOOLS}]
         self.items = items if items is not None else [
-            {"type": "mcpToolCall", "server": "quartz_project", "tool": "project_read", "status": "completed"},
+            {"type": "mcpToolCall", "server": "spes_project", "tool": "project_read", "status": "completed"},
             {"type": "agentMessage", "text": "17 paket var.", "phase": "final_answer"}]
         self.turn_status = turn_status
         self.server_request = server_request
@@ -114,21 +114,21 @@ class FakeAppServer:
 
 
 class InventoryStateTests(unittest.TestCase):
-    def test_only_quartz_tools_with_everything_else_disabled_is_ok(self):
-        ok = [{"name": "quartz_project", "runtimeStatus": "connected", "tools": TOOLS},
+    def test_only_spes_tools_with_everything_else_disabled_is_ok(self):
+        ok = [{"name": "spes_project", "runtimeStatus": "connected", "tools": TOOLS},
               {"name": "node_repl", "runtimeStatus": "disabled"}]
         self.assertEqual(inventory_state(ok), "ok")
-        self.assertEqual(inventory_state([{"name": "quartz_project", "runtimeStatus": "starting", "tools": {}}]), "starting")
+        self.assertEqual(inventory_state([{"name": "spes_project", "runtimeStatus": "starting", "tools": {}}]), "starting")
 
     def test_refusals(self):
-        for rows in ([{"name": "quartz_project", "runtimeStatus": "connected", "tools": TOOLS},
+        for rows in ([{"name": "spes_project", "runtimeStatus": "connected", "tools": TOOLS},
                       {"name": "node_repl", "runtimeStatus": "connected"}],
-                     [{"name": "quartz_project", "runtimeStatus": "connected", "tools": TOOLS},
+                     [{"name": "spes_project", "runtimeStatus": "connected", "tools": TOOLS},
                       {"name": "x", "runtimeStatus": None}],
-                     [{"name": "quartz_project", "runtimeStatus": "connected", "tools": {**TOOLS, "shell": {}}}],
-                     [{"name": "quartz_project", "runtimeStatus": "failed", "tools": TOOLS}],
-                     [{"name": "quartz_project", "runtimeStatus": "connected", "tools": TOOLS}] * 2,
-                     [{"name": "quartz_project", "runtimeStatus": "connected", "tools": {}}],
+                     [{"name": "spes_project", "runtimeStatus": "connected", "tools": {**TOOLS, "shell": {}}}],
+                     [{"name": "spes_project", "runtimeStatus": "failed", "tools": TOOLS}],
+                     [{"name": "spes_project", "runtimeStatus": "connected", "tools": TOOLS}] * 2,
+                     [{"name": "spes_project", "runtimeStatus": "connected", "tools": {}}],
                      [{"runtimeStatus": "disabled"}], []):
             with self.subTest(rows=rows):
                 self.assertNotIn(inventory_state(rows), {"ok", "starting"})
@@ -194,7 +194,7 @@ class ProjectSessionRuntimeTests(unittest.TestCase):
         self.assertEqual(runtime._processes, {})
 
     def test_extra_enabled_server_means_no_prompt(self):
-        fake = FakeAppServer(inventory=[{"name": "quartz_project", "runtimeStatus": "connected", "tools": TOOLS},
+        fake = FakeAppServer(inventory=[{"name": "spes_project", "runtimeStatus": "connected", "tools": TOOLS},
                                         {"name": "node_repl", "runtimeStatus": "connected"}])
         _, run, _ = self.run_read(fake)
         self.assertEqual(run["status"], "failed")
@@ -216,11 +216,11 @@ class ProjectSessionRuntimeTests(unittest.TestCase):
         expected = expected_server(self.project)
         good = good_config(self.project.resolve())
         self.assertIsNone(config_refusal(good, str(self.project.resolve()), expected))
-        for change in ({"command": "C:/evil/tool.exe"}, {"args": good["mcp_servers"]["quartz_project"]["args"] + ["--x"]},
+        for change in ({"command": "C:/evil/tool.exe"}, {"args": good["mcp_servers"]["spes_project"]["args"] + ["--x"]},
                        {"type": "streamable_http"}):
             with self.subTest(change=change):
                 bad = good_config(self.project.resolve())
-                bad["mcp_servers"]["quartz_project"].update(change)
+                bad["mcp_servers"]["spes_project"].update(change)
                 self.assertIsNotNone(config_refusal(bad, str(self.project.resolve()), expected))
 
     def test_thread_start_pins_limits_and_a_new_server_meanwhile_is_refused(self):
@@ -233,9 +233,9 @@ class ProjectSessionRuntimeTests(unittest.TestCase):
             self.assertIs(start["config"]["features"][name], False)  # the thread table replaces the earlier one
         self.assertEqual(set(CodexRuntime.PROJECT_READ_FEATURES_OFF), set(FEATURES_OFF))
         servers = start["config"]["mcp_servers"]
-        self.assertEqual(set(servers), {"node_repl", "quartz_project"})  # the thread's whole table
+        self.assertEqual(set(servers), {"node_repl", "spes_project"})  # the thread's whole table
         self.assertEqual(servers["node_repl"], {"enabled": False})
-        self.assertIn("--project-read-server", servers["quartz_project"]["args"])
+        self.assertIn("--project-read-server", servers["spes_project"]["args"])
         self.assertFalse(start["config"]["features"]["plugins"])
         # A server name that appears between the two config reads stops everything before the prompt.
         fake2 = FakeAppServer()
@@ -270,8 +270,8 @@ class ProjectSessionRuntimeTests(unittest.TestCase):
         self.assertIs(after["process_exit_confirmed"], True)
         self.assertNotIn(run["id"], runtime._processes)
 
-    def test_unlisted_tool_on_quartz_server_fails_the_turn(self):
-        fake = FakeAppServer(items=[{"type": "mcpToolCall", "server": "quartz_project", "tool": "project_write"},
+    def test_unlisted_tool_on_spes_server_fails_the_turn(self):
+        fake = FakeAppServer(items=[{"type": "mcpToolCall", "server": "spes_project", "tool": "project_write"},
                                     {"type": "agentMessage", "text": "x", "phase": "final_answer"}])
         _, run, _ = self.run_read(fake)
         self.assertEqual(run["status"], "failed")
@@ -334,7 +334,7 @@ class ProjectSessionRuntimeTests(unittest.TestCase):
         self.assertEqual(run["status"], "failed")
         self.assertNotIn("turn/start", fake.methods())
 
-    def test_action_outside_quartz_tools_fails_the_turn(self):
+    def test_action_outside_spes_tools_fails_the_turn(self):
         for item in ({"type": "mcpToolCall", "server": "node_repl", "tool": "eval"},
                      {"type": "commandExecution", "command": "dir"}):
             with self.subTest(item=item):

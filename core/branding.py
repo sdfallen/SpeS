@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 
-APP_ID = "AliMehdi.Quartz.Workspace"
+APP_ID = "AliMehdi.SpeS.Workspace"
 
 
 def asset_root():
@@ -12,7 +12,7 @@ def asset_root():
 def application_icon():
     root=asset_root()
     chosen=root/"assets/branding/spes-mark.ico"
-    return chosen if chosen.is_file() else root/"quartz.ico"
+    return chosen if chosen.is_file() else root/"spes.ico"
 
 
 def set_windows_app_id():

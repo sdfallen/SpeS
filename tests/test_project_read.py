@@ -225,11 +225,11 @@ class RuntimeProfileTests(unittest.TestCase):
                 return
             time.sleep(0.01)
 
-    def test_codex_project_read_has_no_builtin_tools_and_only_quartz_mcp(self):
+    def test_codex_project_read_has_no_builtin_tools_and_only_spes_mcp(self):
         runtime = CodexRuntime(self.exe)
         stream = ('{"type":"thread.started","thread_id":"t-1"}\n'
                   '{"type":"item.completed","item":{"type":"agent_message","text":"ok"}}\n')
-        listings = [mcp_listing("quartz_project", "node_repl"), mcp_listing("quartz_project")]
+        listings = [mcp_listing("spes_project", "node_repl"), mcp_listing("spes_project")]
         with patch("core.codex_runtime.subprocess.run", side_effect=listings) as probe, \
                 patch("core.codex_runtime.subprocess.Popen", return_value=codex_tests.FakeProcess(stream)) as popen:
             run = runtime.start("README ne diyor?", self.work, project_read=self.project)
@@ -246,7 +246,7 @@ class RuntimeProfileTests(unittest.TestCase):
                         "computer_use", "browser_use", "memories", "image_generation"):
             self.assertIn(f"features.{blocked}=false", joined)
         self.assertIn('web_search="disabled"', joined)
-        override = next(arg for arg in command if arg.startswith("mcp_servers.quartz_project="))
+        override = next(arg for arg in command if arg.startswith("mcp_servers.spes_project="))
         self.assertIn("--project-read-server", override)
         self.assertIn(json.dumps(str(self.project.resolve()))[1:-1].replace("\\\\", "\\"),
                       override.replace("\\\\", "\\"))
@@ -257,10 +257,10 @@ class RuntimeProfileTests(unittest.TestCase):
     def test_codex_effective_mcp_set_is_proven_or_start_refused(self):
         runtime = CodexRuntime(self.exe)
         failing = [
-            [mcp_listing("quartz_project", "node_repl"), mcp_listing("quartz_project", "node_repl")],  # stays on
+            [mcp_listing("spes_project", "node_repl"), mcp_listing("spes_project", "node_repl")],  # stays on
             [mcp_listing("node_repl")],                                                               # ours missing
-            [mcp_listing("quartz_project", returncode=1)],                                             # cannot verify
-            [mcp_listing("quartz_project", "bad name!")],                                              # unsafe name
+            [mcp_listing("spes_project", returncode=1)],                                             # cannot verify
+            [mcp_listing("spes_project", "bad name!")],                                              # unsafe name
         ]
         for listings in failing:
             with self.subTest(listings=[l.stdout for l in listings]), \
@@ -275,7 +275,7 @@ class RuntimeProfileTests(unittest.TestCase):
         from types import SimpleNamespace
         runtime = CodexRuntime(self.exe)
         rows = SimpleNamespace(returncode=0, stderr="", stdout=json.dumps(
-            [{"name": "quartz_project", "enabled": True}, {"name": "mystery"}]))
+            [{"name": "spes_project", "enabled": True}, {"name": "mystery"}]))
         with patch("core.codex_runtime.subprocess.run", return_value=rows), \
                 patch("core.codex_runtime.subprocess.Popen") as popen:
             with self.assertRaises(RuntimeError):
@@ -293,7 +293,7 @@ class RuntimeProfileTests(unittest.TestCase):
         self.assertEqual(runtime._runs, {})
         # Stopped after the checks passed but before the process: run is cancelled, nothing spawned.
         calls = iter([False, True])
-        with patch("core.codex_runtime.subprocess.run", return_value=mcp_listing("quartz_project")), \
+        with patch("core.codex_runtime.subprocess.run", return_value=mcp_listing("spes_project")), \
                 patch("core.codex_runtime.subprocess.Popen") as popen:
             with self.assertRaises(RuntimeError):
                 runtime.start("x", self.work, project_read=self.project, should_abort=lambda: next(calls, True))
@@ -326,7 +326,7 @@ class RuntimeProfileTests(unittest.TestCase):
 
     def make_guard(self, roots=None, hooks=None):
         from core.chat_coordination import write_project_read_hooks
-        helper = self.root / "QuartzDesktopMCP.exe"
+        helper = self.root / "SpeSDesktopMCP.exe"
         helper.write_bytes(b"MZ")
         with patch("core.chat_coordination.mcp_command", return_value=[str(helper)]):
             write_project_read_hooks(self.work, roots or [self.project])
@@ -350,7 +350,7 @@ class RuntimeProfileTests(unittest.TestCase):
                 runtime.start("x", self.work, read_dirs=[self.project], write=True, full_access=True)
             popen.assert_not_called()
         hooks = json.loads((self.work / ".agents" / "hooks.json").read_text(encoding="utf-8"))
-        command = hooks["quartz-project-read"]["PreToolUse"][0]["hooks"][0]["command"]
+        command = hooks["spes-project-read"]["PreToolUse"][0]["hooks"][0]["command"]
         self.assertNotIn('"', command)  # no quoted paths through cmd.exe
         with patch("core.antigravity_runtime.subprocess.Popen", return_value=agy_tests.FakeProcess("")) as popen:
             run = runtime.start("x", self.work, read_dirs=[self.project])

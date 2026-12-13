@@ -468,7 +468,7 @@ class MobileGatewayTests(unittest.TestCase):
 
     def test_device_key_is_never_read_from_the_address(self):
         self.assertNotIn("query.get('token')", mobile_server._HTML)
-        self.assertNotIn("QUARTZ", mobile_server._HTML)
+        self.assertNotIn("SPES", mobile_server._HTML)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """Long jobs: hours of work split into milestones (user request 14-15 Nov 2026).
 
 A job is a goal, a project folder, milestones with acceptance criteria and a deadline.
-Its ledger lives outside the project (%LOCALAPPDATA%/Quartz/jobs/<id>/ledger.json) and is
+Its ledger lives outside the project (%LOCALAPPDATA%/SpeS/jobs/<id>/ledger.json) and is
 the job's memory: every milestone prompt is built from it, never from hours of chat.
 
 Each milestone: checkpoint -> one existing chat turn (the single writer builds) -> the
@@ -43,8 +43,8 @@ class JobError(ValueError):
 
 
 def jobs_root() -> Path:
-    return Path(os.getenv("QUARTZ_JOBS_HOME") or
-                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "Quartz" / "jobs")
+    return Path(os.getenv("SPES_JOBS_HOME") or
+                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "jobs")
 
 
 def _git(root, *args, timeout=60):

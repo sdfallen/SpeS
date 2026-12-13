@@ -69,7 +69,7 @@ def _assign_pid_to_job(k32, job: int, pid: int) -> bool:
 def _record_job_error(process, message: str, error_sink=None) -> None:
     log.warning("Job Object assignment failed (pid=%s): %s", getattr(process, "pid", None), message)
     try:
-        process._quartz_job_error = message
+        process._spes_job_error = message
     except Exception:
         pass
     if callable(error_sink):
@@ -83,14 +83,14 @@ def resume_process(process: subprocess.Popen | None) -> bool:
     """Resume a process started with CREATE_SUSPENDED."""
     if process is None or os.name != "nt":
         return False
-    if getattr(process, "_quartz_resumed", False):
+    if getattr(process, "_spes_resumed", False):
         return True
     proc_handle = getattr(process, "_handle", None)
     if isinstance(process, _POPEN_TYPE):
         try:
             import psutil
             psutil.Process(int(process.pid)).resume()
-            process._quartz_resumed = True
+            process._spes_resumed = True
             return True
         except Exception:
             pass
@@ -100,7 +100,7 @@ def resume_process(process: subprocess.Popen | None) -> bool:
             ntdll.NtResumeProcess.argtypes = [wintypes.HANDLE]
             ntdll.NtResumeProcess.restype = wintypes.LONG
             if ntdll.NtResumeProcess(wintypes.HANDLE(proc_handle)) == 0:
-                process._quartz_resumed = True
+                process._spes_resumed = True
                 return True
         except Exception:
             pass
@@ -148,7 +148,7 @@ def bind_kill_on_close_job(
     with _state_lock(process):
         assigned = False
         try:
-            if getattr(process, "_quartz_job_handle", None):
+            if getattr(process, "_spes_job_handle", None):
                 sync_process_job(process)
                 assigned = True
             else:
@@ -202,9 +202,9 @@ def bind_kill_on_close_job(
                                     error_sink,
                                 )
                             else:
-                                process._quartz_job_handle = int(job)
-                                process._quartz_job_assigned_pids = {int(process.pid)}
-                                process._quartz_job_error = ""
+                                process._spes_job_handle = int(job)
+                                process._spes_job_assigned_pids = {int(process.pid)}
+                                process._spes_job_error = ""
                                 sync_process_job(process)
                                 assigned = True
                 except Exception as exc:
@@ -228,16 +228,16 @@ def sync_process_job(process: subprocess.Popen | None) -> None:
     """Assign any newly-spawned descendant processes into the owned kill-on-close Job Object."""
     if process is None or os.name != "nt":
         return
-    job = getattr(process, "_quartz_job_handle", None)
+    job = getattr(process, "_spes_job_handle", None)
     if not isinstance(job, int) or job <= 0:
         return
     try:
         import psutil
         k32 = ctypes.windll.kernel32
-        assigned = getattr(process, "_quartz_job_assigned_pids", None)
+        assigned = getattr(process, "_spes_job_assigned_pids", None)
         if not isinstance(assigned, set):
             assigned = set()
-            process._quartz_job_assigned_pids = assigned
+            process._spes_job_assigned_pids = assigned
         parent = psutil.Process(process.pid)
         for child in parent.children(recursive=True):
             if child.pid not in assigned:
@@ -249,7 +249,7 @@ def sync_process_job(process: subprocess.Popen | None) -> None:
 
 def wait_process_with_job_sync(process: subprocess.Popen, timeout: float | None = None, interval: float = 0.2) -> int:
     """Wait for process exit while periodically binding new descendants to the kill-on-close job."""
-    if os.name != "nt" or not isinstance(getattr(process, "_quartz_job_handle", None), int):
+    if os.name != "nt" or not isinstance(getattr(process, "_spes_job_handle", None), int):
         return process.wait(timeout=timeout)
     deadline = None if timeout is None else (time.monotonic() + float(timeout))
     while True:
@@ -273,10 +273,10 @@ def close_process_job(process: subprocess.Popen | None) -> None:
     if process is None or os.name != "nt":
         return
     with _state_lock(process):
-        job = getattr(process, "_quartz_job_handle", None)
+        job = getattr(process, "_spes_job_handle", None)
         if not isinstance(job, int) or job <= 0:
             return
-        process._quartz_job_handle = None
+        process._spes_job_handle = None
         try:
             ctypes.windll.kernel32.CloseHandle(wintypes.HANDLE(job))
         except Exception:
@@ -292,14 +292,14 @@ class OwnedCleanupUnconfirmed(RuntimeError):
 
 def _state_lock(process):
     with _LOCK_CREATION:
-        lock = getattr(process, '_quartz_cleanup_lock', None)
+        lock = getattr(process, '_spes_cleanup_lock', None)
         if not isinstance(lock, _RLOCK_TYPE):
-            lock = process._quartz_cleanup_lock = threading.RLock()
+            lock = process._spes_cleanup_lock = threading.RLock()
         return lock
 
 
 def _pending(process):
-    value = getattr(process, '_quartz_pending_children', [])
+    value = getattr(process, '_spes_pending_children', [])
     return value if isinstance(value, list) else []
 
 
@@ -307,7 +307,7 @@ def owned_cleanup_pending(process, *, include_root=True):
     if process is None:return False
     with _state_lock(process):
         return (include_root and process.poll() is None or bool(_pending(process))
-                or getattr(process, '_quartz_tree_discovery_incomplete', False) is True)
+                or getattr(process, '_spes_tree_discovery_incomplete', False) is True)
 
 
 def _stop_owned_root(process, timeout):
@@ -326,18 +326,18 @@ def _stop_owned_root(process, timeout):
 
 def _stop_observed(process, members, psutil, timeout):
     # Save identities BEFORE termination/wait: verification itself may fail.
-    process._quartz_pending_children = list(members)
+    process._spes_pending_children = list(members)
     for child in reversed(members):
         try:child.terminate()
         except (psutil.NoSuchProcess, psutil.AccessDenied):pass
     _, alive = psutil.wait_procs(members, timeout=timeout)
-    process._quartz_pending_children = list(alive)
+    process._spes_pending_children = list(alive)
     for child in alive:
         try:child.kill()
         except (psutil.NoSuchProcess, psutil.AccessDenied):pass
     if alive:
         _, alive = psutil.wait_procs(alive, timeout=2)
-    process._quartz_pending_children = list(alive)
+    process._spes_pending_children = list(alive)
 
 
 def stop_process_tree(process: subprocess.Popen, timeout: float = 5) -> bool:
@@ -347,31 +347,31 @@ def stop_process_tree(process: subprocess.Popen, timeout: float = 5) -> bool:
         pending = _pending(process)
         if process.poll() is not None and not pending:
             close_process_job(process)
-            return getattr(process, '_quartz_tree_discovery_incomplete', False) is not True
-        process._quartz_stop_requested = True
+            return getattr(process, '_spes_tree_discovery_incomplete', False) is not True
+        process._spes_stop_requested = True
         try:
             import psutil
         except ImportError:
-            process._quartz_tree_discovery_incomplete = True
+            process._spes_tree_discovery_incomplete = True
             _stop_owned_root(process, timeout)
             close_process_job(process)
             return False
         try:
             if process.poll() is None:
-                process._quartz_tree_discovery_incomplete = True
+                process._spes_tree_discovery_incomplete = True
                 parent = psutil.Process(process.pid)
                 members = list(dict.fromkeys([parent, *pending]))
-                process._quartz_pending_children = members
+                process._spes_pending_children = members
                 for child in parent.children(recursive=True):
                     if child not in members:members.append(child)
-                process._quartz_tree_discovery_incomplete = False
+                process._spes_tree_discovery_incomplete = False
             else:
                 members = pending
             _stop_observed(process, members, psutil, timeout)
             if process.poll() is None:
                 _stop_owned_root(process, timeout)
             clean = (process.poll() is not None and not _pending(process)
-                     and getattr(process, '_quartz_tree_discovery_incomplete', False) is not True)
+                     and getattr(process, '_spes_tree_discovery_incomplete', False) is not True)
             if clean:
                 close_process_job(process)
             return clean
@@ -391,7 +391,7 @@ def wait_for_owned_cleanup(process, report_pending):
         with _state_lock(process):
             pending = list(_pending(process))
             code = process.poll()
-            incomplete = getattr(process, '_quartz_tree_discovery_incomplete', False) is True
+            incomplete = getattr(process, '_spes_tree_discovery_incomplete', False) is True
         if code is not None and not pending:
             if incomplete:
                 report_pending()
@@ -400,7 +400,7 @@ def wait_for_owned_cleanup(process, report_pending):
             return code
         report_pending()
         if code is None:
-            if getattr(process, '_quartz_stop_requested', False) is True:
+            if getattr(process, '_spes_stop_requested', False) is True:
                 stop_process_tree(process, timeout=1)
             try:
                 process.wait(timeout=1)

@@ -106,7 +106,7 @@ class PlanTests(unittest.TestCase):
         import threading
         from core.long_job import JobLedger, run_verify
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}):
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}):
             root = Path(directory) / "p"
             root.mkdir()
             spec = job_spec("Baştan sona bir oyun yap", [], root, "1125-1200", full_access=True)
@@ -184,7 +184,7 @@ class PlanningTurnTests(unittest.TestCase):
             chat = make_chat(directory)
             answer = chat.send_message("Godot ile bir yılan oyunu geliştir ve sonuna kadar kendin bitir, 2 saat çalış")
             chat._diagnostics.close()
-        self.assertEqual(answer["agent"], "quartz")
+        self.assertEqual(answer["agent"], "spes")
         text = answer["assistant_message"]["content"]
         self.assertIn("en çok 2 saat", text)
         self.assertIn("Proje", text)
@@ -298,7 +298,7 @@ class LivePlanChangeTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import JobLedger, finish_report
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             project = Path(directory) / "p"
             project.mkdir()
@@ -387,7 +387,7 @@ class SelectedWriterTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import JobLedger
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}), patch("core.long_job.keep_awake"):
             project = Path(directory) / "p"
             project.mkdir()
@@ -443,7 +443,7 @@ class ExtendTests(unittest.TestCase):
     def test_an_expired_job_continues_where_it_stopped(self):
         from core.long_job import JobLedger
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}), patch("core.long_job.keep_awake"):
             chat, ledger = self.make(directory)
             self.assertIsNone(chat._extend_expired_job(chat.store.conv, "menüyü mavi yap"))
@@ -465,7 +465,7 @@ class ExtendTests(unittest.TestCase):
     def test_a_running_job_gets_more_time_and_limits_hold(self):
         from core.long_job import JobError
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             chat, ledger = self.make(directory, status="running")
             ledger.data["deadline"] = time.time() + 60
@@ -508,7 +508,7 @@ class EvidenceReportTests(unittest.TestCase):
         from core.long_job import JobLedger
         import threading
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             project = Path(directory) / "p"
             project.mkdir()
@@ -549,7 +549,7 @@ class FidesReviewRegressionTests(unittest.TestCase):
                  ("completed", "Yazıcı 'KABUL: EVET' bekliyor ama skor yok.\nSonuç belirsiz.")]
         for state, reply in cases:
             with self.subTest(reply=reply), tempfile.TemporaryDirectory() as directory, \
-                    patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                    patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                     patch("core.agent_limits.snapshot", return_value={}):
                 project = Path(directory) / "p"
                 project.mkdir()
@@ -612,7 +612,7 @@ class FidesReviewRegressionTests(unittest.TestCase):
     def test_f2_an_expired_job_does_not_follow_the_chat_to_another_project(self):
         from core.long_job import JobLedger
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             chat, ledger = ExtendTests.make(self, directory)
             other = Path(directory) / "baska"
@@ -652,7 +652,7 @@ class FidesReReviewTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import JobLedger
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             project = Path(directory) / "p"
             project.mkdir()
@@ -686,7 +686,7 @@ class FidesAcceptanceTests(unittest.TestCase):
         import threading
         from tests.test_long_job_chat import FakeChat
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             project = Path(directory) / "p"
             project.mkdir()
@@ -812,7 +812,7 @@ class DataJobTests(unittest.TestCase):
         from core.long_job import JobLedger
         import threading
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             project = Path(directory) / "p"
             project.mkdir()
@@ -913,7 +913,7 @@ class FidesDataReviewTests(unittest.TestCase):
     def test_d2_job_start_takes_the_fingerprint(self):
         from tests.test_long_job_chat import FakeChat
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}), \
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}), \
                 patch("core.agent_limits.snapshot", return_value={}), patch("core.long_job.LongJob.start"):
             project, src = Path(directory) / "p", Path(directory) / "src"
             project.mkdir()
@@ -929,7 +929,7 @@ class FidesDataReviewTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import report_excerpt
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}):
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}):
             project = Path(directory) / "p"
             project.mkdir()
             long_reply = "BAŞLANGIÇ: faturalar.csv yazıldı.\n" + ("ayrıntı " * 400) + "\nKANIT:\n5 satır"
@@ -1022,7 +1022,7 @@ class FidesDataReReviewTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import report_excerpt
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}):
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}):
             project = Path(directory) / "p"
             project.mkdir()
             reply = "OPENING\n" + ("ayrıntı " * 2700) + "\nKANIT: HATA: source not read"
@@ -1082,7 +1082,7 @@ class SourceReviewTests(unittest.TestCase):
     def review(self, reviewer_first):
         from tests.test_long_job_chat import FakeChat
         import threading
-        with patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(self.tmp.name) / "jobs2")}), \
+        with patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(self.tmp.name) / "jobs2")}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             chat = FakeChat(self.project, replies=[("completed", "KABUL: EVET", reviewer_first)])
             ledger = self.ledger()
@@ -1307,7 +1307,7 @@ class OpenFolderTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import JobError, JobLedger
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}):
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}):
             project = Path(directory) / "p"
             project.mkdir()
             chat = FakeChat(project, replies=[])
@@ -1326,7 +1326,7 @@ class OpenFolderTests(unittest.TestCase):
         from tests.test_long_job_chat import FakeChat
         from core.long_job import JobError, JobLedger
         with tempfile.TemporaryDirectory() as directory, \
-                patch.dict("os.environ", {"QUARTZ_JOBS_HOME": str(Path(directory) / "jobs")}):
+                patch.dict("os.environ", {"SPES_JOBS_HOME": str(Path(directory) / "jobs")}):
             project = Path(directory) / "p"
             project.mkdir()
             chat = FakeChat(project, replies=[])

@@ -1,5 +1,5 @@
 """
-logger.py  —  Quartz Logger
+logger.py  —  SpeS Logger
 """
 import logging
 import os
@@ -12,7 +12,7 @@ import config
 from config import LOG_FILE, LOG_MAX_BYTES, LOG_BACKUP_COUNT
 
 
-_request_id = contextvars.ContextVar("quartz_request_id", default="-")
+_request_id = contextvars.ContextVar("spes_request_id", default="-")
 
 
 class RequestIdFilter(logging.Filter):

@@ -54,7 +54,7 @@ iddiaları geri çekildi.
 
 Mevcut resmî CLI üzerinden gerçek bulut sohbeti completed oldu. API metadata v3,
 model Auto ve yalnız Notion connection gösterdi; local_tools=false korundu.
-Ajan metninde bahsedilen cloud çalışma alanı araçları yerel Windows/Quartz araçları
+Ajan metninde bahsedilen cloud çalışma alanı araçları yerel Windows/SpeS araçları
 olarak kabul edilmedi. Bu koşuda yerel araç çalıştırılmadı veya görsel erişim
 doğrulanmadı. Özel hesap/oturum kimlikleri Git'e yazılmadı.
 
@@ -64,14 +64,14 @@ doğrulanmadı. Özel hesap/oturum kimlikleri Git'e yazılmadı.
   Claude renderer'ını içerir ve exit 0 verdi.
 - Hedefli gate/transport/UI/wiring testleri: 59 test geçti.
 - Tam suite: 795 test koştu; hata yok, yardımcı EXE eksikliği nedeniyle 12 skip.
-- Mevcut süreçle standalone QuartzDesktopMCP derlendi; ardından o 12 gerçek
+- Mevcut süreçle standalone SpeSDesktopMCP derlendi; ardından o 12 gerçek
   yerel Squad koordinasyon testi ayrıca koşuldu ve 12/12 geçti. Sonuçlar iki
   koşuya aittir; ilk suite'deki skip'ler gizlenmiyor.
 - Test öncesi/sonrası 9 mevcut kullanıcı/ayar dosyası SHA256 karşılaştırması: diff0.
-- Yerel kanıtlar: Codex backups/quartz-modern-notion-20261101/integration-review
+- Yerel kanıtlar: Codex backups/spes-modern-notion-20261101/integration-review
   altında safe-tests.log, helper-build.log, coordination-tests.log,
   cloud-capability-check.json, protected-before.json, protected-after.json.
-- BUILT: yalnız standalone yardımcı EXE. Yeni Quartz ana paketi derlenmiş veya
+- BUILT: yalnız standalone yardımcı EXE. Yeni SpeS ana paketi derlenmiş veya
   kullanıcı kurulumuna alınmış değildir.
 - LIVE VERIFIED: Notion bulut sohbeti ve yerel Squad helper roundtrip'leri kendi
   kapsamlarında. Notion -> yerel dosya/masaüstü/REA/Squad -> sonuç zinciri NOT TESTED.

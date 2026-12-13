@@ -4,7 +4,7 @@ Sources are local, read-only and never credentials:
 - Codex: the ``rate_limits`` block Codex itself writes into its session logs
   (~/.codex/sessions/**/rollout-*.jsonl); only that field is parsed.
 - Claude: the ``rate_limit_event`` that ``claude -p`` streams; ClaudeRuntime
-  stores the last one in ~/.quartz/agent_limits.json.
+  stores the last one in ~/.spes/agent_limits.json.
 - Antigravity: its CLI exposes no quota data, so the state is "unknown".
 Values are percentages of the provider's own windows (5 hours / 7 days).
 """
@@ -15,7 +15,7 @@ import os
 import time
 from pathlib import Path
 
-STORE = Path.home() / ".quartz" / "agent_limits.json"
+STORE = Path.home() / ".spes" / "agent_limits.json"
 _TAIL_BYTES = 256 * 1024
 
 

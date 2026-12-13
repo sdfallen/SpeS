@@ -80,7 +80,7 @@ class OrchestratorTaskTests(unittest.TestCase):
                       self.gemini.started[0][2]["desktop_connection"]["token"]}
             self.assertEqual(len(tokens), 3)
             self.assertIn("Fatum (Claude) divides the work", self.codex.started[0][0])
-            self.assertIn(("quartz-claude-" + task.job["id"][:10],), [c.args[:1] for c in self.squad.join.call_args_list])
+            self.assertIn(("spes-claude-" + task.job["id"][:10],), [c.args[:1] for c in self.squad.join.call_args_list])
             self.assertEqual(self.squad.join.call_args_list[2].kwargs.get("client"), "claude")
             context = task.call(task.tokens["claude"], {"name": "task_context", "arguments": {}})
             self.assertEqual(context["role"], "orchestrator")
@@ -218,7 +218,7 @@ class CollaboratorServerTests(unittest.TestCase):
         rt = runtime()
         args = rt.build_args("none", desktop=True)
         config = json.loads(args[args.index("--mcp-config") + 1])
-        server = config["mcpServers"]["quartz_desktop"]
+        server = config["mcpServers"]["spes_desktop"]
         self.assertEqual(server["args"][-1], "--collaborator-server")
         self.assertNotIn("env", server)
         self.assertEqual(args[args.index("--tools") + 1], "")
@@ -231,7 +231,7 @@ class CollaboratorServerTests(unittest.TestCase):
         rt = runtime()
         with tempfile.TemporaryDirectory() as folder:
             args = rt.build_args("none", project_root=folder)
-            server = json.loads(args[args.index("--mcp-config") + 1])["mcpServers"]["quartz_project"]
+            server = json.loads(args[args.index("--mcp-config") + 1])["mcpServers"]["spes_project"]
             self.assertEqual(server["args"][-2:], ["--project-read-server", str(Path(folder).resolve())])
             self.assertEqual(args[args.index("--tools") + 1], "")
             self.assertEqual(args[args.index("--allowedTools") + 1].split(","), list(PROJECT_MCP_TOOLS))
@@ -250,17 +250,17 @@ class CollaboratorServerTests(unittest.TestCase):
 
     def test_init_must_show_exactly_the_collaborator_server_and_tools(self):
         good = {"type": "system", "subtype": "init", "session_id": "s", "tools": list(COLLABORATOR_MCP_TOOLS),
-                "mcp_servers": [{"name": "quartz_desktop", "status": "connected"}], "permissionMode": "dontAsk"}
+                "mcp_servers": [{"name": "spes_desktop", "status": "connected"}], "permissionMode": "dontAsk"}
         cases = (({}, True),
-                 ({"mcp_servers": [{"name": "quartz_desktop", "status": "failed"}]}, False),
+                 ({"mcp_servers": [{"name": "spes_desktop", "status": "failed"}]}, False),
                  ({"mcp_servers": []}, False),
-                 ({"tools": [*COLLABORATOR_MCP_TOOLS, "mcp__quartz_desktop__desktop_act"]}, False))
+                 ({"tools": [*COLLABORATOR_MCP_TOOLS, "mcp__spes_desktop__desktop_act"]}, False))
         for extra, ok in cases:
             with self.subTest(extra=extra):
                 rt = runtime()
                 rec = record_for(rt, "none")
                 rec["_expected_tools"] = sorted(COLLABORATOR_MCP_TOOLS)
-                rec["_expected_servers"] = ["quartz_desktop"]
+                rec["_expected_servers"] = ["spes_desktop"]
                 stop = feed(rt, {**good, **extra}, {"type": "result", "subtype": "success", "is_error": False, "result": "x"})
                 self.assertEqual(rec["tools_verified"], ok)
                 self.assertEqual(stop.called, not ok)

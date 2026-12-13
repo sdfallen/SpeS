@@ -179,7 +179,7 @@ JAVASCRIPT = r"""  let lastUserActivityAt = Date.now();
   }
 
   window.addEventListener('pywebviewready', async () => {
-    const welcome = appendMsg('bot', 'SPES', 'Merhaba! Ben SpeS. Doğrudan Antigravity ve Codex ajanlarıyla çalışıyorum.\nÜstteki seçiciden Antigravity, Codex veya Birlikte modunu seçip mesaj gönderebilirsin.', '', 'quartz');
+    const welcome = appendMsg('bot', 'SPES', 'Merhaba! Ben SpeS. Doğrudan Antigravity ve Codex ajanlarıyla çalışıyorum.\nÜstteki seçiciden Antigravity, Codex veya Birlikte modunu seçip mesaj gönderebilirsin.', '', 'spes');
     welcome.dataset.welcome = '1';
     logLine('SpeS UI başlatıldı');
     await loadActiveConversation();

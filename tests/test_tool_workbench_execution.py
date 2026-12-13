@@ -135,13 +135,13 @@ elif op in {"spawn-child", "--spawn-child"}:
             step_id="step-1",
             operation="echo",
             tool_id="test_runner",
-            options={"text": "hello_quartz"},
+            options={"text": "hello_spes"},
         )
 
         receipt = self.executor.execute(self.manifest, str(self.script_path), req)
         self.assertEqual(receipt.status, "confirmed")
         self.assertEqual(receipt.exit_code, 0)
-        self.assertIn(b"OUTPUT_ECHO:hello_quartz", receipt.stdout)
+        self.assertIn(b"OUTPUT_ECHO:hello_spes", receipt.stdout)
         self.assertTrue(receipt.cleanup_receipt["process_exited"])
         # Windows must not drop shell cache files into the run folder (IR-AGY-TOOL-CLEANUP-02).
         self.assertFalse(any("%SystemDrive%" in a["path"] for a in receipt.artifacts))
@@ -189,7 +189,7 @@ elif op in {"spawn-child", "--spawn-child"}:
 
     def test_environment_sanitization_strips_secrets(self):
         """Environment variables containing API_KEY, TOKEN, SECRET, PASSWORD are not passed."""
-        os.environ["QUARTZ_TEST_API_KEY"] = "super_secret_api_key_12345"
+        os.environ["SPES_TEST_API_KEY"] = "super_secret_api_key_12345"
         os.environ["GITHUB_AUTH_TOKEN"] = "ghp_secret_token_9999"
         os.environ["DATABASE_PASSWORD"] = "p@ssword_hidden"
 
@@ -207,10 +207,10 @@ elif op in {"spawn-child", "--spawn-child"}:
             self.assertNotIn("super_secret_api_key_12345", output_str)
             self.assertNotIn("ghp_secret_token_9999", output_str)
             self.assertNotIn("p@ssword_hidden", output_str)
-            self.assertNotIn("QUARTZ_TEST_API_KEY", output_str)
+            self.assertNotIn("SPES_TEST_API_KEY", output_str)
             self.assertNotIn("GITHUB_AUTH_TOKEN", output_str)
         finally:
-            os.environ.pop("QUARTZ_TEST_API_KEY", None)
+            os.environ.pop("SPES_TEST_API_KEY", None)
             os.environ.pop("GITHUB_AUTH_TOKEN", None)
             os.environ.pop("DATABASE_PASSWORD", None)
 

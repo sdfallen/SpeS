@@ -21,7 +21,7 @@ class WorkbenchHostBoundary(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             target = root / 'input.txt'
-            target.write_text('QUARTZ_INDEPENDENT_MATCH', encoding='utf-8')
+            target.write_text('SPES_INDEPENDENT_MATCH', encoding='utf-8')
             workspace = root / 'work'
             workspace.mkdir()
             data = io.BytesIO()
@@ -29,7 +29,7 @@ class WorkbenchHostBoundary(unittest.TestCase):
                 z.writestr('scan.py', 'import pathlib,sys\nprint(pathlib.Path(sys.argv[-1]).read_text())\n')
             archive = data.getvalue()
             manifest = ToolManifest('local-review','Local review','1',
-                'https://github.com/quartz-tests/fixture/archive.zip','1',
+                'https://github.com/spes-tests/fixture/archive.zip','1',
                 hashlib.sha256(archive).hexdigest(),'test',['any'],['text_search'],
                 'scan.py',{'scan':{'options':{}}})
             workbench = ToolWorkbench(managed_dir=root/'managed',workspace_dir=workspace)
@@ -58,7 +58,7 @@ class WorkbenchHostBoundary(unittest.TestCase):
                 self.assertGreater(receipt['process_identity']['pid'],0)
                 self.assertTrue(receipt['artifacts'])
                 outputs=[(workspace/a['path']).read_bytes() for a in receipt['artifacts']]
-                self.assertTrue(any(b'QUARTZ_INDEPENDENT_MATCH' in b for b in outputs))
+                self.assertTrue(any(b'SPES_INDEPENDENT_MATCH' in b for b in outputs))
                 session.evidence.finalize("completed")
                 self.assertTrue(all(session.evidence.verify_record(root/"memory", r, event, session.deadline) for r in session.evidence.records.values()))
                 again=gateway.execute(request,event)

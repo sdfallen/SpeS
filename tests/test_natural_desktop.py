@@ -384,7 +384,7 @@ class NaturalTaskTests(unittest.TestCase):
         image=base64.b64encode(b"fixture-image").decode()
         self.backend.observe=lambda _: {"ui":{"elements":[{"name":"Metin Düzenleyici","type":"Edit","visible":True,"value":value}]},"image_base64":image}
 
-    def test_quoted_text_from_the_user_is_checked_by_quartz_after_input(self):
+    def test_quoted_text_from_the_user_is_checked_by_spes_after_input(self):
         # Live 6 Nov: Gemini typed 'deneme' but never called desktop_verify; 217 s were spent afterwards.
         from core.natural_desktop import requested_literals, HOST_TEXT_SOURCE
         self.task.job["requested_text"]=requested_literals("Gemini, Not Defteri’ni aç ve ‘deneme’ yaz")

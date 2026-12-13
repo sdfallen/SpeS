@@ -80,7 +80,7 @@ class Q01ToQ10ReviewFixesTests(unittest.TestCase):
             root = Path(d)
             installer = Mock()
             (root / ".env").write_text("OLD_SETTING=keep\n", encoding="utf-8")
-            (root / "quartz_memory.json").write_text("[]", encoding="utf-8")
+            (root / "spes_memory.json").write_text("[]", encoding="utf-8")
             service = OnboardingService(root, installer=installer, validate=Mock())
             with patch("core.onboarding.resolve_cli", return_value="fake.exe"):
                 service._work("key", "gemini", "REVIEW_PLACEHOLDER_NOT_A_SECRET")
@@ -88,10 +88,10 @@ class Q01ToQ10ReviewFixesTests(unittest.TestCase):
             self.assertNotIn("GEMINI_API_KEY=", (root / ".env").read_text(encoding="utf-8"))
             self.assertIn("OLD_SETTING=keep", (root / ".env").read_text(encoding="utf-8"))
 
-            (root / "quartz_memory.json").write_text("{broken-json", encoding="utf-8")
+            (root / "spes_memory.json").write_text("{broken-json", encoding="utf-8")
             service._save("gemini", "REVIEW_PLACEHOLDER_NOT_A_SECRET")
-            self.assertEqual((root / "quartz_memory.json").read_text(encoding="utf-8"), "{broken-json")
-            self.assertTrue((root / "quartz_memory.corrupt.json").is_file())
+            self.assertEqual((root / "spes_memory.json").read_text(encoding="utf-8"), "{broken-json")
+            self.assertTrue((root / "spes_memory.corrupt.json").is_file())
             with patch.dict(os.environ, {"USERPROFILE": d, "GEMINI_CLI_HOME": d}, clear=True):
                 installer.status.return_value = {
                     "codex": {"installed": False, "executable": None},
@@ -110,7 +110,7 @@ class Q01ToQ10ReviewFixesTests(unittest.TestCase):
                 service._work("account", "gemini", "")
             self.assertNotIn("GEMINI_API_KEY", launch.call_args.kwargs["env"])
             self.assertFalse((root / ".env").exists())
-            self.assertTrue((root / "quartz_memory.json").is_file())
+            self.assertTrue((root / "spes_memory.json").is_file())
             with patch("core.gemini_runtime.cli_environment", return_value={}), patch.dict(
                 os.environ, {}, clear=True
             ), patch("core.gemini_runtime.GeminiRuntime") as gem_cls:
@@ -185,7 +185,7 @@ class Q01ToQ10ReviewFixesTests(unittest.TestCase):
     def test_q10_publication_audit_allows_verified_squad_binary_only(self):
         self.assertFalse(forbidden_path("assets/bin/squad.exe"))
         self.assertTrue(forbidden_path("assets/bin/squad.exe", b"tampered-binary"))
-        self.assertTrue(forbidden_path("dist/Quartz.exe"))
+        self.assertTrue(forbidden_path("dist/SpeS.exe"))
 
     def test_codex_resolve_cli_prefers_native_exe_and_unwraps_npm_cmd_without_cmd_shell(self):
         from core.cli_installer import resolve_cli
@@ -217,14 +217,14 @@ class Q01ToQ10ReviewFixesTests(unittest.TestCase):
                     return str(node_exe)
                 return None
 
-            with patch.dict(os.environ, {"LOCALAPPDATA": str(root), "QUARTZ_CLI_ROOT": str(root / "empty")}, clear=False), \
+            with patch.dict(os.environ, {"LOCALAPPDATA": str(root), "SPES_CLI_ROOT": str(root / "empty")}, clear=False), \
                  patch("core.cli_installer.app_root", return_value=root / "empty"), \
                  patch("core.cli_installer.shutil.which", side_effect=fake_which):
                 # Native codex.exe in LOCALAPPDATA cache must win over codex.cmd on PATH
                 self.assertEqual(resolve_cli("codex"), str(native_exe.resolve()))
                 # And if npm codex.cmd is explicitly used, _command must unwrap to node.exe + codex.js (never cmd.exe /c)
                 rt = CodexRuntime(str(npm_cmd))
-                cmd = rt._command(["-c", 'mcp_servers.quartz_desktop={enabled_tools=["desktop_request_access"]}', "exec"])
+                cmd = rt._command(["-c", 'mcp_servers.spes_desktop={enabled_tools=["desktop_request_access"]}', "exec"])
                 self.assertEqual(Path(cmd[0]).name.lower(), "node.exe")
                 self.assertTrue(cmd[1].endswith("codex.js"))
                 self.assertEqual(cmd[2], "-c")
@@ -254,9 +254,9 @@ class Q01ToQ10ReviewFixesTests(unittest.TestCase):
                 probe_mock2.assert_not_called()
 
             mcp_cfg = root / "mcp_config.json"
-            helper = str(root / "QuartzDesktopMCP.exe")
+            helper = str(root / "SpeSDesktopMCP.exe")
             mcp_cfg.write_text(
-                json.dumps({"mcpServers": {"quartz-desktop": {"command": helper, "disabled": False}}}),
+                json.dumps({"mcpServers": {"spes-desktop": {"command": helper, "disabled": False}}}),
                 encoding="utf-8",
             )
             self.assertTrue(is_antigravity_mcp_registered([helper], mcp_cfg))

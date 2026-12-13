@@ -130,8 +130,8 @@ class SkillTurnMixin:
         return str(meta.get("team_full_text") or message.get("content") or "")
 
     def _post_skill_note(self, cid, text, *, installed, override=None):
-        self.store.append_message(cid, "assistant", text, sender="quartz", metadata={
-            "sender": "quartz", "recipient": "user", "status": "completed", "skill_install": bool(installed),
+        self.store.append_message(cid, "assistant", text, sender="spes", metadata={
+            "sender": "spes", "recipient": "user", "status": "completed", "skill_install": bool(installed),
             **({"skill_override": override} if override else {}),
             "sequence": self._next_sequence(self.store.get(cid))})
 

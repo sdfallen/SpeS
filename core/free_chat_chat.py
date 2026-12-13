@@ -94,9 +94,9 @@ class FreeChatMixin:
                 note = self.store.append_message(cid, "assistant", (
                     "Ücretsiz sohbet için henüz bir hesap bağlanmadı. Ücretsiz bağlantılar ekranından "
                     "Gemini, OpenRouter (Kimi) ya da Groq için ücretsiz bir anahtar ekle; SpeS gerisini halleder."),
-                    sender="quartz", metadata={"sender": "quartz", "recipient": "user", "status": "completed",
+                    sender="spes", metadata={"sender": "spes", "recipient": "user", "status": "completed",
                                                "free_chat": True, "sequence": self._next_sequence(self.store.get(cid))})
-                return {"conversation_id": cid, "user_message": user, "assistant_message": note, "agent": "quartz"}
+                return {"conversation_id": cid, "user_message": user, "assistant_message": note, "agent": "spes"}
             rounds = self._free_rounds()
             previous = rounds.get(cid)
             if previous is not None:

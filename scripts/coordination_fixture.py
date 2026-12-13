@@ -7,7 +7,7 @@ import time
 import webview
 from desktop_acceptance_fixture import HTML
 
-ROOT = Path(os.environ["QUARTZ_FIXTURE_DIR"]).resolve(strict=True)
+ROOT = Path(os.environ["SPES_FIXTURE_DIR"]).resolve(strict=True)
 LOCK = threading.Lock()
 
 
@@ -31,5 +31,5 @@ def heartbeat():
 if __name__=="__main__":
     event("fixture_ready",pid=os.getpid())
     threading.Thread(target=heartbeat,daemon=True).start()
-    webview.create_window("Quartz Disposable Coordination Test",html=HTML,js_api=Api(),width=850,height=550)
+    webview.create_window("SpeS Disposable Coordination Test",html=HTML,js_api=Api(),width=850,height=550)
     webview.start()

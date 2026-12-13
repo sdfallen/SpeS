@@ -50,8 +50,8 @@ işlev testi ayrı kanıt düzeyleridir.
 
 Kullanıcıya görünen her yer (pencere başlığı, logo, arayüz, ajan adları,
 kurulum etiketleri) SpeS'tir. Kayıtlı veriyi kaybetmemek için bazı teknik adlar
-bilerek korunmuştur: `Quartz.exe` ve `dist/Quartz` paket yolu,
-`%LOCALAPPDATA%\Quartz` veri klasörü, `quartz_*.json` veri dosyaları, `QUARTZ_*`
+bilerek korunmuştur: `SpeS.exe` ve `dist/SpeS` paket yolu,
+`%LOCALAPPDATA%\SpeS` veri klasörü, `spes_*.json` veri dosyaları, `SPES_*`
 ortam değişkenleri. Bunlar ayrı, geri alınabilir bir
 taşıma adımıyla değiştirilecektir.
 
@@ -90,7 +90,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -B scripts/check_gui_javascript.py
 .\.venv\Scripts\python.exe -B scripts/run_safe_tests.py
-.\.venv\Scripts\python.exe quartz_entry.py   # SpeS'i başlatır
+.\.venv\Scripts\python.exe spes_entry.py   # SpeS'i başlatır
 ```
 
 Venv'i aktive etmek gerekmez. `.env` hesapla ilk kurulum için zorunlu değildir.
@@ -134,7 +134,7 @@ değiştirmez. Kişisel verisiz yeni bilgisayar paketi ayrıca hazırlanmalıdı
 
 ```powershell
 .\.venv\Scripts\python.exe -B scripts/prepare_distribution.py `
-  "<staging>\dist\Quartz" "<boş-hedef>\SpeS"
+  "<staging>\dist\SpeS" "<boş-hedef>\SpeS"
 ```
 
 `--deploy` yalnız kapalı yerel SpeS üzerinde test, paket eşleşmesi, veri hash

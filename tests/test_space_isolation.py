@@ -138,15 +138,15 @@ class SecurityAlertsStayInWorkspaceTests(unittest.TestCase):
         self.store.append_message(
             self.chat["id"], "assistant",
             "Güvenlik uyarısı (Yüksek): Kodlanmış PowerShell. PID 2864",
-            sender="quartz",
-            metadata={"sender": "quartz", "persona": "Eos", "status": "completed",
+            sender="spes",
+            metadata={"sender": "spes", "persona": "Eos", "status": "completed",
                       "security_alert": {"id": "old-high", "severity": "high", "title": "Kodlanmış PowerShell"}},
         )
         self.store.append_message(
             self.chat["id"], "assistant",
             "Eos: Süreç durduruldu.",
-            sender="quartz",
-            metadata={"sender": "quartz", "persona": "Eos", "status": "completed",
+            sender="spes",
+            metadata={"sender": "spes", "persona": "Eos", "status": "completed",
                       "security_result": {"alert": "old-high", "action": "stop", "undo": False}},
         )
         self.store.append_message(self.chat["id"], "assistant", "İyiyiz, sohbet ediyoruz.", sender="claude")

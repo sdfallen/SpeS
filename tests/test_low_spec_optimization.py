@@ -21,14 +21,14 @@ from core.low_spec_optimizer import (
 
 class LowSpecOptimizationTests(unittest.TestCase):
     def test_detect_hardware_profile_respects_env_override(self):
-        with patch.dict(os.environ, {"QUARTZ_LOW_SPEC": "1"}):
+        with patch.dict(os.environ, {"SPES_LOW_SPEC": "1"}):
             prof_low = detect_hardware_profile(force_refresh=True)
             self.assertTrue(prof_low["low_spec_mode"])
             self.assertEqual(prof_low["max_uia_elements"], 150)
             self.assertEqual(prof_low["max_uia_depth"], 4)
             self.assertGreaterEqual(prof_low["idle_poll_ms"], 2000)
 
-        with patch.dict(os.environ, {"QUARTZ_LOW_SPEC": "0"}):
+        with patch.dict(os.environ, {"SPES_LOW_SPEC": "0"}):
             prof_high = detect_hardware_profile(force_refresh=True)
             self.assertFalse(prof_high["low_spec_mode"])
             self.assertEqual(prof_high["max_uia_elements"], 250)
@@ -105,7 +105,7 @@ class LowSpecOptimizationTests(unittest.TestCase):
             os.utime(lock_file, (old_mtime, old_mtime))
 
             for idx in range(4):
-                b = base / f"settings.before-quartz-desktop-{idx}.json"
+                b = base / f"settings.before-spes-desktop-{idx}.json"
                 b.write_text("{}", encoding="utf-8")
                 os.utime(b, (old_mtime + idx, old_mtime + idx))
 
@@ -152,12 +152,12 @@ class LowSpecOptimizationTests(unittest.TestCase):
         fake_win.process_id.return_value = 4242
         fake_win.descendants.return_value = []
 
-        with patch.dict(os.environ, {"QUARTZ_LOW_SPEC": "1"}):
+        with patch.dict(os.environ, {"SPES_LOW_SPEC": "1"}):
             detect_hardware_profile(force_refresh=True)
             controller._get_descendants(fake_win)
             fake_win.descendants.assert_called_with(depth=4)
 
-        with patch.dict(os.environ, {"QUARTZ_LOW_SPEC": "0"}):
+        with patch.dict(os.environ, {"SPES_LOW_SPEC": "0"}):
             detect_hardware_profile(force_refresh=True)
             controller._get_descendants(fake_win)
             fake_win.descendants.assert_called_with(depth=5)
@@ -167,17 +167,17 @@ class LowSpecOptimizationTests(unittest.TestCase):
         self.assertGreaterEqual(metrics["process_count"], 1)
         self.assertGreater(metrics["total_rss_mb"], 0.0)
         self.assertIn("breakdown", metrics)
-        self.assertIn("quartz_rss_mb", metrics["breakdown"])
+        self.assertIn("spes_rss_mb", metrics["breakdown"])
         self.assertIn("webview2_rss_mb", metrics["breakdown"])
 
     def test_measure_process_tree_resources_reports_thread_counts(self):
         metrics = measure_process_tree_resources()
         self.assertGreaterEqual(metrics["total_threads"], 1)
         breakdown = metrics["breakdown"]
-        for key in ("quartz_threads", "webview2_threads", "cli_threads"):
+        for key in ("spes_threads", "webview2_threads", "cli_threads"):
             self.assertIsInstance(breakdown[key], int)
         self.assertEqual(
-            sum(breakdown[k] for k in ("quartz_threads", "webview2_threads", "cli_threads")),
+            sum(breakdown[k] for k in ("spes_threads", "webview2_threads", "cli_threads")),
             metrics["total_threads"],
         )
 

@@ -8,7 +8,7 @@ from openai import OpenAI
 from core.llm_provider import LLMGateway
 import assistant
 
-cfg = dotenv_values(Path(__file__).resolve().parents[1] / 'dist/Quartz/.env')
+cfg = dotenv_values(Path(__file__).resolve().parents[1] / 'dist/SpeS/.env')
 client = OpenAI(api_key=cfg['GROQ_API_KEY'], base_url='https://api.groq.com/openai/v1', timeout=40, max_retries=0)
 gateway = LLMGateway(client, cfg.get('GROQ_MODEL','openai/gpt-oss-120b'))
 gateway.on_wait = lambda seconds: print('quota_wait',round(seconds,2),flush=True)

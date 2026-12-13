@@ -89,7 +89,7 @@ class DurableCheckpointTests(unittest.TestCase):
             self.assertFalse(manifest['files']['deleted.py']['exists'])
 
     def test_non_git_does_not_copy_credentials_or_runtime_data(self):
-        for name in ('.env','.env.local','assistant.log','mobile_access.json','quartz_conversations.json'):
+        for name in ('.env','.env.local','assistant.log','mobile_access.json','spes_conversations.json'):
             (self.root/name).write_text('SYNTHETIC_TEST_ONLY',encoding='utf-8')
         (self.root/'main.py').write_text('pass',encoding='utf-8')
         checkpoint=create_checkpoint(self.root,backup_root=self.backups)

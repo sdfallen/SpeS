@@ -17,7 +17,7 @@ from core.gemini_auth import auth_method, oauth_status, task_environment
 
 
 def _replace_text(path, text):
-    fd, temporary = tempfile.mkstemp(prefix=".quartz-env-", dir=path.parent)
+    fd, temporary = tempfile.mkstemp(prefix=".spes-env-", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(text); stream.flush(); os.fsync(stream.fileno())
@@ -40,10 +40,10 @@ class OnboardingService:
 
     def _load_connections(self) -> dict:
         result = {}
-        for candidate in (self.base / ".quartz" / "cli_connections.json", self.base / "quartz_memory.json"):
+        for candidate in (self.base / ".spes" / "cli_connections.json", self.base / "spes_memory.json"):
             data = load_json(candidate, {})
             if isinstance(data, dict):
-                conns = data.get("cli_connections") if candidate.name == "quartz_memory.json" else data
+                conns = data.get("cli_connections") if candidate.name == "spes_memory.json" else data
                 if isinstance(conns, dict):
                     for k, v in conns.items():
                         if isinstance(v, dict) and k not in result:
@@ -64,10 +64,10 @@ class OnboardingService:
 
     def _auto_setup(self):
         """27 Nov: the packaged app's own tool setup (core.auto_setup); a source checkout or a test
-        never installs anything unless asked (QUARTZ_AUTO_SETUP=1)."""
+        never installs anything unless asked (SPES_AUTO_SETUP=1)."""
         import os
         import sys
-        if not (getattr(sys, "frozen", False) or os.getenv("QUARTZ_AUTO_SETUP") == "1"):
+        if not (getattr(sys, "frozen", False) or os.getenv("SPES_AUTO_SETUP") == "1"):
             return None
         if self._auto is None:
             from core.auto_setup import AutoSetup
@@ -221,17 +221,17 @@ class OnboardingService:
             raise ValueError("Bağlantı doğrulanamadı; internet bağlantısını kontrol edin") from None
 
     def _write_connection_metadata(self, provider, entry):
-        memory_path = self.base / "quartz_memory.json"
+        memory_path = self.base / "spes_memory.json"
         if memory_path.exists():
             raw = memory_path.read_text(encoding="utf-8-sig")
             try:
                 memory = json.loads(raw) if raw.strip() else {}
             except json.JSONDecodeError:
                 # Preserve corrupt original file untouched; store connection metadata in sidecar.
-                backup_path = self.base / "quartz_memory.corrupt.json"
+                backup_path = self.base / "spes_memory.corrupt.json"
                 if not backup_path.exists():
                     shutil.copy2(memory_path, backup_path)
-                sidecar = self.base / ".quartz" / "cli_connections.json"
+                sidecar = self.base / ".spes" / "cli_connections.json"
                 sidecar.parent.mkdir(parents=True, exist_ok=True)
                 conns = load_json(sidecar, {})
                 if not isinstance(conns, dict):
@@ -285,7 +285,7 @@ class OnboardingService:
             if provider in self.login_processes and self.login_processes[provider].poll() is None:
                 raise RuntimeError("Bu hesabın açık giriş penceresini tamamlayın veya kapatın")
             self.job = {"state": "running", "provider": provider, "message": "CLI ve bağlantı hazırlanıyor…"}
-        thread = threading.Thread(target=self._work, args=(operation, provider, key.strip() if operation == "key" else ""), daemon=True, name="quartz-onboarding")
+        thread = threading.Thread(target=self._work, args=(operation, provider, key.strip() if operation == "key" else ""), daemon=True, name="spes-onboarding")
         thread.start()
         return {"started": True}
 
@@ -339,7 +339,7 @@ class OnboardingService:
                 login_settings = None
                 if provider == "gemini":
                     env = task_environment(env, {"method": "account"})
-                    login_settings = Path(tempfile.mkdtemp(prefix="quartz-gemini-login-")) / "settings.json"
+                    login_settings = Path(tempfile.mkdtemp(prefix="spes-gemini-login-")) / "settings.json"
                     atomic_write_json(login_settings, {
                         "advanced": {"ignoreLocalEnv": True},
                         "security": {"auth": {"selectedType": "oauth-personal"}},
@@ -363,7 +363,7 @@ class OnboardingService:
                     raise
                 if login_settings is not None:
                     threading.Thread(target=self._cleanup_login_settings, args=(process, login_settings),
-                                     daemon=True, name="quartz-login-cleanup").start()
+                                     daemon=True, name="spes-login-cleanup").start()
                 self.login_processes[provider] = process
                 message = "Açılan resmî CLI girişini tamamlayın; bağlantı otomatik kontrol edilecek."
             else:

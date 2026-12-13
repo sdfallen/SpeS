@@ -1,4 +1,4 @@
-"""Explicit official-CLI setup for Quartz's optional Notion Custom Agent.
+"""Explicit official-CLI setup for SpeS's optional Notion Custom Agent.
 
 This console helper never accepts tokens or stores credentials. Login belongs to
 the official ntn CLI and the OS keychain; model choice belongs to the agent UI.
@@ -16,9 +16,9 @@ from core.notion_runtime import NotionRuntime
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Quartz — Notion ajan bağlantısı")
+    parser = argparse.ArgumentParser(description="SpeS — Notion ajan bağlantısı")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("install", help="Resmî CLI'yi Quartz'a özel kur")
+    commands.add_parser("install", help="Resmî CLI'yi SpeS'a özel kur")
     commands.add_parser("login", help="Resmî tarayıcı/kod ile giriş (anahtar kaydedilmez)")
     commands.add_parser("status", help="Yerel bağlantı durumu (ağ isteği yok)")
     agents = commands.add_parser("agents", help="Giriş yapılmış çalışma alanının ajanlarını listele")
