@@ -349,6 +349,11 @@ SHELL_MARKUP = r"""
             <button type="button" class="agent-seg-btn" data-agent="claude">Claude</button>
             <button type="button" class="agent-seg-btn" data-agent="collaboration">Birlikte</button>
           </div>
+                <div class="chat-models space-chat-only" id="chatModelRow" role="group" aria-label="Sohbet modelleri">
+                  <label class="chat-model" data-agent="antigravity"><span>Eos</span><select data-mirror="agyModelSelect" aria-label="Eos modeli"></select></label>
+                  <label class="chat-model" data-agent="codex"><span>Fides</span><select data-mirror="codexModelSelect" aria-label="Fides modeli"></select></label>
+                  <label class="chat-model" data-agent="claude"><span>Fatum</span><select data-mirror="claudeModelSelect" aria-label="Fatum modeli"></select></label>
+                </div>
                 <div class="composer-spacer"></div>
                 <button type="button" class="chat-tool-btn" id="btnRepairPlan" aria-expanded="false" aria-controls="repairPlan" title="Testler başarısız olursa ajanın yeniden denemesi için plan kur">Onarım planı</button>
                 <button type="button" class="chat-tool-btn" id="btnContinueCollab" style="display:none" title="Birlikte modunda ajanlar arası tartışmayı 1 tur daha sürdür">@@i:loop:sm@@ 1 tur daha</button>
@@ -372,6 +377,7 @@ SHELL_MARKUP = r"""
           <div class="model-selector-pill active-agy" id="agyModelPill" title="Antigravity modeli ve düşünme seviyesi">
               <span class="pill-agent-name">Antigravity</span>
               <select id="agyModelSelect" aria-label="Antigravity modeli">
+                <option value="gemini-4-hydrogen-medium">Gemini 4 Hydrogen (Medium)</option>
                 <option value="gemini-4-argon-medium">Gemini 4 Argon (Medium)</option>
                 <option value="gemini-4-argon-high">Gemini 4 Argon (High)</option>
                 <option value="gemini-4-argon-low">Gemini 4 Argon (Low)</option>
@@ -504,6 +510,12 @@ SHELL_MARKUP = r"""
       <section class="card">
         <div class="card-label">Güvenlik</div>
         <button type="button" class="qa-btn" id="btnSafe">@@i:shield@@ <span id="safeLabel">Güvenli mod: kapalı</span></button>
+        <button type="button" class="qa-btn" id="btnFullAccess" title="Yazma, tuşlar, tıklama ve adres açma için onay">@@i:shield@@ <span id="fullAccessLabel">Bilgisayar kontrolü: onay ister</span></button>
+        <div class="work-note" id="fullAccessWarn" hidden>
+          <p>Tam yetkide SpeS yazı yazma, tuşa basma, tıklama ve adres açma işlerini sana sormadan yapar. Bir dosyada ya da web sayfasında gizli bir talimat varsa onu da sormadan yapabilir. Komut çalıştırma ve silme yine onay ister. SpeS her açılışta onaylı modda başlar.</p>
+          <button type="button" class="qa-btn" id="btnFullAccessYes">Tam yetkiyi aç</button>
+          <button type="button" class="qa-btn" id="btnFullAccessNo">Vazgeç</button>
+        </div>
         <div class="log-box plugin-permissions" id="pluginPermissions"></div>
       </section>
       <section class="card" id="memoryCard">
@@ -696,7 +708,7 @@ SHELL_MARKUP = r"""
     </div>
     <div class="operator-card">
       <strong>Bilgisayar operatörü · ayrı oturum izni</strong>
-      <p>Yalnız seçili pencere. Aynı anda tek ajan. Kimlik doğrulama, güvenlik, silme/ödeme ve kayıt üzerine yazma kapsam dışıdır. Deneysel: Windows UIA ve yerel WebView fare/tuş testi geçti; her uygulama için ayrıca doğrulama gerekir. Warband girişi Universal Modder koruma adaptörü tamamlanana kadar kapalıdır.</p>
+      <p>Yalnız seçili pencere. Aynı anda tek ajan. Kimlik doğrulama, güvenlik, silme/ödeme ve kayıt üzerine yazma kapsam dışıdır. Deneysel: Windows UIA ve yerel WebView fare/tuş testi geçti; her uygulama için ayrıca doğrulama gerekir.</p>
       <div class="operator-row">
         <select class="agent-select" id="desktopWindow" aria-label="Kontrol edilecek pencere"></select>
         <button type="button" class="control-btn" id="btnDesktopWindows">Pencereleri getir</button>

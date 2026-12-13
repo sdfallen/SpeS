@@ -38,6 +38,10 @@ JAVASCRIPT = r"""  let lastUserActivityAt = Date.now();
           safeMode = !!c.safe_mode;
           safeBtn.classList.toggle('active', safeMode);
           document.getElementById('safeLabel').textContent = `Güvenli mod: ${safeMode ? 'açık' : 'kapalı'}`;
+          const fullAccessOn = !!c.full_access;
+          document.getElementById('btnFullAccess')?.classList.toggle('active', fullAccessOn);
+          const fullAccessLabel = document.getElementById('fullAccessLabel');
+          if (fullAccessLabel) fullAccessLabel.textContent = `Bilgisayar kontrolü: ${fullAccessOn ? 'tam yetki' : 'onay ister'}`;
           const operation = c.operation && c.operation.active;
           if (operation) {
             const actionCount = (operation.actions || []).length;

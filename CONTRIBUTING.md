@@ -10,8 +10,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 ```
 
-Küçük, tek amaçlı bir dal kullanın. ASTER/Warband varlıklarını, kullanıcı
-kayıtlarını veya Universal Modder kurulumunu SpeS deposuna eklemeyin.
+Küçük, tek amaçlı bir dal kullanın. Kullanıcı kayıtlarını veya harici proje dosyalarını depoya eklemeyin.
 
 ## Zorunlu kontroller
 
@@ -27,6 +26,13 @@ git diff --cached --check
 Kaynak testleri canlı masaüstü kabulü değildir. Fare/klavye, UAC, sağlayıcı
 hesabı veya oyun davranışı değiştiren bir PR; test edilen gerçek kapsamı ve
 test edilmemiş sınırları açıklamalıdır.
+
+## Windows'ta kararlı testler
+
+- Arka planda çalışan işi sabit `sleep` ile bekleme; işin gerçekten bitmesini
+  bekle (iş parçacığını `join` et ya da durum bitene kadar süre sınırıyla yokla).
+- Windows'ta dosya kilitleri zorunludur: kilit dosyasına hiçbir şey yazma, yalnızca
+  kilitle. Başka bir süreç o baytı kilitlemişse yazma `PermissionError` verir.
 
 ## Gönderilmemesi gerekenler
 

@@ -88,6 +88,26 @@ assert.equal(els.envHealth.dataset.status,'warn');assert.match(text(els.envHealt
 assert.match(text(els.envHealthList),/loader boom/);assert.doesNotMatch(text(els.envHealthList),/kontrol ediliyor/);
 ''')
 
+    def test_checks_still_running_are_not_a_warning(self):
+        # Ali, 11 Dec 2026: a yellow box sat above the composer at startup while the agent
+        # probes were still running. Unknowns alone keep the card hidden; beside a real
+        # warning they are listed with it.
+        self.assertJs(r'''
+renderEnvironmentHealth({status:'warn',checks:[{id:'codex_cli',status:'unknown',summary_tr:'Codex CLI durumu kontrol ediliyor.'},
+  {id:'antigravity_cli',status:'unknown',summary_tr:'Antigravity CLI durumu kontrol ediliyor.'}],
+  diagnostics:{refreshing:false,error:'',stale:false,age_seconds:1}});
+assert.equal(els.envHealth.hidden,true);
+renderEnvironmentHealth({status:'warn',checks:[{id:'python',status:'warn',summary_tr:'Store takma adı.'},
+  {id:'codex_cli',status:'unknown',summary_tr:'Kontrol ediliyor.'}],diagnostics:{age_seconds:2,error:''}});
+assert.equal(els.envHealth.hidden,false);assert.equal(els.envHealthTitle.textContent,'Ortamda 2 uyarı var');
+''')
+
+    def test_sohbet_hides_warnings_but_not_blocks(self):
+        import re
+        css = gui._HTML
+        self.assertRegex(css, r':root\[data-space="chat"\] \.env-health\[data-status="warn"\] \{ display: none; \}')
+        self.assertNotRegex(css, r':root\[data-space="chat"\] \.env-health\[data-status="blocked"\][^{]*\{ display: none')
+
     def test_host_text_is_never_html(self):
         self.assertJs(r'''
 renderEnvironmentHealth({status:'warn',checks:[{id:'x',status:'warn',summary_tr:'<img src=x onerror=alert(1)>'}]});

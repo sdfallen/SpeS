@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import gui
 from main import IPCServer
-from core.local_ipc import request_token, authorized
+from core.local_ipc import request_token, authorized, register_server, unregister_server
 
 
 class LocalIPCSecurityTests(unittest.TestCase):
@@ -41,9 +41,12 @@ class LocalIPCSecurityTests(unittest.TestCase):
                 server._handle(conn, addr)
         worker = threading.Thread(target=serve, daemon=True); worker.start()
         try:
-            with patch.object(gui, "IPC_PORT", listener.getsockname()[1]):
+            register_server(listener.getsockname()[1])
+            try:
                 response = gui.ipc_send("chat", "merhaba")
-                self.assertEqual(response["data"], "sade yanıt")
+            finally:
+                unregister_server()
+            self.assertEqual(response["data"], "sade yanıt")
             with socket.create_connection(listener.getsockname(), timeout=10) as client:
                 client.sendall(b'{"action":"chat","data":"unauthorized command"}\n')
                 response = json.loads(client.recv(65536))

@@ -142,12 +142,13 @@ class MobileGatewayTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 401)
         error.exception.close()
 
-    def test_authenticated_mobile_chat_reaches_assistant(self):
+    def test_authenticated_mobile_chat_goes_to_the_read_only_team(self):
         with self.request(
             "/api/chat", token=self.gateway.token,
             payload={"message": "merhaba"}) as response:
             body = json.loads(response.read())
-            self.assertEqual(body["data"], "yanıt: merhaba")
+            self.assertTrue(body["accepted"])
+        self.assertEqual(self.chat.sent[0][0], "merhaba")
 
     def test_gateway_binds_to_loopback_only(self):
         self.assertEqual(self.gateway.host, "127.0.0.1")

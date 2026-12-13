@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from core.gemini_runtime import GeminiRuntime, google_runtime
+from core.model_defaults import ANTIGRAVITY_DEFAULT_MODEL
 from core.onboarding import OnboardingService
 
 
@@ -88,7 +89,7 @@ class GeminiAuthSelectionTests(unittest.TestCase):
             response = server._dispatch_action({"action": "onboarding_refresh"})
         self.assertEqual(response["status"], "ok")
         store.set_agent_session.assert_called_once_with("chat", "antigravity", None)
-        store.update_agent_model.assert_called_once_with("chat", "antigravity", model="gemini-4-argon-medium", effort="medium")
+        store.update_agent_model.assert_called_once_with("chat", "antigravity", model=ANTIGRAVITY_DEFAULT_MODEL, effort="medium")
 
     def test_account_task_uses_google_account_despite_inherited_api_key(self):
         runtime = object.__new__(GeminiRuntime)

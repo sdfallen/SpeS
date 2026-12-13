@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from core.conversation_store import ConversationStore
 from core.agent_chat import AgentChatService
+from tests.test_team_turn import wait_for_turn
 
 
 class AgentChatServiceTests(unittest.TestCase):
@@ -25,6 +26,9 @@ class AgentChatServiceTests(unittest.TestCase):
         self.chat = AgentChatService(self.agent_service, self.store_path)
 
     def tearDown(self):
+        # A turn still writing its last state into the folder made the cleanup fail on Windows
+        # (12 Dec: WinError 145, directory not empty). Let it end first.
+        wait_for_turn(self.chat)
         self.tmp.cleanup()
 
     def test_initial_conversation_created(self):
@@ -58,9 +62,7 @@ class AgentChatServiceTests(unittest.TestCase):
         res = self.chat.send_message("Merhaba", agent="antigravity")
         self.assertEqual(res["agent"], "antigravity")
 
-        # Let the thread execute
-        import time
-        time.sleep(0.5)
+        wait_for_turn(self.chat)
 
         conv = self.chat.store.get(res["conversation_id"])
         self.assertEqual(len(conv["messages"]), 2)
@@ -72,9 +74,7 @@ class AgentChatServiceTests(unittest.TestCase):
     def test_send_message_preserves_error_gracefully(self):
         self.agent_service.codex.probe.return_value = {"ready": False, "error": "Quota limit reached"}
         res = self.chat.send_message("Codex testi", agent="codex")
-        
-        import time
-        time.sleep(0.5)
+        wait_for_turn(self.chat)
 
         conv = self.chat.store.get(res["conversation_id"])
         self.assertIn("Kota Hatası", conv["messages"][1]["content"])
@@ -89,8 +89,7 @@ class AgentChatServiceTests(unittest.TestCase):
         self.agent_service.antigravity.TERMINAL = {"completed", "failed", "cancelled"}
 
         self.chat.send_message("Dosyayı güncelle", agent="antigravity", write=True, confirm_write=True)
-        import time
-        time.sleep(0.5)
+        wait_for_turn(self.chat)
 
         self.agent_service.dispatch_antigravity.assert_called_once()
         _, kwargs = self.agent_service.dispatch_antigravity.call_args
@@ -151,8 +150,7 @@ class AgentChatServiceTests(unittest.TestCase):
         ]
 
         res = self.chat.send_message("İkiniz bu mimariyi tartışın", agent="collaboration")
-        import time
-        time.sleep(0.8)
+        wait_for_turn(self.chat)
 
         conv = self.chat.store.get(res["conversation_id"])
         # 1 user message + 4 separate agent bubbles (Round 1 Codex, Round 1 Antigravity, Round 2 Codex->Antigravity, Round 2 Antigravity->Codex)
@@ -242,8 +240,7 @@ class AgentChatServiceTests(unittest.TestCase):
         cancel_res = self.chat.cancel_active()
         self.assertTrue(cancel_res["cancelled"])
 
-        # Allow worker thread to finish
-        time.sleep(0.5)
+        wait_for_turn(self.chat)
 
         conv = self.chat.store.get(res["conversation_id"])
         bot_msg = conv["messages"][-1]
@@ -317,11 +314,7 @@ class AgentChatServiceTests(unittest.TestCase):
         self.agent_service.squad_receive_messages.return_value = [{"from": "peer", "content": "Squad mesajı"}]
 
         self.chat.send_message("Paralel model değerlendirmesini tartışın", agent="collaboration", conversation_id=cid)
-        for _ in range(30):
-            st = self.chat.poll_active()
-            if not st.get("active"):
-                break
-            time.sleep(0.05)
+        wait_for_turn(self.chat)
         # Assert real overlap, without a wall-clock threshold that flakes when Windows is busy.
         c_start, c_end = dispatch_intervals["codex"][0]
         a_start, a_end = dispatch_intervals["antigravity"][0]
@@ -338,11 +331,7 @@ class AgentChatServiceTests(unittest.TestCase):
         # Verify on-demand continue_discussion (+1 Tur)
         cont = self.chat.continue_discussion(cid)
         self.assertEqual(cont["round"], 3)
-        for _ in range(30):
-            st = self.chat.poll_active()
-            if not st.get("active"):
-                break
-            time.sleep(0.05)
+        wait_for_turn(self.chat)
         after_cont = self.chat.store.get(cid)
         self.assertEqual(len(after_cont["messages"]), 7)
         self.assertEqual(after_cont["messages"][5]["metadata"]["round"], 3)

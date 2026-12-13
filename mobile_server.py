@@ -4,6 +4,8 @@ Serves the small web page and the JSON API that the SpeS Android app uses:
 team state with long polling, read-only messages and Stop. The device key
 travels only in the Authorization header, never in a URL. Work started from
 the phone is always read-only; writing to a project still needs the desktop.
+The phone never reaches the desktop assistant's command, keyboard or file
+tools and cannot approve a pending desktop action: approvals stay on the PC.
 """
 
 import json
@@ -26,6 +28,31 @@ PAIR_TTL = 300          # a pairing code lives five minutes
 PAIR_MAX_FAILURES = 5  # and dies after five wrong guesses
 PERSONA = {"claude": "Fatum", "codex": "Fides", "antigravity": "Eos", "gemini": "Eos"}
 ACCESS_FILE = Path(BASE_DIR) / "mobile_access.json"
+LOOPBACK_PEERS = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
+
+
+def _page_policy(nonce):
+    """The page runs only its own script; nothing is framed, posted or loaded from elsewhere."""
+    return ("default-src 'none'; script-src 'nonce-" + nonce + "'; style-src 'unsafe-inline'; "
+            "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
+            "frame-ancestors 'none'")
+
+
+def _load_token():
+    """The device key from ACCESS_FILE; an older plain-text key is protected on first load."""
+    from core.secret_store import PREFIX, available, protect, reveal
+    saved = load_json(ACCESS_FILE, {})
+    if not isinstance(saved, dict):
+        return ""
+    stored = str(saved.get("token", ""))
+    try:
+        token = reveal(stored)
+    except (OSError, ValueError):
+        log.warning("Mobile device key could not be unlocked; a new one is created")
+        return ""
+    if len(token) >= 32 and available() and not stored.startswith(PREFIX):
+        atomic_write_json(ACCESS_FILE, {**saved, "token": protect(token)})
+    return token
 
 
 _HTML = r"""<!doctype html><html lang="tr"><head>
@@ -48,17 +75,18 @@ main{max-width:720px;margin:auto;padding:13px 13px 104px}.card{background:var(--
 <header><div class="orb"></div><div class="brand">SpeS</div><div id="status" class="status">BAĞLANIYOR</div></header>
 <main><div class="card metrics"><div class="metric"><b id="provider">—</b><span>MODEL</span></div><div class="metric"><b id="safe">—</b><span>GÜVENLİ MOD</span></div><div class="metric"><b id="tasks">—</b><span>GÖREV</span></div></div><div id="chat"></div></main>
 <div class="composer"><div><input id="message" placeholder="SpeS'e bir şey söyle..."><button id="send">➤</button></div></div>
-<script>
-let key=localStorage.getItem('quartz_mobile_token')||'',refreshTimer=null;const $=id=>document.getElementById(id);
+<script nonce="@@NONCE@@">
+localStorage.removeItem('quartz_mobile_token');let key=sessionStorage.getItem('quartz_mobile_token')||'',refreshTimer=null,lastSeq=0,polling=false;const $=id=>document.getElementById(id);
 if(location.search)history.replaceState({},'',location.pathname);
 async function api(path,options={}){const headers={'Authorization':'Bearer '+key,'Content-Type':'application/json',...(options.headers||{})};const r=await fetch('/api/'+path,{...options,headers,cache:'no-store'});let data={};try{data=await r.json()}catch(_e){}if(r.status===401){$('login').classList.remove('hidden');throw Error('Cihaz anahtarı geçersiz')}if(!r.ok)throw Error(data.error||'İstek başarısız');return data}
 function msg(text,kind='bot'){const d=document.createElement('div');d.className='msg '+kind;d.textContent=text;$('chat').appendChild(d);scrollTo(0,document.body.scrollHeight)}
-function events(items=[]){for(const e of items){if(e.type==='confirmation'){const d=document.createElement('div');d.className='card confirm';d.textContent='Onay gerekli: '+(e.tools||[e.tool]).join(', ');const row=document.createElement('div');row.className='row';const yes=document.createElement('button');yes.textContent='Onayla';yes.onclick=()=>sendText('onayla '+e.code);const no=document.createElement('button');no.className='danger';no.textContent='İptal';no.onclick=()=>sendText('iptal');row.append(yes,no);d.append(row);$('chat').append(d)}else if(e.type==='screen_advice')msg('Ekran Rehberi: '+e.text)}}
+function show(state){for(const m of state.messages||[]){if(m.role==='user')continue;msg((m.persona?m.persona+': ':'')+m.text)}lastSeq=Math.max(lastSeq,state.last_seq||0)}
+async function poll(){if(polling)return;polling=true;try{while(key){try{show(await api('state?after='+lastSeq+'&wait=20'))}catch(_e){break}}}finally{polling=false}}
 async function refresh(){clearTimeout(refreshTimer);try{const h=await api('health');$('login').classList.add('hidden');$('loginError').textContent='';$('status').textContent='ÇEVRİMİÇİ';$('status').className='status on';const components=h.components||{};const llm=components.llm||{};$('provider').textContent=String(llm.provider||'—').toUpperCase();$('safe').textContent=components.safe_mode?'AÇIK':'KAPALI';try{const t=await api('tasks');$('tasks').textContent=Array.isArray(t)?t.length:'—'}catch(_e){$('tasks').textContent='—'}}catch(e){$('status').textContent='ÇEVRİMDIŞI';$('status').className='status';throw e}finally{refreshTimer=setTimeout(()=>refresh().catch(()=>{}),5000)}}
-async function connect(){const button=$('connect');const candidate=$('token').value.trim();$('loginError').textContent='';if(!candidate){$('loginError').textContent='Cihaz anahtarını gir.';return}key=candidate;button.disabled=true;button.textContent='BAĞLANIYOR…';try{await api('health');localStorage.setItem('quartz_mobile_token',key);await refresh()}catch(e){localStorage.removeItem('quartz_mobile_token');$('loginError').textContent=e.message||'Bağlantı kurulamadı'}finally{button.disabled=false;button.textContent='BAĞLAN'}}
-async function sendText(text){if(!text)return;msg(text,'user');$('message').value='';$('send').disabled=true;try{const r=await api('chat',{method:'POST',body:JSON.stringify({message:text})});events(r.ui_events);msg(r.data)}catch(e){msg(e.message,'bot')}finally{$('send').disabled=false}}
+async function connect(){const button=$('connect');const candidate=$('token').value.trim();$('loginError').textContent='';if(!candidate){$('loginError').textContent='Cihaz anahtarını gir.';return}key=candidate;button.disabled=true;button.textContent='BAĞLANIYOR…';try{await api('health');sessionStorage.setItem('quartz_mobile_token',key);await refresh();lastSeq=(await api('state')).last_seq||0;poll()}catch(e){sessionStorage.removeItem('quartz_mobile_token');$('loginError').textContent=e.message||'Bağlantı kurulamadı'}finally{button.disabled=false;button.textContent='BAĞLAN'}}
+async function sendText(text){if(!text)return;msg(text,'user');$('message').value='';$('send').disabled=true;try{await api('send',{method:'POST',body:JSON.stringify({message:text})});msg('Ekibe iletildi. Telefondan gelen işler salt okunurdur; onaylar bilgisayarda verilir.');poll()}catch(e){msg(e.message,'bot')}finally{$('send').disabled=false}}
 $('send').onclick=()=>sendText($('message').value.trim());$('message').onkeydown=e=>{if(e.key==='Enter')$('send').click()};$('connect').onclick=connect;$('token').onkeydown=e=>{if(e.key==='Enter')connect()};
-if(key){$('token').value=key;refresh().catch(e=>{$('loginError').textContent=e.message})}else $('login').classList.remove('hidden');
+if(key){$('token').value=key;refresh().then(async()=>{lastSeq=(await api('state')).last_seq||0;poll()}).catch(e=>{$('loginError').textContent=e.message})}else $('login').classList.remove('hidden');
 </script></body></html>"""
 
 
@@ -77,11 +105,11 @@ class MobileGateway:
         self._attempts = defaultdict(deque)
         self._legacy_client_lock = threading.Lock()
         self._legacy_clients = {}  # client key -> last seen (API 6 apps send no X-Spes-Api header)
-        saved = load_json(ACCESS_FILE, {})
-        self.token = str(saved.get("token", "")) if isinstance(saved, dict) else ""
+        self.token = _load_token()
         if len(self.token) < 32:
+            from core.secret_store import protect
             self.token = secrets.token_urlsafe(32)
-            atomic_write_json(ACCESS_FILE, {"token": self.token, "created_at": time.time()})
+            atomic_write_json(ACCESS_FILE, {"token": protect(self.token), "created_at": time.time()})
 
     # -- team API for the Android app ------------------------------------
     def _chat(self):
@@ -425,8 +453,14 @@ class MobileGateway:
                 self.send_response(status); self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff"); self.end_headers(); self.wfile.write(raw)
+            def _client(self):
+                # Behind Tailscale Serve every request arrives from loopback; the phone's own
+                # address is in X-Forwarded-For, so one device's wrong keys do not lock out the rest.
+                peer = self.client_address[0]
+                forwarded = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+                return forwarded[:64] if peer in LOOPBACK_PEERS and forwarded else peer
             def _authorized(self):
-                address = self.client_address[0]; now = time.time(); attempts = gateway._attempts[address]
+                address = self._client(); now = time.time(); attempts = gateway._attempts[address]
                 while attempts and attempts[0] < now - 60: attempts.popleft()
                 supplied = self.headers.get("Authorization", "").removeprefix("Bearer ")
                 valid = secrets.compare_digest(supplied, gateway.token)
@@ -435,7 +469,9 @@ class MobileGateway:
             def do_GET(self):
                 path = urlparse(self.path).path
                 if path == "/":
-                    raw = _HTML.encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(raw); return
+                    nonce = secrets.token_urlsafe(16)
+                    raw = _HTML.replace("@@NONCE@@", nonce).encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Security-Policy", _page_policy(nonce)); self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("Referrer-Policy", "no-referrer"); self.end_headers(); self.wfile.write(raw); return
                 if not self._authorized(): self._json(401, {"error": "Yetkisiz erişim"}); return
                 if path == "/api/health": self._json(200, {"components": gateway.assistant.health_status()}); return
                 if path == "/api/tasks": self._json(200, gateway.assistant.list_tasks()); return
@@ -467,7 +503,7 @@ class MobileGateway:
                 self._json(404, {"error": "Bulunamadı"})
             def do_POST(self):
                 if urlparse(self.path).path == "/api/pair":
-                    address = self.client_address[0]; now = time.time(); attempts = gateway._attempts[address]
+                    address = self._client(); now = time.time(); attempts = gateway._attempts[address]
                     while attempts and attempts[0] < now - 60: attempts.popleft()
                     if len(attempts) >= 12: self._json(429, {"error": "Çok fazla deneme; bir dakika bekleyin"}); return
                     try:
@@ -522,7 +558,8 @@ class MobileGateway:
                     except LookupError as exc: self._json(503, {"error": str(exc)})
                     except Exception: log.exception("Mobile speech failed"); self._json(500, {"error": "Ses üretilemedi"})
                     return
-                if path == "/api/send":
+                # /api/chat is the older web page's name for the same read-only send.
+                if path in ("/api/send", "/api/chat"):
                     try:
                         length = int(self.headers.get("Content-Length", "0"))
                         if length < 1 or length > 65536: raise ValueError("Geçersiz istek boyutu")
@@ -536,16 +573,7 @@ class MobileGateway:
                     except RuntimeError as exc: self._json(409, {"error": str(exc)})
                     except Exception: log.exception("Mobile send failed"); self._json(500, {"error": "Mesaj iletilemedi"})
                     return
-                if path != "/api/chat": self._json(404, {"error": "Bulunamadı"}); return
-                try:
-                    length = int(self.headers.get("Content-Length", "0"))
-                    if length < 1 or length > 65536: raise ValueError("Geçersiz istek boyutu")
-                    message = str(json.loads(self.rfile.read(length)).get("message", "")).strip()
-                    if not message: raise ValueError("Mesaj boş")
-                    answer = gateway.assistant.chat(message)
-                    self._json(200, {"data": answer, "ui_events": gateway.assistant.drain_ui_events()})
-                except ValueError as exc: self._json(400, {"error": str(exc)})
-                except Exception: log.exception("Mobile request failed"); self._json(500, {"error": "SpeS isteği tamamlayamadı"})
+                self._json(404, {"error": "Bulunamadı"})
 
         self._server = ThreadingHTTPServer((self.host, self.port), Handler)
         log.info("Mobile gateway listening locally on %s:%d", self.host, self.port)
