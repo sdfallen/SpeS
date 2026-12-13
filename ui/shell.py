@@ -51,6 +51,8 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4ZM16 9a4 4 0 0 1 0 6"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6L12 3Z"/></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5s1.2-6.1 3.6-8.5Z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
 <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></symbol>
 </defs></svg>"""
 
@@ -71,27 +73,16 @@ SHELL_MARKUP = r"""
 
 <div class="app shell">
 
-  <!-- SpeS layout (7 Nov 2026, built from scratch): a slim rail, a drawer for
-       conversations, and a stage where Codex and Antigravity each have a column
-       either side of the conversation with the SpeS crystal at its head. -->
-  <nav class="app-rail pywebview-drag-region" aria-label="SpeS">
-    <div class="rail-mark" id="orbWrap">@@BRAND_MARK@@</div>
-    <button type="button" class="rail-btn primary" id="btnNewChat" title="Yeni sohbet başlat" aria-label="Yeni sohbet">@@i:plus@@<span class="rail-tip" aria-hidden="true">Yeni sohbet</span></button>
-    <button type="button" class="rail-btn" id="btnSidebar" title="Sohbetler ve projeler (Ctrl+B)" aria-label="Sohbetler ve projeler" aria-controls="sidebar" aria-keyshortcuts="Control+B">@@i:sidebar@@<span class="rail-tip" aria-hidden="true">Sohbetler</span></button>
-    <button type="button" class="rail-btn" id="btnCommand" title="Ara ve komutlar (Ctrl+K)" aria-label="Ara ve komutlar" aria-keyshortcuts="Control+K">@@i:search@@<span class="rail-tip" aria-hidden="true">Ara ve komutlar</span></button>
-    <div class="rail-spacer"></div>
-    <button type="button" class="rail-btn" id="btnSelfDiagnostics" title="SpeS öz teşhisini bu sohbette başlat" aria-label="Öz teşhis">@@i:pulse@@<span class="rail-tip" aria-hidden="true">Öz teşhis</span></button>
-    <button type="button" class="rail-btn" id="btnPanels" title="Durum ve araç panelini aç/kapat (Ctrl+I)" aria-label="Durum ve araçlar" aria-keyshortcuts="Control+I">@@i:panel@@<span class="rail-tip" aria-hidden="true">Durum ve araçlar</span></button>
-    <button type="button" class="rail-btn" id="btnPreview" title="İş panelini aç/kapat: önizleme, değişiklikler, kontroller (Ctrl+Shift+P)" aria-label="İş paneli" aria-controls="previewPane" aria-keyshortcuts="Control+Shift+P">@@i:globe@@<span class="rail-tip" aria-hidden="true">İş paneli</span></button>
-    <div class="signature-mark" title="Ali Mehdi">AM</div>
-  </nav>
+  <!-- Calm main screen (13 Dec 2026, Ali): one sidebar for chats and tools, a quiet
+       top bar, the conversation in the middle and the team (Ekip) on the right. -->
 
   <div class="drawer-scrim" id="drawerScrim"></div>
   <aside class="sidebar" id="sidebar" aria-label="Sohbetler ve projeler">
     <div class="side-head">
-      <div class="brand">SpeS</div>
+      <div class="side-brand" id="orbWrap">@@BRAND_MARK@@<div class="brand">SpeS</div></div>
       <button type="button" class="icon-btn" id="btnDrawerClose" title="Kapat (Esc)" aria-label="Sohbetler panelini kapat">@@i:close:sm@@</button>
     </div>
+    <button type="button" class="side-new" id="btnNewChat" title="Yeni sohbet başlat" aria-label="Yeni sohbet">@@i:plus@@<span>Yeni sohbet</span></button>
     <div class="side-section space-work-only" id="projectSection">
       <div class="workspace-nav-title">Proje</div>
       <div class="workspace-project">
@@ -109,11 +100,18 @@ SHELL_MARKUP = r"""
       <div class="workspace-nav-title" id="agentConnectionsTitle">Ajanlar</div>
       <div id="agentConnections" class="agent-connections" role="list" aria-labelledby="agentConnectionsTitle"></div>
     </div>
-    <div class="signature-main"><span>DESIGNED &amp; ENGINEERED BY</span><strong>ALI MEHDI</strong></div>
+    <nav class="side-foot" aria-label="Araçlar">
+      <button type="button" class="side-link" id="btnCommand" title="Ara ve komutlar (Ctrl+K)" aria-label="Ara ve komutlar" aria-keyshortcuts="Control+K">@@i:search@@<span>Ara</span><kbd>Ctrl K</kbd></button>
+      <button type="button" class="side-link" id="btnSelfDiagnostics" title="SpeS öz teşhisini bu sohbette başlat" aria-label="Öz teşhis">@@i:pulse@@<span>Sorun var mı? Kontrol et</span></button>
+      <button type="button" class="side-link" id="btnPreview" title="İş panelini aç/kapat: önizleme, değişiklikler, kontroller (Ctrl+Shift+P)" aria-label="İş paneli" aria-controls="previewPane" aria-keyshortcuts="Control+Shift+P">@@i:globe@@<span>İş paneli</span></button>
+      <button type="button" class="side-link" id="btnPanels" title="Durum, ayarlar ve araçlar (Ctrl+I)" aria-label="Durum ve araçlar" aria-keyshortcuts="Control+I">@@i:gear@@<span>Ayarlar ve durum</span></button>
+    </nav>
+    <div class="signature-main"><span class="signature-mark" title="Ali Mehdi" aria-hidden="true">AM</span><span>DESIGNED &amp; ENGINEERED BY</span><strong>ALI MEHDI</strong></div>
   </aside>
 
   <main class="main chat-col">
     <header class="topbar titlebar pywebview-drag-region">
+      <button type="button" class="icon-btn side-toggle" id="btnSidebar" title="Sohbetler ve projeler (Ctrl+B)" aria-label="Sohbetler ve projeler" aria-controls="sidebar" aria-keyshortcuts="Control+B">@@i:sidebar@@</button>
       <!-- Two spaces (14 Nov 2026): Sohbet for talking, Workspace for work. -->
       <div class="space-switch" id="spaceSwitch" role="tablist" aria-label="Alan">
         <span class="space-thumb" aria-hidden="true"></span>
@@ -131,6 +129,7 @@ SHELL_MARKUP = r"""
         <span class="limit-chip" id="limitClaude" data-agent="claude" data-state="unknown" tabindex="0"><span class="limit-name">Fatum</span><span class="limit-meter" aria-hidden="true"><b></b></span><span class="limit-value">—</span></span>
         <span class="limit-chip" id="limitAgy" data-agent="antigravity" data-state="unknown" tabindex="0"><span class="limit-name">Eos</span><span class="limit-meter" aria-hidden="true"><b></b></span><span class="limit-value">—</span></span>
       </div>
+      <button type="button" class="icon-btn team-panel-btn space-work-only" id="btnTeamPanel" title="Ekip panelini gizle" aria-label="Ekip paneli" aria-controls="crew" aria-pressed="true">@@i:agents@@</button>
       <div class="status-pill offline" id="statusPill"><span class="dot" aria-hidden="true"></span><span id="statusText">Bağlanıyor</span></div>
       <span class="squad-badge" id="squadBadge" title="Squad mesajlaşma altyapısı">Squad: Kontrol ediliyor</span>
       <span class="perm-hint" id="permissionSelectionHint" aria-live="polite">Tam Yetki</span>
@@ -156,6 +155,10 @@ SHELL_MARKUP = r"""
 
     <div class="stage-shell">
       <div class="stage crew" id="crew" data-focus="antigravity" data-flow="" data-control="false">
+        <div class="team-head" id="teamHead">
+          <span class="team-title">Ekip</span>
+          <span class="team-sub">Kime yazarsan o cevaplar. Ekip seçilirse üçü birlikte çalışır.</span>
+        </div>
         <aside class="lane-col lane-codex" id="laneColCodex" data-state="idle" aria-label="Codex">
           <button type="button" class="lane-card" id="laneCodex" data-agent="codex" data-state="idle" aria-pressed="false" aria-describedby="laneCodexState">
             <span class="lane-gem" aria-hidden="true"></span>
@@ -185,6 +188,8 @@ SHELL_MARKUP = r"""
                 <option value="ultra">ultra</option>
               </select>
             </div>
+          <button type="button" class="lane-gear" data-lane-settings="codex" aria-expanded="false" aria-controls="codexModelPill" title="Model ayarları" aria-label="Model ayarları">@@i:gear:sm@@</button>
+          <div class="lane-limits" id="laneCodexLimits" data-agent="codex" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div></div>
           <dl class="lane-status" id="laneCodexStatus" aria-label="Görev durumu" aria-live="polite" hidden></dl>
           <div class="lane-title">Son adımlar</div>
           <ol class="lane-trail" id="laneCodexTrail"></ol>
@@ -215,6 +220,8 @@ SHELL_MARKUP = r"""
                 <option value="max">max</option>
               </select>
             </div>
+          <button type="button" class="lane-gear" data-lane-settings="claude" aria-expanded="false" aria-controls="claudeModelPill" title="Model ayarları" aria-label="Model ayarları">@@i:gear:sm@@</button>
+          <div class="lane-limits" id="laneClaudeLimits" data-agent="claude" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div></div>
           <dl class="lane-status" id="laneClaudeStatus" aria-label="Görev durumu" aria-live="polite" hidden></dl>
           <div class="lane-title">Son adımlar</div>
           <ol class="lane-trail" id="laneClaudeTrail"></ol>
@@ -342,6 +349,15 @@ SHELL_MARKUP = r"""
               <div class="skill-hint" id="skillHint" role="listbox" aria-label="Raftaki skill'ler" hidden></div>
               <textarea id="msgInput" rows="1" aria-label="Ekibe yazın veya görev verin" aria-keyshortcuts="Control+L" title="Sohbete odaklan: Ctrl+L · Gönder: Enter · Yeni satır: Shift+Enter" placeholder="Ekibe yazın veya görev verin…" autofocus></textarea>
               <div class="composer-row">
+                <div class="recipient" id="recipientPicker">
+                  <button type="button" class="recipient-btn" id="btnRecipient" aria-haspopup="menu" aria-expanded="false" aria-controls="recipientMenu" title="Mesajın kime gideceğini seç"><span class="recipient-dot" aria-hidden="true"></span><span class="recipient-label">Kime:</span><b id="recipientName">Eos</b>@@i:chevron:sm@@</button>
+                  <div class="recipient-menu" id="recipientMenu" role="menu" aria-label="Kime" hidden>
+                    <button type="button" class="recipient-item" role="menuitemradio" data-recipient="antigravity" aria-checked="true"><span class="recipient-dot" aria-hidden="true"></span><span class="recipient-copy"><b>Eos</b><small>Antigravity</small></span></button>
+                    <button type="button" class="recipient-item" role="menuitemradio" data-recipient="codex" aria-checked="false"><span class="recipient-dot" aria-hidden="true"></span><span class="recipient-copy"><b>Fides</b><small>Codex</small></span></button>
+                    <button type="button" class="recipient-item" role="menuitemradio" data-recipient="claude" aria-checked="false"><span class="recipient-dot" aria-hidden="true"></span><span class="recipient-copy"><b>Fatum</b><small>Claude</small></span></button>
+                    <button type="button" class="recipient-item team" role="menuitemradio" data-recipient="collaboration" aria-checked="false"><span class="recipient-dot" aria-hidden="true"></span><span class="recipient-copy"><b>Ekip</b><small>Üçü birlikte planlar ve çalışır</small></span></button>
+                  </div>
+                </div>
                 <div class="agent-seg-group" id="agentSegGroup" role="group" aria-label="Ajan seçici">
             <span class="seg-thumb" id="agentSegThumb" aria-hidden="true"></span>
             <button type="button" class="agent-seg-btn active" data-agent="antigravity">Antigravity</button>
@@ -396,6 +412,8 @@ SHELL_MARKUP = r"""
                 <option value="max">max</option>
               </select>
             </div>
+          <button type="button" class="lane-gear" data-lane-settings="antigravity" aria-expanded="false" aria-controls="agyModelPill" title="Model ayarları" aria-label="Model ayarları">@@i:gear:sm@@</button>
+          <div class="lane-limits" id="laneAgyLimits" data-agent="antigravity" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div></div>
           <dl class="lane-status" id="laneAgyStatus" aria-label="Görev durumu" aria-live="polite" hidden></dl>
           <div class="lane-title">Son adımlar</div>
           <ol class="lane-trail" id="laneAgyTrail"></ol>
@@ -733,5 +751,5 @@ for _name, _size in (("stop", "sm"), ("plus", "md"), ("search", "md"), ("sidebar
                      ("mic", "md"), ("send", "md"), ("camera", "md"), ("chip", "md"), ("windows", "md"),
                      ("spark", "md"), ("eye", "md"), ("agents", "md"), ("phone", "md"), ("wave", "md"),
                      ("volume", "md"), ("shield", "md"), ("trash", "md"), ("globe", "md"), ("windows", "sm"),
-                     ("clip", "md")):
+                     ("clip", "md"), ("gear", "md"), ("gear", "sm"), ("chevron", "sm")):
     SHELL_MARKUP = SHELL_MARKUP.replace(f"@@i:{_name}:{_size}@@", _icon(_name, _size)).replace(f"@@i:{_name}@@", _icon(_name))
