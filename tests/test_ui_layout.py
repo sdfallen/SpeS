@@ -63,6 +63,12 @@ window.addEventListener('load', () => {{
   const f = document.getElementById('f');
   const w = f.contentWindow, d = f.contentDocument;
   d.querySelectorAll('.signature-intro, .intro-overlay, #introOverlay').forEach(el => el.remove());
+  // Cases are measured back to back in one frame, so a CSS transition started by the
+  // previous size (e.g. the docked sidebar sliding away below 1100px) would still sit
+  // at its start point. Measure the settled layout, not the animation.
+  const still = d.createElement('style');
+  still.textContent = '*, *::before, *::after {{ transition: none !important; animation: none !important; }}';
+  d.head.appendChild(still);
   const eh = d.getElementById('envHealth');
   const sb = d.getElementById('squadBadge');
   const results = [];
