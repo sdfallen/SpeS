@@ -38,6 +38,17 @@ jobs:
           python -m pip install -r requirements-dev.txt
       - name: Take screenshots
         run: python -B scripts/ui_screenshot.py --out ui-shots
+      - name: Print screenshots into the log
+        # Sample data only. Lets a reviewer without artifact access read the pictures from the job log.
+        shell: python
+        run: |
+          import base64, pathlib
+          for png in sorted(pathlib.Path("ui-shots").glob("*.png")):
+              data = base64.b64encode(png.read_bytes()).decode()
+              print(f"SPES-SHOT-BEGIN {png.name}")
+              for i in range(0, len(data), 8000):
+                  print("SPES-SHOT " + data[i:i + 8000])
+              print(f"SPES-SHOT-END {png.name}")
       - uses: actions/upload-artifact@v4
         with:
           name: spes-window-screenshots
