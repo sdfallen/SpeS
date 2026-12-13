@@ -51,6 +51,8 @@ class CalmMarkupTests(unittest.TestCase):
         self.assertIn("@container (min-width: 820px)", calm)
         self.assertIn("body.compact .recipient { display: none; }", calm)
         self.assertIn('body.team-hidden .lane-col, body.team-hidden .team-head { display: none; }', calm)
+        # The topbar has no room for the team button at 820px and below (window controls clipped at 780px).
+        self.assertIn("@container (max-width: 820px) { .team-panel-btn { display: none; } }", calm)
 
 
 @unittest.skipUnless(shutil.which("node"), "node")
