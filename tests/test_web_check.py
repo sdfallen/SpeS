@@ -17,7 +17,7 @@ class EntryDetectionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()  # Windows TEMP can be an 8.3 short path (RUNNER~1)
 
     def test_root_index_html_wins(self):
         (self.root / "index.html").write_text("<h1>Ana</h1>", encoding="utf-8")
@@ -53,7 +53,7 @@ class StaticAndSyntaxCheckTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()  # Windows TEMP can be an 8.3 short path (RUNNER~1)
         self.project = self.root / "site"
         self.project.mkdir()
 
