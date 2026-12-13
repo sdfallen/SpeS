@@ -774,6 +774,25 @@ JAVASCRIPT = r"""  // ── Self-Diagnostics (REA-Supported Compact Chat Card) 
     document.getElementById('safeLabel').textContent = `Güvenli mod: ${safeMode ? 'açık' : 'kapalı'}`;
   });
 
+  // Two approval modes: "onay ister" (default) and "tam yetki" (asks once, with a warning).
+  const fullAccessBtn = document.getElementById('btnFullAccess');
+  const fullAccessWarn = document.getElementById('fullAccessWarn');
+  const showFullAccess = (on) => {
+    fullAccessBtn.classList.toggle('active', on);
+    document.getElementById('fullAccessLabel').textContent = `Bilgisayar kontrolü: ${on ? 'tam yetki' : 'onay ister'}`;
+    fullAccessWarn.hidden = true;
+  };
+  const setFullAccess = async (on) => {
+    const r = await window.pywebview.api.set_full_access(on);
+    showFullAccess(!!(r && r.data && r.data.enabled));
+  };
+  fullAccessBtn.addEventListener('click', () => {
+    if (fullAccessBtn.classList.contains('active')) { setFullAccess(false); return; }
+    fullAccessWarn.hidden = !fullAccessWarn.hidden;
+  });
+  document.getElementById('btnFullAccessYes').addEventListener('click', () => setFullAccess(true));
+  document.getElementById('btnFullAccessNo').addEventListener('click', () => { fullAccessWarn.hidden = true; });
+
   providerProbeBtn.addEventListener('click', async () => {
     providerProbeBtn.disabled = true;
     providerStatus.textContent = 'Bağlantı test ediliyor...';

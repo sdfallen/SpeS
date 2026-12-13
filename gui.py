@@ -797,6 +797,9 @@ class Api:
     def set_safe_mode(self, enabled: bool) -> dict:
         return ipc_send("safe_mode", {"enabled": enabled})
 
+    def set_full_access(self, enabled: bool) -> dict:
+        return ipc_send("full_access", {"enabled": enabled is True})
+
     def set_screen_advisor(self, enabled: bool) -> dict:
         return ipc_send("screen_advisor", {"enabled": enabled})
 

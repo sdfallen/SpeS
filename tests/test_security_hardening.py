@@ -159,6 +159,72 @@ class InputControlNeedsApprovalTests(unittest.TestCase):
         quartz._confirmations.cancel()
 
 
+class ApprovalModesTests(unittest.TestCase):
+    """"Onay ister" is the default; "tam yetki" skips approval for computer use only."""
+
+    def make(self):
+        provider = {"name": "test", "model": "fake", "api_key": "x", "base_url": "http://unused"}
+        return assistant.GitHubAssistant(client=MagicMock(), provider=provider, history=[])
+
+    def test_every_launch_starts_in_approval_mode_and_the_choice_is_not_saved(self):
+        quartz = self.make()
+        self.assertFalse(quartz.health_status()["full_access"])
+        with patch.object(assistant.memory, "set_preference") as save:
+            self.assertTrue(quartz.set_full_access(True))
+        save.assert_not_called()
+        self.assertTrue(quartz.health_status()["full_access"])
+        self.assertFalse(self.make().health_status()["full_access"])
+
+    def test_full_access_runs_computer_use_without_asking_but_commands_still_ask(self):
+        quartz = self.make()
+        quartz.set_full_access(True)
+        with patch.object(assistant.GitHubAssistant, "_execute_tool", return_value="ok") as execute:
+            reply = quartz._handle_text_tool_call('type_text("merhaba")')
+        execute.assert_called_once()
+        self.assertNotIn("onayla", reply)
+        self.assertFalse(quartz._needs_approval("smart_open", {"app_name": r"C:\\Apps\\x.exe"}))
+        for name in ("run_command", "delete_file", "system_shutdown", "write_file"):
+            with self.subTest(tool=name):
+                self.assertTrue(quartz._needs_approval(name, {}))
+        with patch.object(assistant.GitHubAssistant, "_execute_tool") as execute:
+            reply = quartz._handle_text_tool_call('run_command("dir")')
+        execute.assert_not_called()
+        self.assertIn("onayla", reply)
+        quartz._confirmations.cancel()
+        quartz.set_full_access(False)
+        self.assertTrue(quartz._needs_approval("type_text", {}))
+
+    def test_safe_mode_still_blocks_in_full_access(self):
+        quartz = self.make()
+        quartz.set_full_access(True)
+        quartz._safe_mode = True
+        with patch.object(assistant.GitHubAssistant, "_execute_tool") as execute:
+            reply = quartz._handle_text_tool_call('type_text("x")')
+        execute.assert_not_called()
+        self.assertIn("Güvenli Mod", reply)
+
+    def test_only_the_desktop_window_switches_the_mode(self):
+        server = main.IPCServer(assistant=MagicMock())
+        server._assistant.set_full_access.side_effect = lambda on: on
+        for data, expected in (({"enabled": True}, True), ({"enabled": "true"}, False), ({}, False)):
+            with self.subTest(data=data):
+                response = server._dispatch({"action": "full_access", "auth": local_ipc.request_token(), "data": data})
+                self.assertEqual(response["data"]["enabled"], expected)
+        denied = server._dispatch({"action": "full_access", "auth": "wrong", "data": {"enabled": True}})
+        self.assertEqual(denied["status"], "error")
+        gateway = mobile_server.MobileGateway.__new__(mobile_server.MobileGateway)
+        gateway._agent_chat = lambda: MagicMock(store=MagicMock(get_active=lambda: {"id": "c1"}))
+        with self.assertRaises(ValueError):
+            gateway.act("full_access", {"enabled": True})
+
+    def test_window_explains_the_risk_before_turning_full_access_on(self):
+        html = gui._HTML
+        for part in ('id="btnFullAccess"', "Bilgisayar kontrolü: onay ister", 'id="fullAccessWarn" hidden',
+                     "gizli bir talimat", "her açılışta onaylı modda başlar", 'id="btnFullAccessYes"'):
+            self.assertIn(part, html)
+        self.assertIn("set_full_access(on)", html)
+
+
 class IpcTalksOnlyToItsOwnListenerTests(unittest.TestCase):
     def setUp(self):
         reset_shutdown_coordinator()

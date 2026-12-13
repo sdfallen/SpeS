@@ -34,7 +34,7 @@ diagnostics_select_application diagnostics_start diagnostics_status get_stats he
 minimize mobile_access natural_approve natural_deny natural_start natural_status
 onboarding_begin onboarding_refresh onboarding_status ping project_pick_add
 project_select provider_probe push_to_talk quick_action send_chat set_compact
-set_safe_mode set_screen_advisor set_tool_source set_tts_enabled tasks
+set_full_access set_safe_mode set_screen_advisor set_tool_source set_tts_enabled tasks
 toggle_wake_word tool_permissions ui_events voice_status writer_recovery_acknowledge
 writer_recovery_inspect
 """.split())

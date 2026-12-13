@@ -780,6 +780,11 @@ class IPCServer:
                 assistant.cancel_current()
             return {"status": "ok", "data": "Cancellation requested"}
 
+        if action == "full_access":
+            enabled = req.get("data", {}).get("enabled") is True
+            return {"status": "ok", "data": {
+                "enabled": self._assistant.set_full_access(enabled)}}
+
         if action == "safe_mode":
             enabled = bool(req.get("data", {}).get("enabled"))
             return {"status": "ok", "data": {

@@ -1741,6 +1741,11 @@ class AssistantOrchestrator:
             self._provider_manager.probe_async(self._client)
         get_pref = getattr(memory, "get_preference", lambda _k, default=False: default)
         self._safe_mode = bool(get_pref("safe_mode", False))
+        # Two approval modes, like Claude Code. "Onaylı" (the default) asks before
+        # typing, keys, clicks, the clipboard and opening addresses or programs;
+        # "tam yetki" does those without asking. Commands, deleting and system
+        # actions always ask. Never saved: every launch starts in "onaylı".
+        self._full_access = False
         self._tasks = task_engine or TaskEngine(TASKS_FILE)
         self._continuity = continuity_engine or ContinuityEngine(
             OPERATION_CONTEXT_FILE, WORKFLOWS_FILE)
@@ -1783,6 +1788,7 @@ class AssistantOrchestrator:
                 "history_messages": len(self._history),
                 "pending_confirmation": self._confirmations.pending,
                 "safe_mode": self._safe_mode,
+                "full_access": self._full_access,
                 "operation": self._continuity.summary(),
                 "screen_advisor": {
                     "enabled": self._screen_advisor.enabled,
@@ -1844,6 +1850,18 @@ class AssistantOrchestrator:
 
     def cancel_current(self) -> None:
         self._cancel_event.set()
+
+    def set_full_access(self, enabled: bool) -> bool:
+        """Switch between "onaylı" and "tam yetki"; only the desktop window calls this."""
+        self._full_access = bool(enabled)
+        log.info("Computer-use approval mode: %s", "full access" if self._full_access else "ask")
+        return self._full_access
+
+    def _needs_approval(self, name: str, arguments=None) -> bool:
+        if not self._requires_confirmation(name, arguments):
+            return False
+        computer_use = name in INPUT_CONTROL_TOOLS or name in PATH_LAUNCH_TOOLS
+        return not (self._full_access and computer_use)
 
     def set_safe_mode(self, enabled: bool) -> bool:
         self._safe_mode = bool(enabled)
@@ -2126,7 +2144,7 @@ class AssistantOrchestrator:
             self._ui_events.append({
                 "type": "blocked", "tool": name, "reason": "safe_mode"})
             return f"Güvenli Mod '{name}' aracını engelledi."
-        if self._requires_confirmation(name, display_args):
+        if self._needs_approval(name, display_args):
             self._pending_agent_resume = None
             self._pending_task_id = None
             self._pending_operation_request = self._current_user_message
@@ -2221,7 +2239,7 @@ class AssistantOrchestrator:
 
         dangerous = [
             item for item in prepared
-            if self._requires_confirmation(item[1], item[2])
+            if self._needs_approval(item[1], item[2])
         ]
         if self._safe_mode:
             blocked = [item for item in prepared
