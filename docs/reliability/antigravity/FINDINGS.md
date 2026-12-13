@@ -1,4 +1,4 @@
-# Quartz — Somut Mimari ve Güvenilirlik Bulguları (Findings)
+# SpeS — Somut Mimari ve Güvenilirlik Bulguları (Findings)
 
 **İnceleme Tarihi:** 25 Ekim 2026  
 **İncelenen Git Commit:** `36a2d9ea8a8abdd744195fa84ff8eec61b3f7444`  
@@ -196,7 +196,7 @@
 * **Kategori:** Olası Risk
 * **Dosya ve Fonksiyon:** [`core/agent_chat.py:930`](file:///C:/Users/LENAVO/Desktop/Jarvis%20config/core/agent_chat.py#L930) — `_execute_codex_bubble`
 * **Somut Risk:**
-  `write=True` yetkisiyle dosya düzenleyen Codex CLI süreci tamamlandığında (`code == 0`), üretilen kodun sözdizimsel olarak geçerli olup olmadığı (`py_compile` / `ast.parse`) veya projenin mevcut birim testlerinin kırılıp kırılmadığı Quartz tarafından empirik olarak doğrulanmaz. Model metin çıktısında "Hata düzeltildi, tüm testler geçiyor" yazsa dahi bu sadece model iddiasıdır.
+  `write=True` yetkisiyle dosya düzenleyen Codex CLI süreci tamamlandığında (`code == 0`), üretilen kodun sözdizimsel olarak geçerli olup olmadığı (`py_compile` / `ast.parse`) veya projenin mevcut birim testlerinin kırılıp kırılmadığı SpeS tarafından empirik olarak doğrulanmaz. Model metin çıktısında "Hata düzeltildi, tüm testler geçiyor" yazsa dahi bu sadece model iddiasıdır.
 * **Kullanıcıya Etkisi:**
   Kullanıcı modelin "düzelttim" sözüne güvenip projeyi çalıştırdığında sözdizimi hatalarıyla veya bozulmuş testlerle karşılaşabilir. Doğrulama yükü kullanıcıya kalır.
 * **En Küçük Güvenli Düzeltme Önerisi:**
@@ -253,7 +253,7 @@
 * **Somut Hata:**
   Bir masaüstü görevi durdurulduğunda:
   ```python
-  self._event("quartz", "Görev yürütmesi sona erdi: " + reason + ". Kanıt sonucu: " + self.job["verification"]["status"] +
+  self._event("spes", "Görev yürütmesi sona erdi: " + reason + ". Kanıt sonucu: " + self.job["verification"]["status"] +
               ".\n\n---TEKNIK_AYRINTILAR---\nKanıt klasörü: " + str(self.evidence))
   ```
   `reason` parametresi doğrudan dahili İngilizce durum dizgilerini içerir:

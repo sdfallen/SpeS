@@ -30,6 +30,17 @@ class ChatHealthTests(unittest.TestCase):
             health.close()
             release.set()
 
+    def test_no_project_is_not_a_warning_and_runs_no_check(self):
+        # Ali, 11 Dec 2026: on first launch (no project) a yellow "checking" box sat
+        # above the composer forever.
+        health = ChatEnvironmentHealth()
+        health.snapshot.loader = MagicMock(side_effect=AssertionError("no check without a project"))
+        try:
+            for path in (None, ''):
+                self.assertEqual(health.read(path, 'antigravity', {}), {'status': 'ok', 'checks': []})
+        finally:
+            health.close()
+
     def test_force_changes_generation_and_volatile_diagnostics_do_not(self):
         health = ChatEnvironmentHealth()
         health.snapshot.read = MagicMock(return_value=({'checks': []}, {}))

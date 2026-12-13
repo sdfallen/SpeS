@@ -56,12 +56,12 @@ class RoleTests(unittest.TestCase):
             chat=AgentChatService(MagicMock(),Path(directory)/"conversation.json")
             cid=chat.store.get_active()["id"]
             server=IPCServer(MagicMock()); server._agent_chat=chat
-            for sender in ("user","quartz","codex","antigravity"):
+            for sender in ("user","spes","codex","antigravity"):
                 response=server._dispatch({"action":"chat_coordination_message","auth":request_token(),
                     "data":{"conversation_id":cid,"sender":sender,"content":"actual "+sender,"metadata":{"coordination_id":"test"}}})
                 self.assertEqual(response["status"],"ok")
             messages=chat.store.get(cid)["messages"]
-            self.assertEqual([m["sender"] for m in messages],["user","quartz","codex","antigravity"])
+            self.assertEqual([m["sender"] for m in messages],["user","spes","codex","antigravity"])
             self.assertTrue(all(m["metadata"]["coordination_id"]=="test" for m in messages))
             denied=server._dispatch({"action":"chat_coordination_message","data":{"conversation_id":cid,"sender":"codex","content":"not authorized"}})
             self.assertEqual(denied["status"],"error"); self.assertEqual(len(chat.store.get(cid)["messages"]),4)
@@ -88,7 +88,7 @@ class RoleTests(unittest.TestCase):
 
 class LogTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="quartz-log-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="spes-log-test-")
         self.root = Path(self.temp.name); self.log = self.root/"test.log"
         self.log.write_text("ready\npassword=do-not-send\n",encoding="utf-8")
     def tearDown(self): self.temp.cleanup()
@@ -122,10 +122,10 @@ class CoordinationTests(unittest.TestCase):
             SquadAdapter._find_executable()
         except FileNotFoundError:
             self.skipTest('Integration requires a local Squad CLI installation')
-        helper = Path(__file__).resolve().parents[1] / 'build/desktop-helper/QuartzDesktopMCP.exe'
+        helper = Path(__file__).resolve().parents[1] / 'build/desktop-helper/SpeSDesktopMCP.exe'
         if not helper.is_file():
             self.skipTest('Integration requires the built observer guard helper (see README)')
-        self.temp = tempfile.TemporaryDirectory(prefix="quartz-coord-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="spes-coord-test-")
         self.root = Path(self.temp.name); self.log = self.root/"events.log"; self.log.write_text("fixture ready")
         self.squad = SquadAdapter(self.root); self.squad.initialize()
         self.desktop=Operator(); self.reader=Reader(); self.events=[]
@@ -173,7 +173,7 @@ class CoordinationTests(unittest.TestCase):
         self.assertEqual(self.desktop.calls,[])
     def test_real_squad_roundtrip_and_cleanup(self):
         self.approve()
-        self.assertNotEqual(self.service._agent("codex"),"quartz-codex")
+        self.assertNotEqual(self.service._agent("codex"),"spes-codex")
         self.wait_for(lambda: bool(self.service.notes))
         self.assertEqual(self.service.notes[0]["sender"],"antigravity")
         self.assertTrue(self.reader.calls[0][2]["tool_guard"])
@@ -210,10 +210,10 @@ class CoordinationTests(unittest.TestCase):
         self.assertEqual(self.service.job["status"],"cancelled")
         self.assertFalse(self.desktop.active); self.assertEqual(self.log.read_bytes(),before)
     def test_normal_chat_inbox_is_not_consumed(self):
-        self.squad.join("quartz-codex"); self.squad.join("unrelated")
-        self.squad.send("unrelated","quartz-codex","unrelated conversation")
+        self.squad.join("spes-codex"); self.squad.join("unrelated")
+        self.squad.send("unrelated","spes-codex","unrelated conversation")
         self.approve(); self.wait_for(lambda:bool(self.service.notes))
-        unread=self.squad.receive("quartz-codex")
+        unread=self.squad.receive("spes-codex")
         self.assertEqual([m["content"] for m in unread],["unrelated conversation"])
 
 

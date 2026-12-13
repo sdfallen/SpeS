@@ -8,7 +8,7 @@ okunabildi, erişilebilir Worker yok. Admin creation/deploy izni ayrıca doğrul
 
 Session event API araç argümanlarını vermez; agent.message parse edilip komut
 yapılmayacak. Desteklenen worker.tool çağrısının, yalnız bu entegrasyona ayrılmış
-özel bir operasyon kuyruğuna doğrulanabilir istek yazması öneriliyor. Quartz
+özel bir operasyon kuyruğuna doğrulanabilir istek yazması öneriliyor. SpeS
 Notion'a dışarı doğru bağlanarak isteği okur; inbound port/tünel/public Windows
 broker adresi yoktur. Worker resmi SDK context.notion ile sayfa/veri kaynağına
 erişebilir. Bu tasarım henüz gerçek araç çağrısıyla kanıtlanmamıştır.
@@ -21,12 +21,12 @@ Resmî kaynaklar:
 
 ## Oluşturulması önerilen kapsam
 
-1. Mevcut Quartz proje alanı altında, geniş paylaşım olmadan `Quartz Tool Queue`
+1. Mevcut SpeS proje alanı altında, geniş paylaşım olmadan `SpeS Tool Queue`
    veri kaynağı. Var olan hafıza/sayfaların şeması değişmez. Kesin parent ve erişim
    oluşturma öncesinde erişilebilir kaynaklardan doğrulanır.
-2. `Quartz Local Tools` adlı Notion Worker. Başlangıçta yalnız test projesinde
+2. `SpeS Local Tools` adlı Notion Worker. Başlangıçta yalnız test projesinde
    salt okunur araç isteği enqueue ve sonuç okuma yeteneği. Kabiliyetler mevcut
-   Quartz Custom Agent'a bağlanır; diğer ajan/kişilere paylaşım genişletilmez.
+   SpeS Custom Agent'a bağlanır; diğer ajan/kişilere paylaşım genişletilmez.
 3. Secrets Worker environment ve Windows OS keychain'de; Notion sayfasında,
    model mesajında, .env/Git'te veya logda HMAC anahtarı bulunmaz.
 4. Otomatik cron/schedule yok. Yerel poll yalnız kullanıcı görevi ve TTL boyunca

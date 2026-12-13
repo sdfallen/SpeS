@@ -16,7 +16,7 @@ class CliInstallerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        self.env = patch.dict(os.environ, {"QUARTZ_CLI_ROOT": str(self.root)}, clear=True)
+        self.env = patch.dict(os.environ, {"SPES_CLI_ROOT": str(self.root)}, clear=True)
         self.env.start()
         self.which = patch('core.cli_installer.shutil.which', return_value=None)
         self.which.start()

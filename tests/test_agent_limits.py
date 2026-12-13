@@ -22,6 +22,17 @@ class CodexLimitTests(unittest.TestCase):
         self.assertEqual((entry["five_hour"], entry["week"], entry["resets_at"]), (82.0, 66.0, 99))
         self.assertEqual(entry["state"], "warn")
 
+    def test_weekly_window_keeps_its_own_reset_time(self):
+        # Ali, 13 Dec 2026: the main screen shows the 5-hour and the weekly window apart.
+        with tempfile.TemporaryDirectory() as home:
+            day = Path(home) / "sessions" / "2026" / "12" / "13"
+            day.mkdir(parents=True)
+            line = {"payload": {"rate_limits": {"primary": {"used_percent": 10.0, "resets_at": 100},
+                                                "secondary": {"used_percent": 40.0, "resets_at": 900}}}}
+            (day / "rollout-y.jsonl").write_text(json.dumps(line), encoding="utf-8")
+            entry = agent_limits.codex_limits(home)
+        self.assertEqual((entry["resets_at"], entry["week_resets_at"]), (100, 900))
+
     def test_no_sessions_is_unknown(self):
         with tempfile.TemporaryDirectory() as home:
             self.assertEqual(agent_limits.codex_limits(home)["state"], "unknown")
@@ -38,6 +49,16 @@ class ClaudeLimitTests(unittest.TestCase):
             self.assertEqual((entry["five_hour"], entry["week"], entry["resets_at"], entry["state"]), (21.0, 33.0, 123, "ok"))
             agent_limits.record_claude_event({"rate_limit_info": {"status": "rejected", "unifiedWindows": {}}}, store)
             self.assertEqual(agent_limits.claude_limits(store)["state"], "full")
+
+    def test_stream_event_keeps_the_weekly_reset_apart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = Path(directory) / "limits.json"
+            event = {"rate_limit_info": {"status": "allowed", "unifiedWindows": {
+                "five_hour": {"utilization": 0.5, "resetsAt": 1000},
+                "seven_day": {"utilization": 0.25, "resetsAt": 5000}}}}
+            agent_limits.record_claude_event(event, store)
+            entry = agent_limits.claude_limits(store)
+        self.assertEqual((entry["resets_at"], entry["week_resets_at"]), (1000, 5000))
 
     def test_snapshot_reports_antigravity_as_unavailable(self):
         with tempfile.TemporaryDirectory() as directory:

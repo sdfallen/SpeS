@@ -22,13 +22,13 @@ class InspectionCancelled(Exception):
 def safe_member(root, relative):
     """Manifest paths are untrusted. Never follow them to secrets or other projects."""
     path = PurePosixPath(relative)
-    forbidden = {'.env', '.quartz', '.gemini', '.codex', 'cookies', 'auth.json',
-                 'oauth_creds.json', 'quartz_memory.json', 'quartz_user_memory.json', 'quartz_conversations.json',
-                 'quartz_projects.json', 'mobile_access.json', 'credentials.json'}
+    forbidden = {'.env', '.spes', '.gemini', '.codex', 'cookies', 'auth.json',
+                 'oauth_creds.json', 'spes_memory.json', 'spes_user_memory.json', 'spes_conversations.json',
+                 'spes_projects.json', 'mobile_access.json', 'credentials.json'}
     if (not isinstance(relative, str) or not relative or '\\' in relative or ':' in relative
             or path.is_absolute() or '..' in path.parts
             or any(p.lower() in forbidden or p.startswith('.') for p in path.parts)
-            or (path.parts[0] != '_internal' and relative not in {'Quartz.exe', 'README.txt'})):
+            or (path.parts[0] != '_internal' and relative not in {'SpeS.exe', 'README.txt'})):
         raise ValueError('Paket manifestinde izin verilmeyen yol var')
     current = root
     for part in path.parts:
@@ -45,7 +45,7 @@ class SelfDiagnosticsService:
     MAX_FILES = 6000
     MAX_BYTES = 1536 * 1024 * 1024
     DEADLINE_SECONDS = 180
-    REQUIRED = ('Quartz.exe', '_internal/operator/QuartzDesktopMCP.exe',
+    REQUIRED = ('SpeS.exe', '_internal/operator/SpeSDesktopMCP.exe',
                 '_internal/assets/workspace.css', '_internal/assets/branding/spes-mark.ico',
                 '_internal/assets/bin/squad.exe')
 
@@ -79,7 +79,7 @@ class SelfDiagnosticsService:
                 'started_at': time.time(), 'finished_at': None, 'report_path': None, 'rea_used': False}
             event = self.events[identity] = threading.Event()
             thread = self.threads[identity] = threading.Thread(target=self._work, args=(identity, event, include_rea),
-                                                             name='quartz-self-diagnostics', daemon=True)
+                                                             name='spes-self-diagnostics', daemon=True)
             thread.start()
             return deepcopy(self.jobs[identity])
 
@@ -160,7 +160,7 @@ class SelfDiagnosticsService:
             target = safe_member(self.base, name)
             if target.is_file(): total += target.stat().st_size
             entries.append((name, target, expected))
-        if 'Quartz.exe' not in files or total > self.MAX_BYTES:
+        if 'SpeS.exe' not in files or total > self.MAX_BYTES:
             raise ValueError('manifest-limit')
         mismatch, missing, count = [], [], 0
         for name, target, expected in entries:
@@ -181,7 +181,7 @@ class SelfDiagnosticsService:
         self._guard(event, deadline)
         if self.base.is_symlink() or getattr(self.base, 'is_junction', lambda: False)():
             raise ValueError('unsafe-root')
-        target = safe_member(self.base, 'Quartz.exe')
+        target = safe_member(self.base, 'SpeS.exe')
         if not target.is_file():
             self._check(identity, 'scope', 'NOT_TESTED', 'Çalışma biçimi',
                         'Kaynak modunda çalışılıyor; paket denetimi için paketlenmiş SpeS kullanılmalı.')

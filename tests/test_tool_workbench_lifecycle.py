@@ -41,7 +41,7 @@ class TestToolWorkbenchLifecycle(unittest.TestCase):
         # Create a test target file
         self.target_file = Path(self.temp_dir.name) / "test_target.txt"
         self.target_file.write_text(
-            "QUARTZ_TARGET_HEADER\nKEY_VALUE_PAIR=SECRET_TEST_123\nFUNCTION_SYMBOL_DO_WORK\nQUARTZ_TARGET_FOOTER\n",
+            "SPES_TARGET_HEADER\nKEY_VALUE_PAIR=SECRET_TEST_123\nFUNCTION_SYMBOL_DO_WORK\nSPES_TARGET_FOOTER\n",
             encoding="utf-8",
         )
         self.target = Target.from_file(self.target_file)
@@ -56,7 +56,7 @@ class TestToolWorkbenchLifecycle(unittest.TestCase):
         with zipfile.ZipFile(archive, 'w') as z:
             z.writestr(manifest.executable_subpath, script)
         data = archive.getvalue()
-        manifest.source_url = 'https://github.com/quartz-tests/local-fixture/archive.zip'
+        manifest.source_url = 'https://github.com/spes-tests/local-fixture/archive.zip'
         manifest.package_digest = hashlib.sha256(data).hexdigest()
         self.workbench.catalog_service.register(manifest)
         response = io.BytesIO(data)
@@ -202,7 +202,7 @@ print(f"CONCURRENT_RESULT:{arg_val}")
         current_keys = set(os.environ.keys())
         self.assertEqual(current_keys, initial_keys)
 
-    @unittest.skipUnless(os.environ.get("QUARTZ_LIVE_TOOL_TESTS") == "1", "explicit live network acceptance only")
+    @unittest.skipUnless(os.environ.get("SPES_LIVE_TOOL_TESTS") == "1", "explicit live network acceptance only")
     def test_real_github_tool_ripgrep_acquisition_and_execution(self):
         """
         Real Acceptance Test:
@@ -262,14 +262,14 @@ print(f"CONCURRENT_RESULT:{arg_val}")
                 operation="strings",
                 tool_id="ripgrep",
                 target=self.target,
-                options={"pattern": "QUARTZ_TARGET_.*"},
+                options={"pattern": "SPES_TARGET_.*"},
             )
 
             receipt_strings = self.workbench.execute(req_strings)
             self.assertEqual(receipt_strings.status, "confirmed")
             self.assertEqual(receipt_strings.exit_code, 0)
-            self.assertIn(b"QUARTZ_TARGET_HEADER", receipt_strings.stdout)
-            self.assertIn(b"QUARTZ_TARGET_FOOTER", receipt_strings.stdout)
+            self.assertIn(b"SPES_TARGET_HEADER", receipt_strings.stdout)
+            self.assertIn(b"SPES_TARGET_FOOTER", receipt_strings.stdout)
 
         except Exception as exc:
             # If network is strictly blocked in an air-gapped run, report clear diagnostics

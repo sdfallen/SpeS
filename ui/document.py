@@ -29,10 +29,10 @@ def asset_root() -> Path:
 # local ``notion_tools`` field). This is a renderer only: it never calls the
 # pywebview API, never approves, never stops. Approval stays on the existing
 # permission card and Stop on the existing desktop task strip. gui.py feeds it
-# with ``window.QuartzNotionTools.update(payload, {conversationId, agent})``.
+# with ``window.SpeSNotionTools.update(payload, {conversationId, agent})``.
 # All text goes through textContent. Shipped with its own id so the
 # gui.py script-block contract (scripts/check_gui_javascript.py) is unchanged.
-NOTION_TOOLS_SCRIPT_ID = "quartz-notion-tools"
+NOTION_TOOLS_SCRIPT_ID = "spes-notion-tools"
 NOTION_TOOLS_SCRIPT = r"""
 (function () {
   'use strict';
@@ -59,7 +59,7 @@ NOTION_TOOLS_SCRIPT = r"""
     observed: ['Tamamlandı · sonuç gözlendi, doğrulanmadı', 'observed'],
     none: ['Ajan tamamlandığını bildirdi · SpeS doğrulamadı', 'unverified']
   };
-  var OPERATORS = { notion: 'Notion', codex: 'Codex', antigravity: 'Antigravity', quartz: 'SpeS' };
+  var OPERATORS = { notion: 'Notion', codex: 'Codex', antigravity: 'Antigravity', spes: 'SpeS' };
 
   var view = { el: null, key: '', task: null, retired: Object.create(null) };
 
@@ -185,7 +185,7 @@ NOTION_TOOLS_SCRIPT = r"""
     var who = make('span', 'notion-tools-operator');
     who.dataset.operator = OPERATORS[operatorId] ? operatorId : 'unknown';
     who.textContent = operatorId === 'notion' ? 'Yürüten: Notion'
-      : operatorId === 'quartz' ? 'Yürüten: SpeS yerel okuyucu · isteyen Notion'
+      : operatorId === 'spes' ? 'Yürüten: SpeS yerel okuyucu · isteyen Notion'
       : OPERATORS[operatorId] ? 'Yürüten: ' + operator + ' · Notion bu işi devretti'
       : 'Yürüten: belirtilmedi';
     copy.append(who);
@@ -224,7 +224,7 @@ NOTION_TOOLS_SCRIPT = r"""
     hide();
   }
 
-  window.QuartzNotionTools = Object.freeze({ version: SCHEMA, update: update, reset: reset });
+  window.SpeSNotionTools = Object.freeze({ version: SCHEMA, update: update, reset: reset });
 })();
 """
 
@@ -232,12 +232,18 @@ NOTION_TOOLS_SCRIPT = r"""
 # Everything before the stylesheet. The leading newline matches the former
 # ``r\"\"\"`` literal in gui.py, which started with a line break. The Notion
 # renderer only defines an object here; it touches the DOM on first update.
+# Extra protection for the app page: no plugins, no <base> rewrites and no form
+# posts to other sites. Scripts are not restricted here, because the window
+# bridge injects its own; the preview frame keeps its loopback-only address check.
+DOCUMENT_POLICY = "object-src 'none'; base-uri 'none'; form-action 'none'"
+
 DOCUMENT_HEAD = (
     "\n"
     "<!DOCTYPE html>\n"
     '<html lang="tr">\n'
     "<head>\n"
     '<meta charset="UTF-8">\n'
+    f'<meta http-equiv="Content-Security-Policy" content="{DOCUMENT_POLICY}">\n'
     "<title>SpeS</title>\n"
 )
 
@@ -255,5 +261,5 @@ def build_document(body: str, assets: Path | None = None) -> str:
     html = DOCUMENT_HEAD + "<style>\n" + BASE_CSS + "</style>" + body
     workspace_css = (assets / WORKSPACE_CSS).read_text(encoding="utf-8")
     html = html.replace("</head>", "<style>" + workspace_css + "</style>"
-                        + '<style id="quartz-modern-theme">' + MODERN_CSS + "</style></head>")
+                        + '<style id="spes-modern-theme">' + MODERN_CSS + "</style></head>")
     return html

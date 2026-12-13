@@ -49,11 +49,11 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertTrue(Path(result['report_path']).is_file())
 
     def test_mismatch_is_failure_not_automatic_repair(self):
-        exe=self.root/'Quartz.exe';exe.write_bytes(b'changed')
+        exe=self.root/'SpeS.exe';exe.write_bytes(b'changed')
         result=self.finish(self.service.start(False))
         self.assertEqual(result['verdict'],'FAIL')
         check=next(c for c in result['checks'] if c['id']=='manifest')
-        self.assertEqual(check['evidence']['mismatches'],['Quartz.exe'])
+        self.assertEqual(check['evidence']['mismatches'],['SpeS.exe'])
         self.assertEqual(exe.read_bytes(),b'changed')
 
     def test_manifest_absence_is_not_false_pass(self):
@@ -74,7 +74,7 @@ class DiagnosticsTests(unittest.TestCase):
                 self.assertIsNone(result['report_path'])
 
     def test_source_mode_does_not_inspect_another_installed_application(self):
-        (self.root/'Quartz.exe').unlink()
+        (self.root/'SpeS.exe').unlink()
         self.service.rea=Mock()
         result=self.finish(self.service.start())
         self.assertEqual(result['verdict'],'PARTIAL')
@@ -160,7 +160,7 @@ class ReaBoundaryTests(unittest.TestCase):
             previous=Path.cwd()
             try:
                 os.chdir(root)
-                with patch.dict(os.environ,{'LOCALAPPDATA':str(root/'profile'),'QUARTZ_REA_NODE':str(node)},clear=True), \
+                with patch.dict(os.environ,{'LOCALAPPDATA':str(root/'profile'),'SPES_REA_NODE':str(node)},clear=True), \
                         patch('core.rea_adapter.shutil.which',return_value=None):
                     with self.assertRaises(FileNotFoundError):ReaAdapter.discover()
             finally:os.chdir(previous)

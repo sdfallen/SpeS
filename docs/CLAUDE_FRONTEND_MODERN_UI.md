@@ -1,4 +1,4 @@
-# Quartz modern arayüz katmanı
+# SpeS modern arayüz katmanı
 
 Sahip: Claude (`claude/modern-ui`), PR #3'ün (`claude/frontend-architecture`) üstüne kurulu.
 
@@ -40,7 +40,7 @@ Backend'e `notion` değeri hiçbir yoldan gönderilmez; bu tarayıcıda ölçül
 ## Dosyalar
 
 - `ui/theme.py` (`MODERN_CSS`): `workspace.css`'ten sonra eklenen son katman.
-- `ui/document.py`: temayı `<style id="quartz-modern-theme">` olarak ekler.
+- `ui/document.py`: temayı `<style id="spes-modern-theme">` olarak ekler.
 - `gui.py`: Notion seçici düğmesi, `renderAgentConnections`, kenar çubuğu
   Ajanlar bölümü, `appendMessageText` (``` blokları textContent ile kod
   panelinde; HTML ayrıştırılmaz).

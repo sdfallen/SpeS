@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from core.gemini_runtime import GeminiRuntime, google_runtime
+from core.model_defaults import ANTIGRAVITY_DEFAULT_MODEL
 from core.onboarding import OnboardingService
 
 
@@ -28,7 +29,7 @@ class GeminiAuthSelectionTests(unittest.TestCase):
         self.temp.cleanup()
 
     def write_meta(self):
-        (self.root / "quartz_memory.json").write_text(json.dumps({"cli_connections": {"gemini": self.meta}}), encoding="utf-8")
+        (self.root / "spes_memory.json").write_text(json.dumps({"cli_connections": {"gemini": self.meta}}), encoding="utf-8")
 
     def write_oauth(self, **fields):
         folder = self.root / ".gemini"
@@ -88,7 +89,7 @@ class GeminiAuthSelectionTests(unittest.TestCase):
             response = server._dispatch_action({"action": "onboarding_refresh"})
         self.assertEqual(response["status"], "ok")
         store.set_agent_session.assert_called_once_with("chat", "antigravity", None)
-        store.update_agent_model.assert_called_once_with("chat", "antigravity", model="gemini-4-argon-medium", effort="medium")
+        store.update_agent_model.assert_called_once_with("chat", "antigravity", model=ANTIGRAVITY_DEFAULT_MODEL, effort="medium")
 
     def test_account_task_uses_google_account_despite_inherited_api_key(self):
         runtime = object.__new__(GeminiRuntime)
@@ -163,7 +164,7 @@ class GeminiAuthSelectionTests(unittest.TestCase):
         checked = oauth_status(self.env, self.root, verify=True, validator=validator)
         self.assertTrue(checked["auth_verified"])
         validator.assert_called_once_with("placeholder-token")
-        cache = (self.root / ".quartz/gemini-oauth-check.json").read_text()
+        cache = (self.root / ".spes/gemini-oauth-check.json").read_text()
         self.assertNotIn("placeholder-token", cache)
         self.assertNotIn("access_token", cache)
         self.assertEqual(path.read_bytes(), before)

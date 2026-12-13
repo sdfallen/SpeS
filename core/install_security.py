@@ -96,10 +96,10 @@ def verify_publisher(path, publisher):
     """Authenticode is required; never unblock files or alter execution policy."""
     shell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
     env = os.environ.copy()
-    env["QUARTZ_VERIFY_FILE"] = str(Path(path).resolve(strict=True))
+    env["SPES_VERIFY_FILE"] = str(Path(path).resolve(strict=True))
     env["PSModulePath"] = str(shell.parent / "Modules")
     script = ("$ErrorActionPreference='Stop'; "
-              "$s=Get-AuthenticodeSignature -LiteralPath $env:QUARTZ_VERIFY_FILE; "
+              "$s=Get-AuthenticodeSignature -LiteralPath $env:SPES_VERIFY_FILE; "
               "@{status=[string]$s.Status; subject=[string]$s.SignerCertificate.Subject} | ConvertTo-Json -Compress")
     # Fides RFS4 (27 Nov): the signature check is a setup step too, so it runs owned (suspended,
     # kill-on-close Job Object): a timeout or SpeS closing ends it. Imported here: cli_installer

@@ -24,8 +24,8 @@ def main():
     archive = CArchiveReader(str(exe))
     pyz = archive.open_embedded_archive("PYZ.pyz")
     checks = {}
-    entry_source = ROOT / 'quartz_entry.py'
-    checks['quartz_entry'] = code_signature(marshal.loads(archive.extract('quartz_entry'))) == code_signature(
+    entry_source = ROOT / 'spes_entry.py'
+    checks['spes_entry'] = code_signature(marshal.loads(archive.extract('spes_entry'))) == code_signature(
         compile(entry_source.read_bytes(), str(entry_source), 'exec'))
     for module in ("gui", "ui.document", "ui.styles", "ui.theme", "ui.shell", "ui.app_js",
                    "ui.js_setup", "ui.js_messages", "ui.js_chat", "ui.js_desktop", "ui.js_diagnostics", "ui.js_advanced", "ui.js_lifecycle", "ui.js_preview", "core.preview_url", "core.claude_runtime",
@@ -34,7 +34,10 @@ def main():
                    "core.desktop_agents", "core.desktop_control", "core.desktop_native", "core.desktop_broker",
                    "core.desktop_mcp", "core.desktop_launch", "core.desktop_task_ui", "core.natural_desktop", "core.warband_workspace", "core.project_registry", "core.multi_agent_service", "core.message_intent", "core.codex_runtime", "core.antigravity_runtime", "core.process_tree", "core.chat_coordination", "core.branding",
                    "core.async_snapshot", "core.task_outcome", "core.source_verification", "core.run_evidence_store", "core.writer_journal", "core.screen_overlay",
-                   "core.rea_analysis", "core.rea_analysis.binary", "core.rea_analysis.managed", "core.rea_analysis.packages", "core.rea_analysis.service"):
+                   "core.rea_analysis", "core.rea_analysis.binary", "core.rea_analysis.managed", "core.rea_analysis.packages", "core.rea_analysis.service",
+                   "core.free_chat", "core.free_chat_chat", "core.free_chat_codex", "ui.js_free",
+                   "core.web_check", "core.local_preview", "core.job_intent", "core.job_planner",
+                   "core.long_job", "core.long_job_chat"):
         source = ROOT / (module.replace(".", "/") + ".py")
         if module in {"core.investigation", "core.rea_analysis", "core.tool_workbench"}: source = ROOT / module.replace('.', '/') / '__init__.py'
         if module not in pyz.toc:
@@ -42,12 +45,12 @@ def main():
             checks[module] = "standalone helper" if module == "core.desktop_mcp" else False
             continue
         checks[module] = code_signature(pyz.extract(module)) == code_signature(compile(source.read_bytes(), str(source), "exec"))
-    helper = exe.parent / "_internal/operator/QuartzDesktopMCP.exe"
-    checks["helper_hash_matches"] = helper.is_file() and hashlib.sha256(helper.read_bytes()).digest() == hashlib.sha256((ROOT / "build/desktop-helper/QuartzDesktopMCP.exe").read_bytes()).digest()
+    helper = exe.parent / "_internal/operator/SpeSDesktopMCP.exe"
+    checks["helper_hash_matches"] = helper.is_file() and hashlib.sha256(helper.read_bytes()).digest() == hashlib.sha256((ROOT / "build/desktop-helper/SpeSDesktopMCP.exe").read_bytes()).digest()
     if helper.is_file():
         sys.path.insert(0,str(ROOT))
         from core.desktop_mcp import TOOLS
-        env=os.environ.copy();env.pop("QUARTZ_DESKTOP_TOKEN",None);env.pop("QUARTZ_DESKTOP_URL",None)
+        env=os.environ.copy();env.pop("SPES_DESKTOP_TOKEN",None);env.pop("SPES_DESKTOP_URL",None)
         reply=subprocess.run([str(helper)],input=json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/list"})+"\n",
             capture_output=True,text=True,encoding="utf-8",timeout=30,env=env)
         rows=[json.loads(line) for line in reply.stdout.splitlines() if line.strip()]

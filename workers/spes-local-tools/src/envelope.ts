@@ -7,14 +7,14 @@ export function sign(kind: string, payload: unknown, key: string): Envelope {
   const body = JSON.stringify(payload);
   if (Buffer.byteLength(body) > 12000) throw new Error('Bridge payload limit');
   return {v: 1, kind, body,
-    mac: createHmac('sha256', Buffer.from(key, 'hex')).update(`quartz-readonly/${kind}/v1\n${body}`).digest('hex')};
+    mac: createHmac('sha256', Buffer.from(key, 'hex')).update(`spes-readonly/${kind}/v1\n${body}`).digest('hex')};
 }
 export function verify(raw: string, kind: string, key: string): Record<string, Json> {
   if (Buffer.byteLength(raw) > 16000 || !/^[a-f0-9]{64}$/.test(key)) throw new Error('Invalid bridge envelope');
   const env = JSON.parse(raw) as Envelope;
   if (env.v !== 1 || env.kind !== kind || typeof env.body !== 'string' || !/^[a-f0-9]{64}$/.test(env.mac))
     throw new Error('Invalid bridge envelope');
-  const expected = createHmac('sha256', Buffer.from(key, 'hex')).update(`quartz-readonly/${kind}/v1\n${env.body}`).digest();
+  const expected = createHmac('sha256', Buffer.from(key, 'hex')).update(`spes-readonly/${kind}/v1\n${env.body}`).digest();
   if (!timingSafeEqual(expected, Buffer.from(env.mac, 'hex'))) throw new Error('Invalid bridge signature');
   const data = JSON.parse(env.body);
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid bridge payload');

@@ -1,5 +1,5 @@
 """
-main.py  —  Quartz Backend
+main.py  —  SpeS Backend
 """
 
 import os
@@ -19,7 +19,7 @@ def GitHubAssistant(*args, **kwargs):
     return _GitHubAssistant(*args, **kwargs)
 from core.multi_agent_service import MultiAgentService
 from core.agent_chat import AgentChatService
-from core.local_ipc import authorized
+from core.local_ipc import authorized, prepare_listener, register_server, unregister_server
 from config import (
     ASSISTANT_NAME,
     AUTO_START,
@@ -58,7 +58,7 @@ def _register_startup_windows() -> None:
 def _register_startup_linux() -> None:
     autostart_dir = Path.home() / ".config" / "autostart"
     autostart_dir.mkdir(parents=True, exist_ok=True)
-    desktop  = autostart_dir / "quartz_assistant.desktop"
+    desktop  = autostart_dir / "spes_assistant.desktop"
     launcher = os.path.join(BASE_DIR, "launcher.pyw")
     desktop.write_text(
         f"[Desktop Entry]\nType=Application\n"
@@ -73,7 +73,7 @@ def _register_startup_linux() -> None:
 def _register_startup_mac() -> None:
     plist_dir  = Path.home() / "Library" / "LaunchAgents"
     plist_dir.mkdir(parents=True, exist_ok=True)
-    plist_file = plist_dir / "com.quartz.assistant.plist"
+    plist_file = plist_dir / "com.spes.assistant.plist"
     launcher   = os.path.join(BASE_DIR, "launcher.pyw")
     plist_file.write_text(
         f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -82,7 +82,7 @@ def _register_startup_mac() -> None:
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.quartz.assistant</string>
+  <string>com.spes.assistant</string>
   <key>ProgramArguments</key>
   <array>
     <string>{sys.executable}</string>
@@ -188,7 +188,7 @@ class IPCServer:
         with self._agent_center_lock:
             if self._coordinator.is_admission_closed(): return None
             if self._agent_center is None:
-                self._agent_center = MultiAgentService(project_store=Path(BASE_DIR) / 'quartz_projects.json')
+                self._agent_center = MultiAgentService(project_store=Path(BASE_DIR) / 'spes_projects.json')
             return None if self._coordinator.is_admission_closed() else self._agent_center
 
     def _get_agent_chat(self):
@@ -197,7 +197,7 @@ class IPCServer:
             if self._agent_chat is None:
                 center = self._get_agent_center()
                 if center is None: return None
-                self._agent_chat = AgentChatService(center, Path(BASE_DIR) / 'quartz_conversations.json')
+                self._agent_chat = AgentChatService(center, Path(BASE_DIR) / 'spes_conversations.json')
             return None if self._coordinator.is_admission_closed() else self._agent_chat
 
     def start(self):
@@ -205,11 +205,19 @@ class IPCServer:
             if self._coordinator.is_admission_closed(): return
             server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self._server = server
-            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            server.bind((IPC_HOST, IPC_PORT))
+            prepare_listener(server)
+            try:
+                server.bind((IPC_HOST, IPC_PORT))
+            except OSError:
+                # Another program holds the port: never hand the GUI's capability to it.
+                log.error("IPC port %d is in use by another program; SpeS will not connect to it", IPC_PORT)
+                server.close()
+                self._server = None
+                raise
             server.listen(5)
             server.settimeout(.2)
             self._running = True
+            register_server(server.getsockname()[1])
         log.info("IPC server listening on %s:%d", IPC_HOST, IPC_PORT)
         while self._running:
             try:
@@ -226,6 +234,8 @@ class IPCServer:
             with self._listener_lock:
                 server = self._server
                 if server is not None:
+                    try: unregister_server(server.getsockname()[1])
+                    except OSError: unregister_server()
                     try: server.shutdown(socket.SHUT_RDWR)
                     except OSError: pass
                     server.close()
@@ -413,7 +423,13 @@ class IPCServer:
                 return {"status": "error", "data": str(exc)}
 
         if action == "chat_status":
-            return {"status": "ok", "data": self._get_agent_chat().status()}
+            data = self._get_agent_chat().status()
+            if isinstance(data, dict) and _mobile_gateway is not None:
+                legacy_warn = _mobile_gateway.legacy_client_warning()
+                if legacy_warn:
+                    data["mobile_upgrade_warning"] = legacy_warn
+                    data["environment_health"] = _mobile_gateway.with_upgrade_warning(data.get("environment_health") or {})
+            return {"status": "ok", "data": data}
 
         if action in {'repair_plan_preview', 'repair_plan_register', 'repair_plan_clear'}:
             permitted = {
@@ -437,7 +453,10 @@ class IPCServer:
 
         if action == "environment_health":
             force = (req.get('data') or {}).get('force') is True
-            return {"status": "ok", "data": self._get_agent_chat().status(force_health=force)['environment_health']}
+            health = self._get_agent_chat().status(force_health=force)['environment_health']
+            if _mobile_gateway is not None:
+                health = _mobile_gateway.with_upgrade_warning(health)
+            return {"status": "ok", "data": health}
 
         if action == 'chat_prepare_resume':
             data = req.get('data') or {}
@@ -770,6 +789,11 @@ class IPCServer:
                 assistant.cancel_current()
             return {"status": "ok", "data": "Cancellation requested"}
 
+        if action == "full_access":
+            enabled = req.get("data", {}).get("enabled") is True
+            return {"status": "ok", "data": {
+                "enabled": self._assistant.set_full_access(enabled)}}
+
         if action == "safe_mode":
             enabled = bool(req.get("data", {}).get("enabled"))
             return {"status": "ok", "data": {
@@ -892,14 +916,14 @@ def main(register_signals=True):
         try:
             from mobile_server import MobileGateway
             _mobile_gateway = MobileGateway(lazy_assistant, agent_chat=lambda: _ipc_server._get_agent_chat())
-            _mobile_gateway_thread = threading.Thread(target=_mobile_gateway.start, name='quartz-mobile-gateway', daemon=False)
+            _mobile_gateway_thread = threading.Thread(target=_mobile_gateway.start, name='spes-mobile-gateway', daemon=False)
             _mobile_gateway_thread.start()
         except Exception as exc:
             log.warning("Mobile gateway unavailable: %s", exc)
 
         # Eos the security watcher runs while SpeS is open (user request 14 Nov).
         def start_security_watch():
-            if os.getenv("QUARTZ_SECURITY_WATCH", "1") == "0":
+            if os.getenv("SPES_SECURITY_WATCH", "1") == "0":
                 return
             for _ in range(120):
                 chat = _ipc_server._get_agent_chat()

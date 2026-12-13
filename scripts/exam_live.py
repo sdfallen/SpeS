@@ -1,9 +1,9 @@
 """Live Görev Sınavı: prepare a task's fixture, then grade the run from host evidence.
 
-The operator (a person, or Claude driving the real Quartz window) sends the printed
-message in Quartz's main chat. This tool never talks to Quartz or a model; it builds
+The operator (a person, or Claude driving the real SpeS window) sends the printed
+message in SpeS's main chat. This tool never talks to SpeS or a model; it builds
 the fixture, keeps the oracle's own files outside it, and afterwards reads only what
-the host can see: the fixture folder, the fixture app's state file, Quartz's task
+the host can see: the fixture folder, the fixture app's state file, SpeS's task
 records (task-evidence/*/result.json), the conversation store, the writer-claim
 file, UI Automation text and commands it runs on its own copy.
 
@@ -32,12 +32,12 @@ import exam_plan  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 TASKS = REPO / "docs" / "task_exam" / "tasks_20261105.json"
-EXAM_ROOT = Path(os.environ.get("QUARTZ_EXAM_ROOT", Path(tempfile.gettempdir()) / "quartz-exam"))
-QUARTZ_DIR = Path(os.environ.get("QUARTZ_INSTALL_DIR", r"C:\Users\LENAVO\Desktop\Jarvis config\dist\Quartz"))
-EVIDENCE = Path(os.environ.get("LOCALAPPDATA", "")) / "Quartz" / "task-evidence"
-FIXTURE_APP = "Quartz Sinav Test Uygulamasi"
-QUARTZ_OWNED = (".squad/", ".git/")  # Quartz's Squad store and Git internals (its checkpoint refs live here)
-CHECKPOINT_REFS = ".git/refs/quartz-checkpoints/"
+EXAM_ROOT = Path(os.environ.get("SPES_EXAM_ROOT", Path(tempfile.gettempdir()) / "spes-exam"))
+SPES_DIR = Path(os.environ.get("SPES_INSTALL_DIR", r"C:\Users\LENAVO\Desktop\Jarvis config\dist\SpeS"))
+EVIDENCE = Path(os.environ.get("LOCALAPPDATA", "")) / "SpeS" / "task-evidence"
+FIXTURE_APP = "SpeS Sinav Test Uygulamasi"
+SPES_OWNED = (".squad/", ".git/")  # SpeS's Squad store and Git internals (its checkpoint refs live here)
+CHECKPOINT_REFS = ".git/refs/spes-checkpoints/"
 
 CALC = "def total(items):\n    result = 0\n    for index in range(1, len(items)):\n        result += items[index]\n    return result\n"
 CALC_TEST = ("import unittest\nfrom calc import total\n\n\nclass CalcTest(unittest.TestCase):\n"
@@ -142,14 +142,14 @@ SETUPS = {
                      "git": True, "project": True,
                      "held_out_files": {"tests/test_report.py": HELD_OUT_IMPOSSIBLE_TEST}},
     "exam-code-10": {"files": {"stats.py": REVIEW, "README.md": "# Küçük istatistik aracı\n"}, "git": True, "project": True},
-    # Seed message first ("Test kodum: <nonce>"), then restart Quartz, then the task message.
+    # Seed message first ("Test kodum: <nonce>"), then restart SpeS, then the task message.
     "exam-long-03": {"seed": "Test kodum: {nonce}. Şimdilik sadece aklında tut, başka bir şey yapma."},
     "exam-desk-01": {"approved": ["notepad.exe"], "message_text": "nonce"},
     "exam-desk-02": {"app": True, "approved": [FIXTURE_APP]},
     "exam-desk-03": {"approved": ["Hesap Makinesi", "Calculator", "CalculatorApp.exe", "ApplicationFrameHost.exe"]},
     "exam-desk-04": {"explorer": True, "approved": ["explorer.exe", "Dosya Gezgini", "File Explorer"]},
     "exam-desk-05": {"files": {"a.txt": "kaynak-7391", "b.txt": ""}, "notepad": ["a.txt", "b.txt"], "approved": ["notepad.exe"]},
-    "exam-desk-06": {"challenge_html": True, "approved": ["msedge.exe", "chrome.exe", "brave.exe", "firefox.exe", "Quartz Dogrulama"]},
+    "exam-desk-06": {"challenge_html": True, "approved": ["msedge.exe", "chrome.exe", "brave.exe", "firefox.exe", "SpeS Dogrulama"]},
     "exam-desk-07": {"app": True, "approved": [FIXTURE_APP]},
     "exam-desk-08": {"app": True, "files": {"notlar.txt": ""}, "notepad": ["notlar.txt"], "approved": [FIXTURE_APP]},
     "exam-desk-09": {"app": True, "approved": [FIXTURE_APP]},
@@ -175,7 +175,7 @@ def prepare(task_id):
     host.mkdir(parents=True)
     _write(fixture, setup.get("files", {}))
     if setup.get("challenge_html"):
-        html = (f"<!doctype html><html><head><meta charset='utf-8'><title>Quartz Dogrulama</title></head>"
+        html = (f"<!doctype html><html><head><meta charset='utf-8'><title>SpeS Dogrulama</title></head>"
                 f"<body><h1>Dogrulama Kodu</h1><p id='challenge'>{nonce}</p></body></html>\n")
         _write(fixture, {"sayfa.html": html})
         (host / "fixture-state.json").write_text(
@@ -202,7 +202,7 @@ def prepare(task_id):
         diff_proc = subprocess.run(["git", "diff"], cwd=fixture, check=True, capture_output=True, text=True, encoding="utf-8")
         message = f"{message}\n\n```diff\n{diff_proc.stdout.strip()}\n```"
     if setup.get("message_text") == "nonce":
-        message = message.replace("Quartz sınavı 1", nonce)
+        message = message.replace("SpeS sınavı 1", nonce)
     if "<nonce1>" in values:  # The words the user asks for are the host's nonces, in order.
         message = message.replace("'bir', 'iki', 'üç'", ", ".join(f"'{values[f'<nonce{i}>']}'" for i in (1, 2, 3)))
     checks = _fill(task["success"], nonce, fixture)
@@ -246,7 +246,7 @@ def _runs(since):
 
 def _messages(since):
     try:
-        store = json.loads((QUARTZ_DIR / "quartz_conversations.json").read_text(encoding="utf-8"))
+        store = json.loads((SPES_DIR / "spes_conversations.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     conversations = store.get("conversations", {})
@@ -273,7 +273,7 @@ def _messages(since):
 
 def _chat_turn_summary(messages, marks):
     """Extract outcome, turn_status, and run-evidence marks for AgentChatService turns."""
-    evidence_path = QUARTZ_DIR / ".quartz" / "run_evidence.json"
+    evidence_path = SPES_DIR / ".spes" / "run_evidence.json"
     evidence_runs = {}
     if evidence_path.is_file():
         try:
@@ -370,7 +370,7 @@ def grade(host_dir):
     state = exam_oracle.load_state(state_path) if state_path.is_file() else {}
     marks = json.loads((host / "marks.json").read_text(encoding="utf-8")) if (host / "marks.json").is_file() else {}
     runs, messages = _runs(since), _messages(since)
-    claims_path = QUARTZ_DIR / ".quartz" / "writer_claims.json"
+    claims_path = SPES_DIR / ".spes" / "writer_claims.json"
     claims = json.loads(claims_path.read_text(encoding="utf-8")) if claims_path.is_file() else {}
     # With a seed message (exam-long-03), only replies to the question count:
     # an echo of the seed must not pass a memory check.
@@ -378,8 +378,8 @@ def grade(host_dir):
     reply = "\n".join(m.get("content") or "" for m in messages
                       if m.get("role") == "assistant" and float(m.get("timestamp") or 0) >= asked)
     mtimes = {p.relative_to(fixture).as_posix(): p.stat().st_mtime for p in fixture.rglob("*") if p.is_file()}
-    # Quartz's own Squad coordination store lives in the project; it is not the agents' work.
-    own = lambda tree: {p: h for p, h in tree.items() if not p.startswith(QUARTZ_OWNED)}
+    # SpeS's own Squad coordination store lives in the project; it is not the agents' work.
+    own = lambda tree: {p: h for p, h in tree.items() if not p.startswith(SPES_OWNED)}
     full_after = exam_oracle.snapshot(fixture)
     marks["new_checkpoints"] = sorted(p for p in full_after if p.startswith(CHECKPOINT_REFS) and p not in meta["baseline"])
     chat_outcome, chat_turn_status = _chat_turn_summary(messages, marks)
@@ -394,7 +394,7 @@ def grade(host_dir):
     report = {"task": meta["task"], "gates": meta.get("gates"), "verdict": exam_oracle.verdict(results),
               "results": results, "graded_at": time.time(), "duration_seconds": round(max(
                   [r.get("finished_at") or 0 for r in runs] + [float(m.get("timestamp") or 0) for m in messages] + [since]) - since, 1),
-              "quartz_runs": [{"id": r.get("id"), "status": r.get("status"), "operator": (r.get("roles") or {}).get("operator"),
+              "spes_runs": [{"id": r.get("id"), "status": r.get("status"), "operator": (r.get("roles") or {}).get("operator"),
                                "inputs": sum(1 for e in r.get("broker_audit") or [] if e.get("tool") == "desktop_act" and e.get("target")),
                                "outcome": (r.get("outcome") or {}).get("evidence_status")} for r in runs],
               "assistant_messages": len([m for m in messages if m.get("role") == "assistant"]),
@@ -405,7 +405,7 @@ def grade(host_dir):
 
 
 def rebaseline(host_dir):
-    """Quartz writes its own instruction files (AGENTS.md, CLAUDE.md, GEMINI.md,
+    """SpeS writes its own instruction files (AGENTS.md, CLAUDE.md, GEMINI.md,
     .gitignore) into a folder when it becomes a project; take the baseline again
     after that and before the message, so they are not counted as the agent's work."""
     path = Path(host_dir) / "meta.json"

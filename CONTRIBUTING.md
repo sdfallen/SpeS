@@ -27,6 +27,13 @@ Kaynak testleri canlı masaüstü kabulü değildir. Fare/klavye, UAC, sağlayı
 hesabı veya oyun davranışı değiştiren bir PR; test edilen gerçek kapsamı ve
 test edilmemiş sınırları açıklamalıdır.
 
+## Windows'ta kararlı testler
+
+- Arka planda çalışan işi sabit `sleep` ile bekleme; işin gerçekten bitmesini
+  bekle (iş parçacığını `join` et ya da durum bitene kadar süre sınırıyla yokla).
+- Windows'ta dosya kilitleri zorunludur: kilit dosyasına hiçbir şey yazma, yalnızca
+  kilitle. Başka bir süreç o baytı kilitlemişse yazma `PermissionError` verir.
+
 ## Gönderilmemesi gerekenler
 
 - `.env`, API anahtarları, tokenlar ve OAuth/CLI oturumları

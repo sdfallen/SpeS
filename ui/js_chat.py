@@ -62,6 +62,48 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
     }
   }
 
+  // Sohbet hides the lane cards, and the model pickers live there. The composer
+  // row mirrors them so a model can be chosen in Sohbet too (11 Dec 2026).
+  // Optional call: the row is absent in older layouts and in test harnesses.
+  function chatModelRowElement() {
+    return document.getElementById?.('chatModelRow') || null;
+  }
+  function mirrorChatModels() {
+    const chatModelRow = chatModelRowElement();
+    if (!chatModelRow) return;
+    for (const sel of chatModelRow.querySelectorAll('select[data-mirror]')) {
+      const src = document.getElementById(sel.dataset.mirror);
+      if (!src || document.activeElement === sel) continue;
+      const opts = Array.from(src.options).map(o => [o.value, o.textContent]);
+      const sig = opts.map(o => o.join(':')).join('|');
+      if (sel.dataset.optionsSig !== sig) {
+        sel.dataset.optionsSig = sig;
+        sel.innerHTML = '';
+        for (const [value, label] of opts) {
+          const opt = document.createElement('option');
+          opt.value = value; opt.textContent = label;
+          sel.appendChild(opt);
+        }
+      }
+      sel.value = src.value;
+    }
+  }
+  function showChatModels(agent) {
+    const chatModelRow = chatModelRowElement();
+    if (!chatModelRow) return;
+    for (const item of chatModelRow.querySelectorAll('.chat-model[data-agent]')) {
+      item.hidden = !(agent === 'collaboration' || item.dataset.agent === agent);
+    }
+  }
+  for (const sel of chatModelRowElement()?.querySelectorAll('select[data-mirror]') || []) {
+    sel.addEventListener('change', () => {
+      const src = document.getElementById(sel.dataset.mirror);
+      if (!src || src.value === sel.value) return;
+      src.value = sel.value;
+      src.dispatchEvent(new Event('change'));
+    });
+  }
+
   function syncModelCatalogAndSelection(modelsCatalog, convModels) {
     if (modelsCatalog) {
       if (modelsCatalog.antigravity) {
@@ -116,6 +158,7 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
         }
       }
     }
+    mirrorChatModels();
   }
 
   async function saveAgentModelSelection(agent, changedFromModelSelect=false) {
@@ -154,6 +197,9 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
   if (codexEffortSelect) codexEffortSelect.addEventListener('change', () => saveAgentModelSelection('codex', false));
   if (claudeModelSelect) claudeModelSelect.addEventListener('change', () => saveAgentModelSelection('claude', true));
   if (claudeEffortSelect) claudeEffortSelect.addEventListener('change', () => saveAgentModelSelection('claude', false));
+  for (const src of [agyModelSelect, codexModelSelect, claudeModelSelect]) {
+    if (src) src.addEventListener('change', mirrorChatModels);
+  }
 
   function syncAgentUI(agent) {
     if (!agent) return;
@@ -179,6 +225,7 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
       const teamMode = !!claudeSeg && !claudeSeg.disabled;
       btnContinueCollab.style.display = isCollab && !teamMode ? 'inline-flex' : 'none';
     }
+    showChatModels(agent);
     renderAgentConnections(undefined, agent);
   }
 
@@ -456,6 +503,140 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
   // Environment health card. The host decides ok/warn/blocked (Gemini's environment_health,
   // wired by Codex); this only shows it. Live exam 9 Nov: a Store Python alias and an
   // unconnected Squad broke tasks without telling the user why.
+  const securityBanner = document.getElementById('securityBanner');
+  const securityBannerTitle = document.getElementById('securityBannerTitle');
+  const securityBannerOpen = document.getElementById('securityBannerOpen');
+  let securityBannerKey = '';
+  let securityBannerConvId = null;
+  function renderSecurityBanner(data) {
+    if (!securityBanner) return;
+    const visible = Boolean(data && data.visible && data.conversation_id && data.conversation_id !== currentConvId);
+    const title = String(data?.latest?.title || 'Yüksek güvenlik uyarısı');
+    const count = Number(data?.count || 0);
+    const key = JSON.stringify([visible, data?.conversation_id || '', count, title]);
+    if (key === securityBannerKey) return;
+    securityBannerKey = key;
+    securityBannerConvId = visible ? data.conversation_id : null;
+    securityBanner.hidden = !visible;
+    if (visible && securityBannerTitle) {
+      securityBannerTitle.textContent = `Güvenlik uyarısı (Yüksek): ${title}` + (count > 1 ? ` (+${count - 1})` : '');
+    }
+  }
+  securityBannerOpen?.addEventListener('click', async () => {
+    if (!securityBannerConvId || thinking || deletionPending) return;
+    const result = await window.pywebview.api.chat_select(securityBannerConvId);
+    if (result.status === 'ok') await loadActiveConversation();
+  });
+
+  // Faz 3: "Kaldığım yerden devam et" card — read-only summary until user clicks.
+  const resumeCard = document.getElementById('resumeCard');
+  const resumeCardScope = document.getElementById('resumeCardScope');
+  const resumeCardGoal = document.getElementById('resumeCardGoal');
+  const resumeCardMeta = document.getElementById('resumeCardMeta');
+  const resumeCardNote = document.getElementById('resumeCardNote');
+  const resumeCardPrimary = document.getElementById('resumeCardPrimary');
+  const resumeCardOpenChat = document.getElementById('resumeCardOpenChat');
+  const resumeCardOpenFolder = document.getElementById('resumeCardOpenFolder');
+  const resumeCardDismiss = document.getElementById('resumeCardDismiss');
+  let resumeCardState = null;
+  let resumeCardDismissedId = '';
+  let resumeCardActionSeq = 0;
+
+  function setResumeCardNote(text) {
+    if (!resumeCardNote) return;
+    resumeCardNote.textContent = text || '';
+    resumeCardNote.hidden = !text;
+  }
+
+  function renderResumeCard(card) {
+    if (!resumeCard) return;
+    const prevId = resumeCardState?.job_id || '';
+    const nextId = card && card.job_id ? String(card.job_id) : '';
+    if (!nextId || nextId === resumeCardDismissedId) {
+      resumeCardState = null;
+      resumeCard.hidden = true;
+      return;
+    }
+    if (prevId && prevId !== nextId) {
+      resumeCardActionSeq++;
+      setResumeCardNote('');
+    }
+    resumeCardState = card;
+    resumeCard.hidden = false;
+    if (resumeCardScope) {
+      const parts = [card.project_name, card.conversation_title].filter(Boolean);
+      resumeCardScope.textContent = parts.join(' · ');
+    }
+    if (resumeCardGoal) resumeCardGoal.textContent = String(card.goal || '');
+    if (resumeCardMeta) {
+      const bits = [];
+      if (card.last_verified_step?.title) {
+        bits.push(`Son doğrulanan: ${card.last_verified_step.title} (${card.done_count || 0}/${card.total_count || 0})`);
+      } else {
+        bits.push(`İlerleme: ${card.done_count || 0}/${card.total_count || 0}`);
+      }
+      if (card.next_step?.title) bits.push(`Sıradaki: ${card.next_step.title}`);
+      if (card.artifact) bits.push(`Ürün: ${card.artifact}`);
+      resumeCardMeta.textContent = bits.join(' · ');
+    }
+    if (resumeCardPrimary) {
+      resumeCardPrimary.hidden = !card.can_resume;
+      resumeCardPrimary.textContent = card.next_safe_label || 'Kaldığı yerden devam et';
+    }
+    if (resumeCardOpenChat) resumeCardOpenChat.hidden = !card.conversation_id;
+  }
+
+  async function runResumeCardAction(button, fn, { refreshAfter = true } = {}) {
+    if (!resumeCardState || !resumeCardState.job_id) return;
+    const jobId = resumeCardState.job_id;
+    const seq = ++resumeCardActionSeq;
+    const isStale = () => seq !== resumeCardActionSeq || !resumeCardState || resumeCardState.job_id !== jobId;
+    if (button) button.disabled = true;
+    setResumeCardNote('');
+    try {
+      const res = await fn(resumeCardState);
+      if (isStale()) return;
+      if (!res || res.status !== 'ok') {
+        const raw = res && (res.data || res.message);
+        const isTransport = typeof isTransportError === 'function' && isTransportError(raw);
+        if (isTransport && !refreshAfter) {
+          setResumeCardNote('Yanıt alınamadı. İşlem sonucu doğrulanamadı.');
+        } else {
+          setResumeCardNote(isTransport ? 'Bağlantı kesildi; durum yeniden okunuyor…' : String(raw || 'İşlem tamamlanamadı.'));
+        }
+      }
+    } catch (err) {
+      if (isStale()) return;
+      setResumeCardNote(refreshAfter ? 'Bağlantı kesildi; durum yeniden okunuyor…' : 'Yanıt alınamadı. İşlem sonucu doğrulanamadı.');
+    } finally {
+      if (button) button.disabled = false;
+    }
+    if (refreshAfter && !isStale() && typeof loadActiveConversation === 'function') {
+      try { await loadActiveConversation(); } catch (_) {}
+    }
+  }
+
+  resumeCardPrimary?.addEventListener('click', () => runResumeCardAction(
+    resumeCardPrimary,
+    (card) => window.pywebview.api.job_control(String(card.job_id), 'resume'),
+    { refreshAfter: true },
+  ));
+  resumeCardOpenChat?.addEventListener('click', () => runResumeCardAction(
+    resumeCardOpenChat,
+    (card) => window.pywebview.api.chat_select(String(card.conversation_id)),
+    { refreshAfter: true },
+  ));
+  resumeCardOpenFolder?.addEventListener('click', () => runResumeCardAction(
+    resumeCardOpenFolder,
+    (card) => window.pywebview.api.job_control(String(card.job_id), 'open_folder'),
+    { refreshAfter: false },
+  ));
+  resumeCardDismiss?.addEventListener('click', () => {
+    if (resumeCardState?.job_id) resumeCardDismissedId = resumeCardState.job_id;
+    resumeCardActionSeq++;
+    if (resumeCard) resumeCard.hidden = true;
+  });
+
   const envHealth = document.getElementById('envHealth');
   const envHealthList = document.getElementById('envHealthList');
   const envHealthToggle = document.getElementById('envHealthToggle');
@@ -475,13 +656,17 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
     const diag = result?.diagnostics;
     if (diag && diag.age_seconds == null) {
       if (!diag.error) return;
-      result = {status: 'warn', checks: [{id: 'environment_health', status: 'unknown',
+      result = {status: 'warn', checks: [{id: 'environment_health', status: 'warn',
         summary_tr: 'Ortam kontrolü yapılamadı.', fix_tr: "'Yeniden kontrol et' ile tekrar deneyin.",
         detail: String(diag.error)}]};
     }
     const checks = Array.isArray(result?.checks) ? result.checks : [];
     const problems = checks.filter(c => c && c.status && c.status !== 'ok');
-    const status = result?.status === 'blocked' ? 'blocked' : problems.length ? 'warn' : 'ok';
+    // A check that is still running ('unknown') is not a warning on its own: at startup
+    // every agent is being probed, and the card used to flash yellow above the composer
+    // until the probes landed. Unknowns are listed only beside a real warning or block.
+    const actionable = problems.filter(c => c.status === 'warn' || c.status === 'blocked');
+    const status = result?.status === 'blocked' ? 'blocked' : actionable.length ? 'warn' : 'ok';
     const key = JSON.stringify([status, problems.map(c => [c.id, c.status, c.summary_tr, c.fix_tr, c.detail])]);
     if (key === envHealthKey) return;
     envHealthKey = key;
@@ -589,6 +774,7 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
       if ('repair_plan' in data) renderRepairPlanChip(data.repair_plan, data.active_conversation?.id);
       document.getElementById('responseDetail').value = data.preferences?.response_detail || 'short';
       savedResponseDetail = document.getElementById('responseDetail').value;
+      document.body.classList.toggle('detail-technical', savedResponseDetail === 'technical');
       updateAntigravitySafety(data.agents?.antigravity);
       if (data.squad) updateSquadBadge(data.squad, data.active_conversation?.id);
       const conv = data.active_conversation;
@@ -604,6 +790,8 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
       if (!conv) return false;
       conversationLoaded = true;
       currentConvId = conv.id;
+      if ('security_banner' in data) renderSecurityBanner(data.security_banner);
+      if ('resume_card' in data) renderResumeCard(data.resume_card);
       applySpace(conv.space);
       if (typeof refreshAttachChips === 'function') refreshAttachChips();
       chatConvTitle.textContent = conv.title || 'Yeni Sohbet';
@@ -634,9 +822,9 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
       updateJumpBottomBtn();
       if ((!conv.messages || !conv.messages.length) && conv.free) {
         // 27 Nov (live): an empty free conversation opens its own chat, not the first screen again.
-        appendMsg('bot', 'SPES', 'Ücretsiz sohbet açıldı. Bağladığın ücretsiz hesaplarla konuşuyorsun; dosyalarına ve programlarına dokunulmaz.\nAklındakini yaz: sohbet edelim, fikir verelim, birlikte çözelim.', '', 'quartz');
+        appendMsg('bot', 'SPES', 'Ücretsiz sohbet açıldı. Bağladığın ücretsiz hesaplarla konuşuyorsun; dosyalarına ve programlarına dokunulmaz.\nAklındakini yaz: sohbet edelim, fikir verelim, birlikte çözelim.', '', 'spes');
       } else if (!conv.messages || !conv.messages.length) {
-        const welcome = appendMsg('bot', 'SPES', 'Merhaba! Ben SpeS. Doğrudan Antigravity ve Codex ajanlarıyla çalışıyorum.\nÜstteki seçiciden Antigravity, Codex veya Birlikte modunu seçip mesaj gönderebilirsin.', '', 'quartz');
+        const welcome = appendMsg('bot', 'SPES', 'Merhaba! Ben SpeS. Doğrudan Antigravity ve Codex ajanlarıyla çalışıyorum.\nÜstteki seçiciden Antigravity, Codex veya Birlikte modunu seçip mesaj gönderebilirsin.', '', 'spes');
         welcome.dataset.welcome = '1';
       } else {
         syncConversationMessages(conv.messages, true);
@@ -786,6 +974,7 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
       if (result.status !== 'ok') throw new Error(result.data || 'Ayar kaydedilemedi');
       savedResponseDetail = selected;
       document.querySelectorAll('.technical-details').forEach(item => { item.open = selected === 'technical'; });
+      document.body.classList.toggle('detail-technical', selected === 'technical');
     } catch (error) {
       event.target.value = savedResponseDetail;
       logLine('Yanıt ayrıntısı kaydedilemedi: ' + String(error));

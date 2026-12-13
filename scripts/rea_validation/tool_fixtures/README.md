@@ -1,4 +1,4 @@
-# Quartz Tool Workbench Lab & Testbed
+# SpeS Tool Workbench Lab & Testbed
 
 This laboratory workspace contains test fixtures, manifests, and verification utilities for the `core/tool_workbench` system.
 

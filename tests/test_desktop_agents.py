@@ -22,14 +22,14 @@ class DesktopRuntimeTests(unittest.TestCase):
             runtime = CodexRuntime(exe)
             fake = CodexProcess('{"type":"turn.completed","usage":{}}\n')
             from tests.test_project_read import mcp_listing
-            with patch("core.codex_runtime.subprocess.run", return_value=mcp_listing("quartz_desktop")), \
+            with patch("core.codex_runtime.subprocess.run", return_value=mcp_listing("spes_desktop")), \
                     patch("core.codex_runtime.subprocess.Popen", return_value=fake) as popen:
                 runtime.start("test", directory, desktop_connection=connection)
             command = popen.call_args.args[0]
             self.assertIn("read-only", command)
-            self.assertIn("mcp_servers.quartz_desktop", " ".join(command))
+            self.assertIn("mcp_servers.spes_desktop", " ".join(command))
             self.assertNotIn("secret-capability", " ".join(command))
-            self.assertEqual(popen.call_args.kwargs["env"]["QUARTZ_DESKTOP_TOKEN"], "secret-capability")
+            self.assertEqual(popen.call_args.kwargs["env"]["SPES_DESKTOP_TOKEN"], "secret-capability")
             self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", command)
             self.assertIn("features.shell_tool=false",command)
             self.assertIn("features.computer_use=false",command)
@@ -46,19 +46,19 @@ class DesktopRuntimeTests(unittest.TestCase):
             self.assertIn("--sandbox", command)
             self.assertIn("auto", command)
             self.assertNotIn("--dangerously-skip-permissions", command)
-            self.assertEqual(popen.call_args.kwargs["env"]["QUARTZ_DESKTOP_TOKEN"], "secret-capability")
+            self.assertEqual(popen.call_args.kwargs["env"]["SPES_DESKTOP_TOKEN"], "secret-capability")
 
     def test_environment_does_not_mutate_parent(self):
-        with patch.dict(os.environ, {"QUARTZ_DESKTOP_TOKEN": "parent"}):
+        with patch.dict(os.environ, {"SPES_DESKTOP_TOKEN": "parent"}):
             env = connection_environment({"url": "url", "token": "child"})
-            self.assertEqual(os.environ["QUARTZ_DESKTOP_TOKEN"], "parent")
-            self.assertEqual(env["QUARTZ_DESKTOP_TOKEN"], "child")
+            self.assertEqual(os.environ["SPES_DESKTOP_TOKEN"], "parent")
+            self.assertEqual(env["SPES_DESKTOP_TOKEN"], "child")
 
     def test_override_is_valid_toml_without_secret(self):
         import tomllib
         value = codex_mcp_override({"url": "url", "token": "hidden"})
-        parsed = tomllib.loads(value)["mcp_servers"]["quartz_desktop"]
-        self.assertIn("QUARTZ_DESKTOP_TOKEN", parsed["env_vars"])
+        parsed = tomllib.loads(value)["mcp_servers"]["spes_desktop"]
+        self.assertIn("SPES_DESKTOP_TOKEN", parsed["env_vars"])
         self.assertEqual(parsed["default_tools_approval_mode"], "approve")
         self.assertEqual(set(parsed["enabled_tools"]), {"desktop_focus", "desktop_observe", "desktop_act", "desktop_windows", "desktop_switch", "desktop_launch",
             "task_context", "desktop_request_access", "task_wait", "task_message", "task_read_log", "desktop_verify",

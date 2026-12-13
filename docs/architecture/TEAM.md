@@ -8,7 +8,7 @@ değiştirmek yok. Üç alan eşit sorumluluk taşır; satır sayısı eşitliğ
 
 | Sahip | Alan | Yazabileceği dosyalar |
 |---|---|---|
-| Codex | Uygulama sözleşmeleri, korelasyon, yaşam döngüsü, entegrasyon | core/agent_chat.py, multi_agent_service.py, natural_desktop.py, chat_coordination.py, task_outcome.py, run_evidence_store.py, writer_journal.py; main.py/quartz_entry.py yalnız entegrasyonda; ilgili backend testleri; docs/architecture/* |
+| Codex | Uygulama sözleşmeleri, korelasyon, yaşam döngüsü, entegrasyon | core/agent_chat.py, multi_agent_service.py, natural_desktop.py, chat_coordination.py, task_outcome.py, run_evidence_store.py, writer_journal.py; main.py/spes_entry.py yalnız entegrasyonda; ilgili backend testleri; docs/architecture/* |
 | Claude | Sunum sınırı ve frontend ayrıştırma | gui.py, ui/*, assets/workspace.css; test_gui_*, frontend/keyboard/render testleri; docs/CLAUDE_* |
 | Antigravity | Provider/runtime ve süreç maliyeti | core/codex_runtime.py, antigravity_runtime.py, gemini_runtime.py, process_tree.py, async_snapshot.py, low_spec_optimizer.py; ilgili runtime/process/low-spec testleri; docs/ANTIGRAVITY_* |
 

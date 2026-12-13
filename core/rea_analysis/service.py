@@ -21,7 +21,7 @@ from .binary import FormatError, PE
 from .managed import inspect_managed
 from .packages import inspect_pck, inspect_pyinstaller, inspect_zip
 
-PARSER_VERSION = 'quartz-structure-v1'
+PARSER_VERSION = 'spes-structure-v1'
 MAX_INPUT = 128 * 1024 * 1024
 MAX_REPORT = 512 * 1024
 
@@ -95,7 +95,7 @@ class AnalysisService:
                     contents[name] = _semantic_value(value)
             identity[module.__name__] = contents
         raw = json.dumps(identity, sort_keys=True, ensure_ascii=True, allow_nan=False).encode('ascii')
-        return {'provider': 'quartz-builtin-analysis', 'parser_version': PARSER_VERSION, 'schema_version': 1,
+        return {'provider': 'spes-builtin-analysis', 'parser_version': PARSER_VERSION, 'schema_version': 1,
                 'code_sha256': hashlib.sha256(raw).hexdigest(), 'python_bytecode': sys.implementation.cache_tag,
                 'python_version': list(sys.version_info[:3]),
                 'identity_basis': 'loaded-functions-and-parser-constants', 'available': True}
@@ -235,7 +235,7 @@ class AnalysisService:
                 stream.flush()
                 os.fsync(stream.fileno())
             target.revalidate(event, deadline)
-            capture_request = dict(request, operation='builtin-analysis-snapshot', tool_id='quartz-builtin-analysis')
+            capture_request = dict(request, operation='builtin-analysis-snapshot', tool_id='spes-builtin-analysis')
             receipt = capture(str(created), hashlib.sha256(raw).hexdigest(), capture_request, event)
             guard(event, deadline)
             receipt = bounded_json(receipt)

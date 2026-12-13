@@ -81,6 +81,14 @@ class ScenarioTests(unittest.TestCase):
     def test_no_file_is_no_scenario(self):
         self.assertEqual(li.load_scenario(self.root), (None, "senaryo yok"))
 
+    def test_a_scenario_left_under_the_former_name_is_still_read(self):
+        # A job started before the Quartz -> SpeS rename wrote the old file name.
+        (self.root / li.LEGACY_SCENARIO_NAME).write_text('[{"beklenen": "Eski"}]', encoding="utf-8")
+        loaded, why = li.load_scenario(self.root)
+        self.assertEqual((why, loaded["steps"][0]["text"]), ("", "Eski"))
+        (self.root / li.SCENARIO_NAME).write_text('[{"beklenen": "Yeni"}]', encoding="utf-8")
+        self.assertEqual(li.load_scenario(self.root)[0]["steps"][0]["text"], "Yeni", "the new name wins")
+
     def test_a_valid_scenario_is_read_once_with_its_hash(self):
         loaded, why = self.load('{"surum": 1, "adimlar": [{"tikla": "Artır"}, {"beklenen": "Sayı:  1"}]}')
         self.assertEqual(why, "")

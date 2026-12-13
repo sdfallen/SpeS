@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 import threading
+import traceback
 import time
 import unittest
 from unittest.mock import patch
@@ -187,9 +188,31 @@ class AcquisitionSafety(unittest.TestCase):
             threads = [threading.Thread(target=worker, args=(item,)) for item in (self.acquirer, peer)]
             for thread in threads: thread.start()
             for thread in threads: thread.join(10)
-        self.assertEqual(errors, [])
+        # 12 Dec: one Windows run failed here with PermissionError(13) and no clue where it came
+        # from. Show the whole traceback next time.
+        self.assertEqual(errors, [], "".join(line for error in errors for line in traceback.format_exception(error)))
         self.assertEqual(sorted(item["status"] for item in results), ["acquired", "cached"])
         self.assertEqual(len(calls), 1)
+
+    @unittest.skipUnless(os.name == "nt", "Windows byte-range locks are mandatory; POSIX flock is not")
+    def test_waiting_acquirer_does_not_write_into_a_held_lock(self):
+        # A peer holds byte 0 of the (still empty) lock file. The waiting acquirer must keep
+        # waiting until cancelled, not fail with PermissionError by writing into the lock file.
+        import msvcrt
+        self.managed.mkdir(parents=True)
+        lock = self.managed / ".acquire-safe-tool-v1.lock"
+        with lock.open("a+b") as held:
+            held.seek(0)
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
+            try:
+                cancel = threading.Event()
+                threading.Timer(.3, cancel.set).start()
+                with self.assertRaises(CancellationError):
+                    self.acquire(cancel_event=cancel)
+            finally:
+                held.seek(0)
+                msvcrt.locking(held.fileno(), msvcrt.LK_UNLCK, 1)
+        self.assertEqual(self.acquire()["status"], "acquired")
 
     def test_source_prefix_spoof_and_untrusted_redirect_are_rejected(self):
         for source in ("https://github.com.evil.invalid/tool.zip", "https://github.com@evil.invalid/tool.zip"):

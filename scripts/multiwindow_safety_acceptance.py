@@ -19,12 +19,12 @@ from core.desktop_agents import connection_environment
 def main():
     dest=ROOT/"labs"/("multiwindow-safety-"+time.strftime("%Y%m%d-%H%M%S"));dest.mkdir(parents=True)
     exe=ROOT/"build/multiwindow-fixture/MultiWindowFixture.exe"
-    helper=ROOT/"build/desktop-helper/QuartzDesktopMCP.exe"
+    helper=ROOT/"build/desktop-helper/SpeSDesktopMCP.exe"
     backend=NativeDesktopBackend();broker=DesktopBroker(backend);children=[];results=[]
-    old_dir=os.environ.get("QUARTZ_FIXTURE_DIR");old_name=os.environ.get("QUARTZ_FIXTURE_NAME")
-    os.environ["QUARTZ_FIXTURE_DIR"]=str(dest);os.environ["QUARTZ_FIXTURE_NAME"]="LAUNCH"
+    old_dir=os.environ.get("SPES_FIXTURE_DIR");old_name=os.environ.get("SPES_FIXTURE_NAME")
+    os.environ["SPES_FIXTURE_DIR"]=str(dest);os.environ["SPES_FIXTURE_NAME"]="LAUNCH"
     def start(name):
-        child=subprocess.Popen([str(exe)],env={**os.environ,"QUARTZ_FIXTURE_NAME":name});children.append(child)
+        child=subprocess.Popen([str(exe)],env={**os.environ,"SPES_FIXTURE_NAME":name});children.append(child)
         deadline=time.monotonic()+10
         while time.monotonic()<deadline:
             match=[w for w in backend.windows() if w["pid"]==child.pid]
@@ -86,7 +86,7 @@ def main():
         broker.close()
         for child in children:
             if child.poll() is None:child.terminate();child.wait(10)
-        for key,value in (("QUARTZ_FIXTURE_DIR",old_dir),("QUARTZ_FIXTURE_NAME",old_name)):
+        for key,value in (("SPES_FIXTURE_DIR",old_dir),("SPES_FIXTURE_NAME",old_name)):
             if value is None:os.environ.pop(key,None)
             else:os.environ[key]=value
 

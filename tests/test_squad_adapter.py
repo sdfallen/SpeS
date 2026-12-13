@@ -70,7 +70,7 @@ class SquadAdapterTests(unittest.TestCase):
         project.mkdir()
         (project / ".git" / "info").mkdir(parents=True)
         (project / "CLAUDE.md").write_bytes(b"# Original Claude instructions\n")
-        with patch.dict(os.environ, {"QUARTZ_SQUAD_HOME": str(Path(self.tmp.name) / "homes")}):
+        with patch.dict(os.environ, {"SPES_SQUAD_HOME": str(Path(self.tmp.name) / "homes")}):
             adapter = SquadAdapter(project, executable=self.exe)
         home = adapter.workspace_path
         self.assertNotEqual(home, project.resolve())
@@ -109,7 +109,7 @@ class SquadAdapterTests(unittest.TestCase):
         project = Path(self.tmp.name) / "legacy_proj"
         (project / ".squad").mkdir(parents=True)
         self.assertEqual(squad_home(project), project.resolve())
-        with patch.dict(os.environ, {"QUARTZ_SQUAD_HOME": str(Path(self.tmp.name) / "homes")}):
+        with patch.dict(os.environ, {"SPES_SQUAD_HOME": str(Path(self.tmp.name) / "homes")}):
             first, second = Path(self.tmp.name) / "a", Path(self.tmp.name) / "b"
             first.mkdir(); second.mkdir()
             self.assertEqual(squad_home(first), squad_home(first))  # stable per project

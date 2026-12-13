@@ -52,7 +52,7 @@ def prepare(prefix, node=None):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--prefix',type=Path,default=Path(os.environ.get('LOCALAPPDATA') or Path.home())/'Quartz/tools/rea')
+    parser.add_argument('--prefix',type=Path,default=Path(os.environ.get('LOCALAPPDATA') or Path.home())/'SpeS/tools/rea')
     parser.add_argument('--node',type=Path)
     args=parser.parse_args()
     print(json.dumps(prepare(args.prefix,args.node),indent=2))

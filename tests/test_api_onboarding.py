@@ -6,6 +6,7 @@ from unittest.mock import patch
 import assistant
 import config
 import gui
+from core.secret_store import reveal
 
 
 class ProbeCompletions:
@@ -27,18 +28,19 @@ class ApiOnboardingTests(unittest.TestCase):
                 config.save_api_key("nvidia", "nvapi-test-secret-value")
             contents = env.read_text(encoding="utf-8")
             self.assertIn("VOICE_LANGUAGE=tr-TR", contents)
-            self.assertIn("NVIDIA_API_KEY=nvapi-test-secret-value", contents)
+            values = dict(line.split("=", 1) for line in contents.splitlines())
+            self.assertEqual(reveal(values["NVIDIA_API_KEY"]), "nvapi-test-secret-value")
 
     def test_provider_is_activated_only_after_successful_probe(self):
         provider = {"name": "test", "model": "fake", "api_key": "x",
                     "base_url": "http://unused"}
-        quartz = assistant.GitHubAssistant(
+        spes = assistant.GitHubAssistant(
             client=ProbeClient(), provider=provider, history=[])
         with patch.object(assistant, "OpenAI", ProbeClient), \
                 patch.object(assistant, "save_api_key") as save:
-            result = quartz.configure_api("nvidia", "nvapi-test-secret-value")
+            result = spes.configure_api("nvidia", "nvapi-test-secret-value")
         self.assertTrue(result["configured"])
-        self.assertTrue(quartz.health_status()["llm"]["configured"])
+        self.assertTrue(spes.health_status()["llm"]["configured"])
         save.assert_called_once_with("nvidia", "nvapi-test-secret-value")
 
     def test_first_run_panel_uses_password_input(self):
@@ -54,7 +56,8 @@ class ApiOnboardingTests(unittest.TestCase):
             with patch.object(config, "BASE_DIR", directory):
                 config.save_api_key("groq", "gsk-test-secret-value")
             content = (Path(directory) / ".env").read_text(encoding="utf-8")
-            self.assertIn("GROQ_API_KEY=gsk-test-secret-value", content)
+            values = dict(line.split("=", 1) for line in content.splitlines())
+            self.assertEqual(reveal(values["GROQ_API_KEY"]), "gsk-test-secret-value")
             self.assertIn("LLM_PROVIDER=groq", content)
             self.assertNotIn("GITHUB_TOKEN", content)
 

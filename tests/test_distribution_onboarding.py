@@ -73,7 +73,7 @@ class NewMachineTests(unittest.TestCase):
         self.assertNotIn('GEMINI_API_KEY',launch.call_args.kwargs['env'])
         self.assertEqual(service.job['state'],'done')
         self.assertFalse((self.root/'.env').exists())
-        self.assertEqual(json.loads((self.root/'quartz_memory.json').read_text())['cli_connections']['gemini']['backend'],'agy')
+        self.assertEqual(json.loads((self.root/'spes_memory.json').read_text())['cli_connections']['gemini']['backend'],'agy')
 
     def test_install_failure_does_not_launch_login_or_write_connection(self):
         installer=Mock();installer.install.side_effect=ValueError('İmza doğrulanamadı')
@@ -82,7 +82,7 @@ class NewMachineTests(unittest.TestCase):
             service._work('account_agy','gemini','')
         launch.assert_not_called()
         self.assertEqual(service.job['state'],'error')
-        self.assertFalse((self.root/'quartz_memory.json').exists())
+        self.assertFalse((self.root/'spes_memory.json').exists())
 
     def test_pending_login_cannot_launch_duplicate_process(self):
         service=OnboardingService(self.root,installer=Mock())
@@ -144,8 +144,8 @@ class NewMachineTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][1:],['/silent','/install'])
 
     def test_distribution_rejects_private_data_including_nested_browser_profiles(self):
-        source=self.root/'source';source.mkdir();(source/'Quartz.exe').write_bytes(b'exe');(source/'_internal').mkdir()
-        for name in ('.env','quartz_conversations.json','_internal/EBWebView/Default/Cookies'):
+        source=self.root/'source';source.mkdir();(source/'SpeS.exe').write_bytes(b'exe');(source/'_internal').mkdir()
+        for name in ('.env','spes_conversations.json','_internal/EBWebView/Default/Cookies'):
             private=source/name;private.parent.mkdir(parents=True,exist_ok=True);private.write_text('private')
             self.assertEqual(audit_package(source)['status'],'FAIL')
             with self.assertRaises(ValueError):prepare(source,self.root/'release')
@@ -160,7 +160,7 @@ class NewMachineTests(unittest.TestCase):
         self.assertTrue((self.root/'release/release-manifest.json').is_file())
 
     def test_package_secret_detection_reports_rule_never_value(self):
-        source=self.root/'source';source.mkdir();(source/'Quartz.exe').write_bytes(b'test');(source/'_internal').mkdir()
+        source=self.root/'source';source.mkdir();(source/'SpeS.exe').write_bytes(b'test');(source/'_internal').mkdir()
         secret=b'private-fixture-value'
         (source/'_internal/resource.txt').write_bytes(secret)
         result=audit_package(source,[secret])
@@ -168,14 +168,14 @@ class NewMachineTests(unittest.TestCase):
         self.assertNotIn(secret.decode(),json.dumps(result))
 
     def test_release_manifest_detects_added_or_changed_runtime(self):
-        source=self.root/'source';source.mkdir();(source/'Quartz.exe').write_bytes(b'test');(source/'_internal').mkdir()
+        source=self.root/'source';source.mkdir();(source/'SpeS.exe').write_bytes(b'test');(source/'_internal').mkdir()
         with patch('scripts.prepare_distribution.env_secrets',return_value=[]):prepare(source,self.root/'release')
-        exe=self.root/'release/Quartz.exe';exe.write_bytes(b'changed')
+        exe=self.root/'release/SpeS.exe';exe.write_bytes(b'changed')
         self.assertEqual(audit_package(self.root/'release')['status'],'FAIL')
 
     def test_pem_exception_requires_exact_bundled_public_ca_bytes(self):
         import certifi
-        source=self.root/'source';source.mkdir();(source/'Quartz.exe').write_bytes(b'test')
+        source=self.root/'source';source.mkdir();(source/'SpeS.exe').write_bytes(b'test')
         ca=source/'_internal/certifi/cacert.pem';ca.parent.mkdir(parents=True)
         ca.write_bytes(Path(certifi.where()).read_bytes())
         self.assertEqual(audit_package(source)['status'],'PASS')

@@ -145,7 +145,7 @@ class InvestigationToolGateway:
             if (not isinstance(request,dict) or request.get('investigation_id')!=self.session.evidence.id
                     or request.get('target')!=self.session.target.as_dict()
                     or request.get('operation')!='builtin-analysis-snapshot'
-                    or request.get('tool_id')!='quartz-builtin-analysis'
+                    or request.get('tool_id')!='spes-builtin-analysis'
                     or safe_path(request.get('workspace',''))!=self.workspace
                     or not {'read_target','write_workspace'}<=self.policy.effects):
                 raise InvestigationError('invalid-analysis-capture')
@@ -168,7 +168,7 @@ class InvestigationToolGateway:
             actual=payload.get('target_sha256') or (subject.get('sha256') if isinstance(subject,dict) else None)
             if actual!=self.session.target.sha256:raise InvestigationError('analysis-snapshot-wrong-target')
             record=self.session.evidence.ingest_file(source,source_root=self.workspace,
-                expected_sha256=expected_sha256,kind='analysis-snapshot',origin='quartz-builtin-analysis')
+                expected_sha256=expected_sha256,kind='analysis-snapshot',origin='spes-builtin-analysis')
             self.session.target.revalidate(self.session.event,self.session.deadline)
             result={'evidence_ids':[record['evidence_id']],'status':'completed',
                     'level':'SOURCE','instruction_authority':False}

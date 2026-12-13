@@ -293,6 +293,43 @@ DANGEROUS_TOOLS = {
     "steam_install_game",
     "desktop_action",
 }
+# Typing, key presses, clicks, the clipboard and opening addresses or files can
+# do anything the user could do at the keyboard (Win+R and a command, say), so
+# they need the same approval as running a command. Text the model read in a
+# file or a page must never reach the keyboard without the user's yes.
+INPUT_CONTROL_TOOLS = {
+    "type_text",
+    "press_keys",
+    "type_and_enter",
+    "hotkey",
+    "mouse_click",
+    "clipboard_paste",
+    "set_clipboard",
+    "browser_open_url",
+    "open_url",
+}
+DANGEROUS_TOOLS |= INPUT_CONTROL_TOOLS
+# Opening an installed app by name stays quick; a path can start any downloaded
+# program, so smart_open with a path needs the same approval.
+PATH_LAUNCH_TOOLS = {"smart_open"}
+
+
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _strings(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _strings(item)
+
+
+def _launches_a_path(name, arguments) -> bool:
+    if name not in PATH_LAUNCH_TOOLS:
+        return False
+    return any("\\" in text or "/" in text or re.match(r"^\s*[A-Za-z]:", text)
+               for text in _strings(arguments))
 
 # ── Vision wrappers ───────────────────────────────────
 
@@ -842,7 +879,7 @@ TOOLS = {
     "system_shutdown":       ac.system_shutdown,
     "system_restart":        ac.system_restart,
     "system_sleep":          ac.system_sleep,
-    "quartz_mode":           ac.quartz_mode,
+    "spes_mode":           ac.spes_mode,
     "lock_screen":           ac.lock_screen,
     "empty_recycle_bin":     ac.empty_recycle_bin,
     "smart_open":            ac.smart_open,
@@ -930,7 +967,7 @@ for _name in {
     "vscode_open_file", "vscode_open_folder", "set_volume", "mute_volume",
     "mouse_click", "mouse_move", "type_text", "press_keys", "type_and_enter",
     "hotkey", "clipboard_copy", "clipboard_paste", "set_clipboard",
-    "quartz_mode",
+    "spes_mode",
     "steam_open_library", "activate_window",
 }:
     TOOL_RISK_LEVELS[_name] = "write"
@@ -1068,8 +1105,8 @@ def _save_history(history: list) -> None:
 def _intent_hint(msg: str) -> str:
     m = msg.lower().strip()
 
-    if m in {"quartz mode", "quartz modu", "sessiz quartz mode", "spes mode", "spes modu", "sessiz spes mode"}:
-        return "INSTRUCTION: Write this first:\nquartz_mode()"
+    if m in {"spes mode", "spes modu", "sessiz spes mode", "spes mode", "spes modu", "sessiz spes mode"}:
+        return "INSTRUCTION: Write this first:\nspes_mode()"
 
     if "steam" in m or any(word in m for word in ["kütüphane", "oyununu indir"]):
         return (
@@ -1082,8 +1119,8 @@ def _intent_hint(msg: str) -> str:
     greetings = {
         "hey", "hi", "hello", "sup", "yo",
         "merhaba", "selam", "naber",
-        "hey quartz", "hi quartz", "hey spes", "hi spes",
-        "hello quartz", "hello spes",
+        "hey spes", "hi spes", "hey spes", "hi spes",
+        "hello spes", "hello spes",
     }
     if m in greetings:
         return ""
@@ -1103,7 +1140,7 @@ def _intent_hint(msg: str) -> str:
             skill = _extract_query(
                 m, ["install", "mcp",
                     "skill", "the",
-                    "please", "quartz", "spes"])
+                    "please", "spes"])
             if skill:
                 return (
                     "INSTRUCTION: Write this "
@@ -1114,7 +1151,7 @@ def _intent_hint(msg: str) -> str:
             skill = _extract_query(
                 m, ["activate", "connect",
                     "mcp", "skill", "the",
-                    "please", "quartz", "spes"])
+                    "please", "spes"])
             if skill:
                 return (
                     "INSTRUCTION: Write this "
@@ -1143,7 +1180,7 @@ def _intent_hint(msg: str) -> str:
                 "weather", "whats", "what's",
                 "what", "is", "the", "in", "for",
                 "it", "forecast", "temperature",
-                "today", "tomorrow", "quartz", "spes",
+                "today", "tomorrow", "spes",
                 "please", "show", "tell", "me",
                 "get", "current", "outside",
                 "like", "check", "hava", "durumu",
@@ -1201,7 +1238,7 @@ def _intent_hint(msg: str) -> str:
             topic = _extract_query(
                 m, ["research", "search for",
                     "look up", "find info",
-                    "investigate", "quartz", "spes",
+                    "investigate", "spes",
                     "please", "about",
                     "can you"])
             if topic:
@@ -1223,7 +1260,7 @@ def _intent_hint(msg: str) -> str:
                 cmd = _extract_query(
                     m, ["schedule", "task",
                         "at", t, "every",
-                        "daily", "quartz", "spes",
+                        "daily", "spes",
                         "please", "a"])
                 return (
                     "INSTRUCTION: Write this "
@@ -1286,7 +1323,7 @@ def _intent_hint(msg: str) -> str:
 
     if "update" in m or "upgrade" in m:
         if ("yourself" in m
-                or (("quartz" in m or "spes" in m)
+                or (("spes" in m or "spes" in m)
                     and "upgrade" in m)):
             return (
                 "INSTRUCTION: Write this "
@@ -1299,7 +1336,7 @@ def _intent_hint(msg: str) -> str:
             pname = _extract_query(
                 m, ["update", "upgrade",
                     "plugin", "the",
-                    "please", "quartz", "spes"])
+                    "please", "spes"])
             if pname:
                 return (
                     "INSTRUCTION: Write this "
@@ -1310,7 +1347,7 @@ def _intent_hint(msg: str) -> str:
         pname = _extract_query(
             m, ["remove", "uninstall",
                 "delete", "plugin", "the",
-                "please", "quartz", "spes"])
+                "please", "spes"])
         if pname:
             return (
                 "INSTRUCTION: Write this "
@@ -1325,7 +1362,7 @@ def _intent_hint(msg: str) -> str:
     if "rollback" in m:
         pname = _extract_query(
             m, ["rollback", "plugin",
-                "the", "please", "quartz", "spes"])
+                "the", "please", "spes"])
         if pname:
             return (
                 "INSTRUCTION: Write this "
@@ -1384,7 +1421,7 @@ def _intent_hint(msg: str) -> str:
                     "add a note",
                     "note that", "remember",
                     "note", "please",
-                    "quartz", "spes"])
+                    "spes"])
             if content:
                 return (
                     "INSTRUCTION: Write this "
@@ -1392,7 +1429,7 @@ def _intent_hint(msg: str) -> str:
                     f'add_note("{content}")')
         if "my name is" in m:
             name = _extract_query(
-                m, ["my name is", "quartz", "spes",
+                m, ["my name is", "spes",
                     "remember", "please"])
             if name:
                 return (
@@ -1451,7 +1488,7 @@ def _intent_hint(msg: str) -> str:
                 'spotify_control("pause")')
         query = _extract_query(
             m, ["spotify", "play",
-                "please", "quartz", "spes"])
+                "please", "spes"])
         if query:
             return (
                 "INSTRUCTION: Write this "
@@ -1472,7 +1509,7 @@ def _intent_hint(msg: str) -> str:
             m, ["play", "put on",
                 "on youtube", "youtube",
                 "song", "music", "video",
-                "please", "quartz", "spes",
+                "please", "spes",
                 "can you", "for me",
                 "start playing"])
         if query:
@@ -1577,7 +1614,7 @@ def _intent_hint(msg: str) -> str:
     if "search" in m and "google" in m:
         query = _extract_query(
             m, ["search", "google", "for",
-                "please", "quartz", "spes"])
+                "please", "spes"])
         if query:
             return (
                 "INSTRUCTION: Write this "
@@ -1704,6 +1741,11 @@ class AssistantOrchestrator:
             self._provider_manager.probe_async(self._client)
         get_pref = getattr(memory, "get_preference", lambda _k, default=False: default)
         self._safe_mode = bool(get_pref("safe_mode", False))
+        # Two approval modes, like Claude Code. "Onaylı" (the default) asks before
+        # typing, keys, clicks, the clipboard and opening addresses or programs;
+        # "tam yetki" does those without asking. Commands, deleting and system
+        # actions always ask. Never saved: every launch starts in "onaylı".
+        self._full_access = False
         self._tasks = task_engine or TaskEngine(TASKS_FILE)
         self._continuity = continuity_engine or ContinuityEngine(
             OPERATION_CONTEXT_FILE, WORKFLOWS_FILE)
@@ -1746,6 +1788,7 @@ class AssistantOrchestrator:
                 "history_messages": len(self._history),
                 "pending_confirmation": self._confirmations.pending,
                 "safe_mode": self._safe_mode,
+                "full_access": self._full_access,
                 "operation": self._continuity.summary(),
                 "screen_advisor": {
                     "enabled": self._screen_advisor.enabled,
@@ -1807,6 +1850,18 @@ class AssistantOrchestrator:
 
     def cancel_current(self) -> None:
         self._cancel_event.set()
+
+    def set_full_access(self, enabled: bool) -> bool:
+        """Switch between "onaylı" and "tam yetki"; only the desktop window calls this."""
+        self._full_access = bool(enabled)
+        log.info("Computer-use approval mode: %s", "full access" if self._full_access else "ask")
+        return self._full_access
+
+    def _needs_approval(self, name: str, arguments=None) -> bool:
+        if not self._requires_confirmation(name, arguments):
+            return False
+        computer_use = name in INPUT_CONTROL_TOOLS or name in PATH_LAUNCH_TOOLS
+        return not (self._full_access and computer_use)
 
     def set_safe_mode(self, enabled: bool) -> bool:
         self._safe_mode = bool(enabled)
@@ -1874,8 +1929,8 @@ class AssistantOrchestrator:
             return "Bekleyen işlem iptal edildi."
 
         if user_message.casefold().strip() in {
-                "quartz mode", "quartz modu", "sessiz quartz mode", "spes mode", "spes modu", "sessiz spes mode"}:
-            return self._handle_text_tool_call("quartz_mode()")
+                "spes mode", "spes modu", "sessiz spes mode", "spes mode", "spes modu", "sessiz spes mode"}:
+            return self._handle_text_tool_call("spes_mode()")
 
         normalized = user_message.casefold().strip()
         if normalized in {"pencereleri listele", "açık pencereleri göster"}:
@@ -2089,7 +2144,7 @@ class AssistantOrchestrator:
             self._ui_events.append({
                 "type": "blocked", "tool": name, "reason": "safe_mode"})
             return f"Güvenli Mod '{name}' aracını engelledi."
-        if self._requires_confirmation(name):
+        if self._needs_approval(name, display_args):
             self._pending_agent_resume = None
             self._pending_task_id = None
             self._pending_operation_request = self._current_user_message
@@ -2141,10 +2196,11 @@ class AssistantOrchestrator:
         return result
 
     @staticmethod
-    def _requires_confirmation(name: str) -> bool:
+    def _requires_confirmation(name: str, arguments=None) -> bool:
         return (
             name in DANGEROUS_TOOLS
             or _tool_registry.risk(name) in {"destructive", "system"}
+            or _launches_a_path(name, arguments)
         )
 
     def _handle_tool_calls(self, messages, message, tool_calls, system,
@@ -2183,7 +2239,7 @@ class AssistantOrchestrator:
 
         dangerous = [
             item for item in prepared
-            if self._requires_confirmation(item[1])
+            if self._needs_approval(item[1], item[2])
         ]
         if self._safe_mode:
             blocked = [item for item in prepared

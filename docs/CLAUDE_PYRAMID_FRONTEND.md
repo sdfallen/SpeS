@@ -1,8 +1,8 @@
-# Quartz piramidi — Katman 5 sunum sınırı (Claude)
+# SpeS piramidi — Katman 5 sunum sınırı (Claude)
 
 Sahip: Claude. Dal: `claude/pyramid-frontend`.
 Baseline: `047fa6e` (`codex/architecture-pyramid-20261101`, P0). Tree `126f0e7`,
-kullanıcının `quartz-architecture` worktree index'iyle `git write-tree` üzerinden
+kullanıcının `spes-architecture` worktree index'iyle `git write-tree` üzerinden
 eşleşti. Kaynak davranışı PYRAMID.md'ye göre `e2ce872` ile aynı.
 Güncel sözleşme: `docs/architecture/PYRAMID.md` ve `TEAM.md`.
 `docs/CLAUDE_FRONTEND_ARCHITECTURE.md` tarihseldir. Dilim 1'in önceki planı orada,
@@ -63,7 +63,7 @@ Değişiklik (`git diff 047fa6e`):
 - `tests/test_gui_frontend_boundary.py`: `ShellMarkupBoundaryTests` (5 test).
 
 Değişmeyenler: `gui._HTML`, `gui._HTML_BODY`, `_ASSET_ROOT`, `_BRAND_MARK`, `Api`
-(metot adları ve gövdeleri), `QuartzUI`, `workspace.css`, tema, reduced motion,
+(metot adları ve gövdeleri), `SpeSUI`, `workspace.css`, tema, reduced motion,
 Q markası. Mesaj akışı, partial response, sohbet değişimi, model tercihleri,
 izin kartı ve Stop aynı JS ile aynı DOM üzerinde çalışıyor.
 
@@ -139,7 +139,7 @@ Windows'ta tam suite koşulmadı.
 - Test: Script etiketini bozan bir fixture ile non-zero exit.
 - Bu yapılmadan **JS dilimi (dilim 2) başlatılmayacak.**
 
-**IR-2 — `Quartz.spec` hiddenimports'a `'ui.shell'` ekle.**
+**IR-2 — `SpeS.spec` hiddenimports'a `'ui.shell'` ekle.**
 - Neden: Spec, `ui.document/styles/theme`'yi açıkça listeliyor. `ui.shell`,
   `gui`'nin statik import'uyla da bulunur, ama liste tutarlı kalsın.
   Eksik modül paketli uygulamada açılışta `ImportError` verir.

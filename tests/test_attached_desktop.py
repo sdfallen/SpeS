@@ -124,10 +124,10 @@ class WriterRuntimeTests(unittest.TestCase):
         rt = ClaudeRuntime.__new__(ClaudeRuntime)
         args = rt.build_args("danger-full-access", desktop="operator")
         tools = args[args.index("--allowedTools") + 1].split(",")
-        for name in ("Bash", "WebFetch", "mcp__quartz_desktop__desktop_observe", "mcp__quartz_desktop__desktop_act"):
+        for name in ("Bash", "WebFetch", "mcp__spes_desktop__desktop_observe", "mcp__spes_desktop__desktop_act"):
             self.assertIn(name, tools)
         servers = json.loads(args[args.index("--mcp-config") + 1])["mcpServers"]
-        self.assertNotIn("--collaborator-server", servers["quartz_desktop"]["args"])
+        self.assertNotIn("--collaborator-server", servers["spes_desktop"]["args"])
         self.assertTrue(set(OPERATOR_MCP_TOOLS) <= set(tools))
 
     def test_claude_project_writer_cannot_take_the_desktop(self):
@@ -152,11 +152,11 @@ class WriterRuntimeTests(unittest.TestCase):
                               desktop_connection={"url": "http://127.0.0.1:1/tool", "token": "t"})
             command = " ".join(popen.call_args.args[0])
             env = popen.call_args.kwargs["env"]
-        self.assertIn("mcp_servers.quartz_desktop=", command)
+        self.assertIn("mcp_servers.spes_desktop=", command)
         self.assertIn('web_search="live"', command)
         self.assertNotIn("features.shell_tool=false", command)
         self.assertNotIn("t", command.split())  # the token travels in the environment only
-        self.assertEqual(env["QUARTZ_DESKTOP_TOKEN"], "t")
+        self.assertEqual(env["SPES_DESKTOP_TOKEN"], "t")
 
 
 class DispatchAttachTests(unittest.TestCase):
@@ -310,12 +310,12 @@ class EosAttachTests(unittest.TestCase):
     def test_gemini_full_access_writer_keeps_its_tools_and_adds_the_desktop(self):
         settings = self._gemini_settings(full_access=True)
         self.assertNotIn("tools", settings)
-        self.assertIn("quartz-desktop", settings["mcpServers"])
-        self.assertEqual(settings["mcp"]["allowed"], ["quartz-desktop"])
+        self.assertIn("spes-desktop", settings["mcpServers"])
+        self.assertEqual(settings["mcp"]["allowed"], ["spes-desktop"])
 
     def test_gemini_desktop_task_stays_restricted_to_desktop_tools(self):
         settings = self._gemini_settings(full_access=False)
-        self.assertTrue(all(n.startswith("mcp_quartz-desktop_") for n in settings["tools"]["core"]))
+        self.assertTrue(all(n.startswith("mcp_spes-desktop_") for n in settings["tools"]["core"]))
 
 
 class ScreenEvidenceTests(unittest.TestCase):

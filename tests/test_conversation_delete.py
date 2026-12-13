@@ -82,7 +82,7 @@ class ConversationDeleteTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.service.delete_conversation(self.original, confirmed=True)
         self.assertEqual(self.path.read_bytes(), before)
-        self.assertFalse((self.path.parent / 'quartz_deleted_chats').exists())
+        self.assertFalse((self.path.parent / 'spes_deleted_chats').exists())
 
     def test_deleted_terminal_turn_cannot_be_polled_as_stale_chat(self):
         self.service._active_turn = {'status': 'completed', 'conversation_id': self.original}

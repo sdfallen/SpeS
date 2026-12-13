@@ -30,10 +30,10 @@ def write_observer_hooks(directory, web=False):
     hooks = Path(directory)/".agents/hooks.json"
     hooks.parent.mkdir(exist_ok=True)
     command=mcp_command()
-    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/QuartzDesktopMCP.exe"
+    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/SpeSDesktopMCP.exe"
     if not helper.is_file(): raise RuntimeError("Build the observer deny helper before starting coordination")
     shutil.copy2(helper,hooks.parent/"observer-guard.exe")
-    hooks.write_text(json.dumps({"quartz-readonly-observer":{"PreToolUse":[{"matcher":"*","hooks":[
+    hooks.write_text(json.dumps({"spes-readonly-observer":{"PreToolUse":[{"matcher":"*","hooks":[
         {"type":"command","command":r".\observer-guard.exe --web-search-only" if web else r".\observer-guard.exe --deny-tools",
          "timeout":HOOK_TIMEOUT_SECONDS}]}]}}),encoding="utf-8")
     return hooks
@@ -49,7 +49,7 @@ def write_project_read_hooks(directory, roots):
     hooks = Path(directory)/".agents/hooks.json"
     hooks.parent.mkdir(exist_ok=True)
     command=mcp_command()
-    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/QuartzDesktopMCP.exe"
+    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/SpeSDesktopMCP.exe"
     if not helper.is_file(): raise RuntimeError("Build the read guard helper before project inspection")
     clean=[]
     for root in roots:
@@ -60,7 +60,7 @@ def write_project_read_hooks(directory, roots):
     shutil.copy2(helper,hooks.parent/"read-guard.exe")
     # Roots travel in a file beside the guard, never as quoted cmd.exe arguments.
     (hooks.parent/"read-roots.json").write_text(json.dumps({"roots":clean}),encoding="utf-8")
-    hooks.write_text(json.dumps({"quartz-project-read":{"PreToolUse":[{"matcher":"*","hooks":[
+    hooks.write_text(json.dumps({"spes-project-read":{"PreToolUse":[{"matcher":"*","hooks":[
         {"type":"command","command":r".\read-guard.exe --project-read","timeout":HOOK_TIMEOUT_SECONDS}]}]}}),encoding="utf-8")
     return hooks
 
@@ -201,7 +201,7 @@ class ChatCoordination:
             log = ApprovedLog(log_path, plan["project"]["path"])
             squad = SquadAdapter(plan["project"]["path"])
             if not squad.initialized: raise RuntimeError("Bu projede Squad hazır değil. Projeyi önce ekleyin.")
-            agent_ids={provider:"quartz-"+provider+"-"+plan["id"][:10] for provider in ("codex","antigravity")}
+            agent_ids={provider:"spes-"+provider+"-"+plan["id"][:10] for provider in ("codex","antigravity")}
             for agent, client in (("manager","codex"),(agent_ids["codex"],"codex"),(agent_ids["antigravity"],"gemini")):
                 if not any(row.get("id") == agent for row in squad.agents()): squad.join(agent, client=client)
             operator, observer = plan["roles"]["operator"], plan["roles"]["observer"]
@@ -211,12 +211,12 @@ class ChatCoordination:
             self.job = {**plan, "status":"starting", "target":target, "targets":targets, "launches":launches, "log":str(log.path),
                         "seconds":seconds,"task_id":task["id"],"squad_agents":agent_ids,"started_at":time.time(),"events":[],"analysis_rounds":0}
             self.pending = None
-            self.temp = tempfile.TemporaryDirectory(prefix="quartz-log-observer-")
+            self.temp = tempfile.TemporaryDirectory(prefix="spes-log-observer-")
             try:
                 write_observer_hooks(self.temp.name)
                 self.observer_runtime = self.factories[observer]()
                 self.desktop.broker.context_provider = lambda: list(self.notes)
-                self._event("quartz", f"Onay alındı. {len(targets)} pencere, {len(launches)} tek kullanımlık EXE izni ve salt okunur log analizi başlıyor.")
+                self._event("spes", f"Onay alındı. {len(targets)} pencere, {len(launches)} tek kullanımlık EXE izni ve salt okunur log analizi başlıyor.")
                 self._analyze(log.read())
                 cfg = plan["models"][operator]
                 for target in targets:
@@ -233,7 +233,7 @@ class ChatCoordination:
                 self.job["status"] = "failed"
                 self._release(); raise
             self.job["status"] = "running"
-            self.thread = threading.Thread(target=self._watch,args=(log,),daemon=True,name="quartz-coordination")
+            self.thread = threading.Thread(target=self._watch,args=(log,),daemon=True,name="spes-coordination")
             self.thread.start()
             return self.status()
 
@@ -271,7 +271,7 @@ class ChatCoordination:
         note = {"sender":"user","content":str(text)[:4000]}
         self.notes.append(note)
         self.squad.send("manager",self._agent(self.job["roles"]["operator"]),note["content"],task_id=self.job["task_id"])
-        self._event("quartz","Yeni talimat iletildi; onaylı pencere ve yetki değişmedi.")
+        self._event("spes","Yeni talimat iletildi; onaylı pencere ve yetki değişmedi.")
         return self.status()
 
     def _watch(self, log):
@@ -318,7 +318,7 @@ class ChatCoordination:
         except Exception as exc:
             self.job["status"] = "cancelled" if self.cancel.is_set() else "failed"
             if not self.cancel.is_set():
-                self._event("quartz","Başarısız. Koordineli görev durduruldu.\n\n---TEKNIK_AYRINTILAR---\n"+str(exc))
+                self._event("spes","Başarısız. Koordineli görev durduruldu.\n\n---TEKNIK_AYRINTILAR---\n"+str(exc))
         finally:
             self._release()
 

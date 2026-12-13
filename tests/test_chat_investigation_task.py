@@ -225,7 +225,7 @@ class Workbench(ToolWorkbench):
         self.temp = tempfile.TemporaryDirectory()
         root = Path(self.temp.name)
         manifest = ToolManifest('ripgrep', 'Unit fixture', '14.1.1',
-            'https://github.com/quartz-tests/fixture/rg.zip', '14.1.1', 'a' * 64,
+            'https://github.com/spes-tests/fixture/rg.zip', '14.1.1', 'a' * 64,
             'test', ['any'], ['pattern_search'], 'rg.exe', {'search':{'options':{}}})
         super().__init__(managed_dir=root/'managed', workspace_dir=root/'work',
                          catalog=ToolCatalog({manifest.tool_id:manifest}))

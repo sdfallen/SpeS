@@ -28,7 +28,7 @@ def main():
         import base64, io
         from PIL import Image, ImageDraw
         image = Image.new("RGB", (400, 160), "white")
-        ImageDraw.Draw(image).text((20, 40), "MCP TRANSPORT TEST ONLY - QUARTZ 7319", fill="black")
+        ImageDraw.Draw(image).text((20, 40), "MCP TRANSPORT TEST ONLY - SPES 7319", fill="black")
         output = io.BytesIO(); image.save(output, "PNG")
         png = base64.b64encode(output.getvalue()).decode()
         backend.observe = lambda _: {"image_base64": png, "width": 400, "height": 160, "ui": {"elements": []},

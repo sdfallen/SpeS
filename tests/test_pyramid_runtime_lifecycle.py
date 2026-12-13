@@ -66,7 +66,7 @@ class MockProcess:
 
 class PyramidRuntimeLifecycleTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="quartz-lifecycle-test-")
+        self.tmp = tempfile.TemporaryDirectory(prefix="spes-lifecycle-test-")
         self.project_path = Path(self.tmp.name)
         self.fake_codex_exe = self.project_path / "codex.exe"
         self.fake_codex_exe.touch()

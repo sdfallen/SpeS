@@ -1,4 +1,4 @@
-/* Quartz layout and components. Colours come from tokens in ui/styles.py; motion lives in ui/theme.py. */
+/* SpeS layout and components. Colours come from tokens in ui/styles.py; motion lives in ui/theme.py. */
 
 .app { display: flex; height: 100vh; min-width: 0; overflow: hidden; }
 
@@ -54,12 +54,13 @@ select option { background: var(--surface-2); color: var(--text); }
 
 /* Main column --------------------------------------------------------- */
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; background: var(--bg); }
-.topbar { display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 0 0 10px; flex: none; container-type: inline-size; }
-.chat-title-group { min-width: 72px; display: flex; align-items: center; gap: 8px; padding-left: 4px; }
-.chat-conv-title { font: 500 var(--text-md) var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.titlebar-spacer { flex: 1; min-width: 8px; }
-.project-tag { font-size: var(--text-xs); padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
-.status-pill, .squad-badge, .perm-hint { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--text-3); white-space: nowrap; padding: 0 6px; }
+.topbar { display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 0 0 10px; flex: none; container-type: inline-size; overflow: hidden; }
+.space-switch { flex: none; }
+.chat-title-group { flex: 1 1 0; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 8px; padding-left: 4px; }
+.chat-conv-title { font: 500 var(--text-md) var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.titlebar-spacer { flex: 0 1 8px; min-width: 0; }
+.project-tag { font-size: var(--text-xs); padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; flex: none; }
+.status-pill, .squad-badge, .perm-hint { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--text-3); white-space: nowrap; padding: 0 6px; flex: none; }
 .status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); transition: background var(--t-med) var(--ease); }
 .status-pill.online .dot { background: var(--ok); }
 .status-pill.offline .dot { background: var(--danger); }
@@ -68,8 +69,8 @@ select option { background: var(--surface-2); color: var(--text); }
 .icon-btn:hover { background: var(--surface-2); color: var(--text); }
 .icon-btn:active { transform: scale(.94); }
 body.show-panels #btnPanels { background: var(--surface-3); color: var(--text); }
-.win-controls { display: flex; align-self: stretch; margin-left: 6px; }
-.win-btn { width: 44px; display: flex; align-items: center; justify-content: center; color: var(--text-2); transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.win-controls { display: flex; align-self: stretch; margin-left: auto; flex: none; }
+.win-btn { width: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--text-2); transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .win-btn:hover { background: var(--surface-2); color: var(--text); }
 .win-btn.close:hover { background: var(--stop); color: var(--on-stop); }
 .win-btn:focus-visible { outline-offset: -2px; }
@@ -84,10 +85,10 @@ body.screen-control-active #btnDesktopTaskStop { display: none; }
 .desktop-task-copy { min-width: 0; display: flex; flex-direction: column; font-size: var(--text-xs); color: var(--text-2); }
 .desktop-task-copy strong { font-size: var(--text-sm); font-weight: 500; color: var(--text); }
 
-.chat-stage { flex: 1; min-height: 0; position: relative; display: flex; }
+.chat-stage { flex: 1; min-height: 0; position: relative; display: flex; overflow: hidden; }
 .chat { flex: 1; min-width: 0; overflow-y: auto; overflow-anchor: none; padding: 12px max(16px, calc((100% - var(--measure)) / 2)) 20px; display: flex; flex-direction: column; gap: 22px; mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
 
-.empty-state { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+.empty-state { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; gap: 10px; padding: 20px 24px; text-align: center; }
 .chat:empty ~ .empty-state, .chat:has(> .msg[data-welcome="1"]:only-child) ~ .empty-state { display: flex; }
 .chat > .msg[data-welcome="1"] { display: none; }
 .empty-state .q-mark { width: 52px; height: 52px; margin-bottom: 8px; }
@@ -198,7 +199,7 @@ body.screen-control-active #btnDesktopTaskStop { display: none; }
 #msgInput { display: block; width: 100%; padding: 13px 16px 4px; background: transparent; border: 0; resize: none; font-size: var(--text-md); line-height: 1.5; field-sizing: content; min-height: 44px; max-height: 40vh; overflow-y: auto; }
 #msgInput::placeholder { color: var(--text-3); }
 #msgInput:focus-visible { outline: none; }
-.composer-row { display: flex; align-items: center; gap: 6px; padding: 4px 8px 8px; min-width: 0; }
+.composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 8px 8px; min-width: 0; }  /* wraps instead of spilling over the stage at narrow widths or high display scaling */
 .composer-spacer { flex: 1; min-width: 0; }
 .agent-seg-group { position: relative; display: inline-flex; padding: 2px; background: var(--surface-2); border-radius: var(--r-md); flex: none; }
 .seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; background: var(--surface-1); border-radius: 7px; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line); transition: transform var(--t-slow) var(--spring), width var(--t-slow) var(--spring); }
@@ -367,12 +368,17 @@ body.show-panels .inspector { display: flex; }
 .intro-credit strong { font-weight: 600; color: var(--text-2); }
 
 /* Width rules --------------------------------------------------------- */
-/* The conversation title outranks status text when the panel narrows the column. */
-@container (max-width: 720px) { .squad-badge, .perm-hint { display: none; } }
+/* Window controls always stay visible; secondary status chips hide first as topbar narrows (29 Nov). */
+@container (max-width: 1020px) { .perm-hint { display: none; } .team-limits .limit-meter { display: none; } }
+@container (max-width: 920px) { .squad-badge { display: none; } }
+@container (max-width: 780px) { .team-limits { display: none; } .status-pill #statusText { display: none; } }
+@container (max-width: 600px) { .status-pill { display: none; } .win-btn { width: 36px; } }
+@container (max-width: 480px) { .chat-title-group, .titlebar-spacer { display: none; } }
 /* Short windows keep the composer and Stop clear of the start suggestions. */
 @media (max-height: 560px) { .prompt-chips, .empty-state p { display: none; } .empty-state .q-mark { width: 36px; height: 36px; margin-bottom: 2px; } .empty-state h1 { font-size: 19px; } }
 @media (max-width: 1080px) {
-  body.show-panels .inspector { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; box-shadow: var(--shadow-3); }
+  /* Keep fixed right panel below the 52px topbar so window controls stay clickable (29 Nov). */
+  body.show-panels .inspector { position: fixed; top: 52px; right: 0; bottom: 0; max-width: calc(100vw - 56px); z-index: 60; box-shadow: var(--shadow-3); }
   .perm-hint { display: none; }
 }
 @media (max-width: 820px) {
@@ -436,7 +442,7 @@ body.compact .empty-state h1 { font-size: 19px; }
 body.low-spec .diagnostics-card, body.low-spec .diag-progress-fill, body.ui-idle .diagnostics-card, body.ui-idle .diag-progress-fill { transition: none !important; animation: none !important; }
 .coordination-card .pause-note { color: var(--warn); font-weight: 600; }
 
-/* Quartz palette (7 Nov 2026) ------------------------------------------ */
+/* SpeS palette (7 Nov 2026) ------------------------------------------ */
 /* The body carries the still aurora; panels are translucent crystal over it. */
 .main { background: transparent; }
 .sidebar { background: color-mix(in oklab, var(--surface-1) 82%, transparent); border-right-color: var(--line); }
@@ -446,12 +452,12 @@ body.low-spec .diagnostics-card, body.low-spec .diag-progress-fill, body.ui-idle
 .conversation-entry.active { background: linear-gradient(90deg, var(--amethyst-soft), color-mix(in oklab, var(--surface-3) 60%, transparent)); box-shadow: inset 2px 0 0 var(--accent); }
 .empty-state h1 { background: linear-gradient(100deg, var(--text) 20%, var(--agent-agy) 62%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-/* Who speaks: citrine Codex, amethyst Gemini, crystal Quartz. */
+/* Who speaks: citrine Codex, amethyst Gemini, crystal SpeS. */
 .msg-sender-tag { letter-spacing: .08em; }
 .tag-codex { color: var(--agent-codex); }
 .tag-antigravity, .tag-gemini { color: var(--agent-agy); }
-.tag-quartz { color: var(--agent-spes); }
-.tag-quartz::before { background: var(--agent-spes); }
+.tag-spes { color: var(--agent-spes); }
+.tag-spes::before { background: var(--agent-spes); }
 .msg.user .bubble { background: linear-gradient(140deg, var(--amethyst-soft), color-mix(in oklab, var(--surface-2) 88%, transparent)); border: 1px solid color-mix(in oklab, var(--amethyst) 32%, transparent); box-shadow: var(--shadow-1); color: var(--text); }
 .msg.sender-codex .bubble, .msg.sender-antigravity .bubble, .msg.sender-gemini .bubble { padding-left: 13px; border-left: 2px solid color-mix(in oklab, var(--agent-agy) 45%, transparent); }
 .msg.sender-codex .bubble { border-left-color: color-mix(in oklab, var(--agent-codex) 50%, transparent); }
@@ -485,16 +491,16 @@ body.low-spec .diagnostics-card, body.low-spec .diag-progress-fill, body.ui-idle
 .prompt-chip { background: color-mix(in oklab, var(--surface-1) 80%, transparent); }
 .prompt-chip:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--line-strong)); color: var(--text); }
 
-/* Quartz layout (7 Nov 2026, built from scratch) ----------------------- */
-/* Quartz is a team, not one assistant. A slim rail holds navigation; the
+/* SpeS layout (7 Nov 2026, built from scratch) ----------------------- */
+/* SpeS is a team, not one assistant. A slim rail holds navigation; the
    conversations slide out of it as a drawer. The stage gives Codex (citrine)
    and Antigravity (amethyst) a column each, either side of the conversation,
-   with the Quartz crystal conducting at its head. Choosing a column chooses who
+   with the SpeS crystal conducting at its head. Choosing a column chooses who
    you talk to; the crystal means both. The columns run on down the stream as
    two rails, and each agent's message hangs on its own rail. */
 #laneCodex, .lane-codex, .rail-codex, .beam-codex, .chat > .msg.sender-codex { --lane: var(--agent-codex); }
 #laneAgy, .lane-antigravity, .rail-agy, .beam-agy, .chat > .msg.sender-antigravity, .chat > .msg.sender-gemini { --lane: var(--agent-agy); }
-.chat > .msg.sender-quartz, .chat > .msg.bot.sender-bot { --lane: var(--agent-spes); }
+.chat > .msg.sender-spes, .chat > .msg.bot.sender-bot { --lane: var(--agent-spes); }
 #laneClaude, .lane-claude, .chat > .msg.sender-claude { --lane: var(--agent-claude); }
 
 /* Frame: rail | main | inspector. */
@@ -612,11 +618,11 @@ body.sidebar-open .drawer-scrim { opacity: 1; visibility: visible; }
 .chat-stage[data-flow~="codex"] .rail-codex .rail-flow, .chat-stage[data-flow~="antigravity"] .rail-agy .rail-flow { opacity: 1; animation-play-state: running; }
 .chat { position: relative; padding-left: calc(max(16px, calc((100% - var(--measure)) / 2)) + 44px); }
 .chat > .msg { position: relative; }
-.chat > .msg.sender-codex::before, .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before, .chat > .msg.sender-quartz::before, .chat > .msg.bot.sender-bot::before { content: ""; position: absolute; top: 4px; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--lane); box-shadow: 0 0 0 3px var(--bg), 0 0 12px color-mix(in oklab, var(--lane) 55%, transparent); }
+.chat > .msg.sender-codex::before, .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before, .chat > .msg.sender-spes::before, .chat > .msg.bot.sender-bot::before { content: ""; position: absolute; top: 4px; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--lane); box-shadow: 0 0 0 3px var(--bg), 0 0 12px color-mix(in oklab, var(--lane) 55%, transparent); }
 .chat > .msg.sender-codex::before { left: -36.5px; }
 .chat > .msg.sender-claude::before { content: ""; position: absolute; top: 4px; left: -36.5px; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--lane); }
 .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before { left: -20.5px; }
-.chat > .msg.sender-quartz::before, .chat > .msg.bot.sender-bot::before { left: -28.5px; width: 8px; height: 8px; }
+.chat > .msg.sender-spes::before, .chat > .msg.bot.sender-bot::before { left: -28.5px; width: 8px; height: 8px; }
 .chat > .msg.sender-codex::after, .chat > .msg.sender-antigravity::after, .chat > .msg.sender-gemini::after { content: ""; position: absolute; top: 8px; height: 1px; right: calc(100% + 6px); background: linear-gradient(90deg, color-mix(in oklab, var(--lane) 60%, transparent), transparent); }
 .chat > .msg.sender-codex::after { width: 22px; }
 .chat > .msg.sender-antigravity::after, .chat > .msg.sender-gemini::after { width: 6px; }
@@ -654,6 +660,9 @@ body.compact .agent-seg-group { display: inline-flex; }
 /* Environment health card (integration request 9 Nov). Status by tone + icon + text, never colour alone. */
 .env-health { width: min(var(--measure), 100%); margin: 0 0 8px; padding: 8px 10px; border-radius: var(--r-lg);
   border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+/* Sohbet is a conversation, not a project task: project warnings stay in Workspace.
+   A block still shows, because it is why a message cannot start. */
+:root[data-space="chat"] .env-health[data-status="warn"] { display: none; }
 .env-health[data-status="blocked"] { border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 9%, transparent); }
 .env-health-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .env-health-head .msg-badge { margin-right: auto; }
@@ -742,7 +751,7 @@ body.show-preview .preview-pane { display: flex; }
 .preview-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .preview-link-btn { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 1080px) {
-  body.show-preview .preview-pane { position: fixed; top: 0; right: 0; bottom: 0; width: min(100vw, 720px); z-index: 61; box-shadow: var(--shadow-3); }
+  body.show-preview .preview-pane { position: fixed; top: 52px; right: 0; bottom: 0; width: min(100vw, 720px); z-index: 61; box-shadow: var(--shadow-3); }
 }
 
 /* Direction A (13 Nov, user choice): team strip + wide conversation + on-demand work panel.
@@ -820,7 +829,7 @@ body.show-preview .preview-pane { display: flex; }
 .chat { line-height: 1.62; }
 .msg-sender-tag::before, .lane-trail li::before { transform: none; border-radius: 50%; }
 .chat > .msg.sender-codex::before, .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before,
-.chat > .msg.sender-quartz::before, .chat > .msg.bot.sender-bot::before, .chat > .msg.sender-claude::before { transform: none; border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); }
+.chat > .msg.sender-spes::before, .chat > .msg.bot.sender-bot::before, .chat > .msg.sender-claude::before { transform: none; border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); }
 /* Accent swatches are round like every other status mark; no rails before the first message. */
 .swatches button { rotate: none; border-radius: 50%; }
 .chat-stage:has(> .chat:empty) .lane-rails,
@@ -844,8 +853,26 @@ body.show-preview .preview-pane { display: flex; }
 .space-tab { position: relative; z-index: 1; min-width: 92px; height: 28px; padding: 0 12px; border: 0; background: transparent; color: var(--text-3); font: 500 var(--text-sm, 13px)/1 var(--font-ui, inherit); border-radius: 999px; cursor: pointer; transition: color .2s ease; }
 .space-tab[aria-selected="true"] { color: var(--text); }
 .space-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Minimum supported window (360x420): keep space switch and all 4 window buttons inside the topbar (29 Nov). */
+@media (max-width: 560px) {
+  .topbar { padding-left: 6px; gap: 4px; }
+}
+@container (max-width: 420px) {
+  .space-switch { padding: 2px; min-width: 0; flex: 0 1 auto; }
+  .space-thumb { top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); }
+  .space-tab { min-width: 0; height: 26px; padding: 0 8px; font-size: 11.5px; }
+  .win-btn { width: 32px; }
+}
+@container (max-width: 340px) {
+  .space-tab { padding: 0 6px; font-size: 11px; }
+}
 .space-chat-only { display: none; }
 :root[data-space="chat"] .space-chat-only { display: flex; }
+.chat-models { align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.chat-model { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--text-xs); color: var(--text-3); }
+.chat-model[hidden] { display: none; }
+.chat-model select { appearance: none; height: 28px; max-width: 168px; padding: 0 8px; font-size: var(--text-xs); color: var(--text-2); background: color-mix(in oklab, var(--surface-2) 80%, transparent); border: 1px solid var(--line); border-radius: var(--r-md); text-overflow: ellipsis; cursor: pointer; }
+.chat-model select:hover { color: var(--text); }
 :root[data-space="chat"] p.space-chat-only { display: block; }
 :root[data-space="chat"] .space-work-only { display: none; }
 :root[data-space="chat"] .lane-col,
@@ -971,8 +998,13 @@ body.compact .agent-seg-btn { padding: 0 7px; }
    glow), one plain-words promise, large action cards with a title and a hint, a clear door to
    the free chat. Targets stay >= 44 px, focus stays visible, motion respects reduced-motion. */
 .brand { font: 700 18px var(--font-display); letter-spacing: -.01em; }
-.empty-state.face { gap: 12px; padding: 28px 24px 32px; }
-.face-mark { position: relative; width: 104px; height: 104px; margin-bottom: 6px; }
+.empty-state.face { gap: 10px; padding: 20px 24px 24px; justify-content: safe center; overflow-y: auto; }
+/* Avoid showing the small 50px core logo directly above the big 104px hero logo on empty screens (29 Nov). */
+.stream:has(.chat:empty) .core-crystal,
+.stream:has(.chat > .msg[data-welcome="1"]:only-child) .core-crystal { display: none; }
+.stream:has(.chat:empty) .stream-head,
+.stream:has(.chat > .msg[data-welcome="1"]:only-child) .stream-head { padding: 4px 0 2px; }
+.face-mark { position: relative; width: 104px; height: 104px; margin-bottom: 6px; flex: none; }
 .face-mark::before { content: ""; position: absolute; inset: -46px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255,122,89,.30), rgba(91,63,217,.20) 55%, transparent 75%);
   filter: blur(6px); z-index: -1; }
@@ -1007,9 +1039,31 @@ body.compact .agent-seg-btn { padding: 0 7px; }
 .face-link { min-height: 32px; padding: 4px 10px; font-size: var(--text-sm); color: var(--text-2);
   text-decoration: underline; text-underline-offset: 3px; }
 .face-link:hover { color: var(--text); }
-@media (max-height: 640px) { .face-mark, .face-mark .q-mark { width: 64px !important; height: 64px !important; }
-  .empty-state.face h1 { font-size: 26px; } .face-cards { margin-top: 8px; } }
-@media (max-height: 560px) { .face-cards, .face-free { display: none; } }
+@media (max-height: 780px) {
+  .empty-state.face { gap: 8px; padding: 12px 20px 16px; }
+  .face-mark, .face-mark .q-mark { width: 72px !important; height: 72px !important; }
+  .face-mark { margin-bottom: 2px; }
+  .empty-state.face h1 { font-size: 28px; }
+  .face-lede { font-size: var(--text-md); }
+  .empty-state.face .face-cards { margin-top: 10px; gap: 8px; }
+  .prompt-chip.face-card { min-height: 54px; padding: 10px 12px; }
+  .face-free { margin-top: 10px; }
+}
+@media (max-height: 660px) {
+  .empty-state.face { gap: 5px; padding: 6px 16px 8px; }
+  .face-mark, .face-mark .q-mark { width: 38px !important; height: 38px !important; }
+  .face-mark { margin-bottom: 0; }
+  .empty-state.face h1 { font-size: 20px; }
+  .face-lede { font-size: var(--text-sm); line-height: 1.35; }
+  .empty-state.face .face-cards { margin-top: 4px; gap: 6px; }
+  .prompt-chip.face-card { min-height: 44px; padding: 6px 10px; gap: 8px; }
+  .face-card-icon { width: 30px; height: 30px; border-radius: 9px; }
+  .face-card-text b { font-size: var(--text-sm); }
+  .face-card-text small { font-size: 11px; }
+  .face-free { margin-top: 6px; }
+}
+@media (max-height: 560px) { .empty-state.face .face-cards, .empty-state.face .face-free { display: none; } }
+@media (max-width: 680px) { .empty-state.face .face-cards.space-work-only { grid-template-columns: 1fr; } }
 body.compact .face-cards, body.compact .face-free { display: none; }
 body.compact .face-mark, body.compact .face-mark .q-mark { width: 56px !important; height: 56px !important; }
 /* The space rules still decide which cards and doors show (these selectors outrank the layout above). */
@@ -1063,4 +1117,262 @@ body.free-chat .crew-core, body.free-chat .core-beam { display: none !important;
 @media (prefers-reduced-motion: reduce) {
   .prompt-chip.face-card, .face-free-btn { transition: none; }
   .prompt-chip.face-card:hover, .face-free-btn:hover { transform: none; }
+}
+
+/* Faz 3: "Kaldığım yerden devam et" card (30 Nov 2026) */
+.resume-card { display: flex; flex-direction: column; gap: 6px; }
+.resume-card-head { flex-wrap: wrap; gap: 8px; }
+.resume-card-scope { font-size: var(--text-xs); color: var(--text-3); overflow-wrap: anywhere; }
+.resume-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.resume-card-goal { font-size: var(--text-sm); color: var(--text); overflow-wrap: anywhere; }
+.resume-card-meta, .resume-card-note { font-size: var(--text-xs); color: var(--text-2); overflow-wrap: anywhere; }
+.resume-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ── Calm main screen (13 Dec 2026, Ali) ────────────────────────────────────
+   "Daha sade, göze hoş gelen, kullanıcı dostu." One sidebar holds the chats, the
+   project and the tools; the top bar stays quiet; the conversation sits in the
+   middle; the team (Ekip) sits on the right with each agent's 5-hour and weekly
+   limits apart. The rail and the large "Birlikte" crystal are gone: "Kime" in the
+   composer picks who answers, Ekip meaning all three. Narrow stages keep the
+   folded card strip above; the compact window is unchanged. */
+.app { display: flex; }
+.app > .main { flex: 1 1 auto; min-width: 0; }
+
+/* Sidebar: a drawer on narrow windows, docked when there is room. */
+.sidebar, body.sidebar-open .sidebar { left: 0; width: 272px; max-width: calc(100vw - 48px); }
+.side-head { height: 56px; padding: 0 10px 0 16px; }
+.side-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.side-brand .q-mark { width: 26px; height: 26px; flex: none; }
+.side-new { display: flex; align-items: center; gap: 8px; margin: 2px 12px 10px; height: 38px; padding: 0 12px; flex: none; border-radius: var(--r-md); font: 600 var(--text-sm) var(--font); color: var(--text); background: var(--surface-1); border: 1px solid var(--line-strong); box-shadow: var(--shadow-1); transition: background var(--t-fast) var(--ease); }
+.side-new:hover { background: var(--surface-2); }
+.side-new .i { color: var(--accent); }
+.side-foot { display: flex; flex-direction: column; gap: 1px; padding: 8px; flex: none; border-top: 1px solid var(--line); }
+.side-link { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px; border-radius: var(--r-md); font-size: var(--text-sm); color: var(--text-2); text-align: left; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.side-link:hover { background: var(--surface-2); color: var(--text); }
+.side-link > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-link kbd { font: 500 10.5px var(--font); color: var(--text-3); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+body.show-panels #btnPanels, body.show-preview #btnPreview { background: var(--surface-2); color: var(--text); }
+.signature-main { align-items: center; padding: 6px 16px 12px; }
+.signature-main .signature-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0 4px 0 0; border-radius: 50%; letter-spacing: 0; color: var(--accent); background: var(--accent-soft); }
+.side-toggle { margin-right: 2px; }
+@media (min-width: 1100px) {
+  body:not(.show-preview):not(.compact) .sidebar { position: relative; top: auto; bottom: auto; left: auto; z-index: auto; width: 248px; max-width: none; flex: none; transform: none; visibility: visible; box-shadow: none; border-right: 1px solid var(--line); }
+  body:not(.show-preview):not(.compact) .drawer-scrim,
+  body:not(.show-preview):not(.compact) #btnSidebar,
+  body:not(.show-preview):not(.compact) #btnDrawerClose { display: none; }
+}
+
+/* Quiet top bar: the agent limits move to the team panel; technical badges leave. */
+.topbar { border-bottom: 1px solid var(--line); }
+#squadBadge, #permissionSelectionHint { display: none; }
+@media (min-width: 1100px) {
+  :root:not([data-space="chat"]) body:not(.show-preview):not(.show-panels):not(.team-hidden) .team-limits { display: none; }
+}
+.team-panel-btn[aria-pressed="true"] { color: var(--text); background: var(--surface-2); }
+
+/* The crystal head and the rails beside the stream are replaced by "Kime". */
+.stream-head, .lane-rails { display: none; }
+.chat { padding-left: max(16px, calc((100% - var(--measure)) / 2)); }
+.chat > .msg.sender-codex::before, .chat > .msg.sender-antigravity::before, .chat > .msg.sender-gemini::before,
+.chat > .msg.sender-spes::before, .chat > .msg.bot.sender-bot::before, .chat > .msg.sender-claude::before,
+.chat > .msg.sender-codex::after, .chat > .msg.sender-antigravity::after, .chat > .msg.sender-gemini::after { display: none; }
+
+/* Team panel: model settings behind a gear, two limit bars per agent. */
+.team-head, .lane-limits, .lane-gear { display: none; }
+@container (min-width: 820px) {
+  .stage { grid-template-columns: minmax(0, 1fr) 288px; grid-template-rows: auto auto auto auto minmax(0, 1fr); grid-template-areas: "stream head" "stream agy" "stream codex" "stream claude" "stream ."; background: linear-gradient(to left, color-mix(in oklab, var(--surface-1) 70%, transparent) 288px, var(--line) 288px, var(--line) 289px, transparent 289px); }
+  .stream { border-top: 0; }
+  .team-head { grid-area: head; display: flex; flex-direction: column; gap: 4px; padding: 18px 18px 12px; }
+  .lane-col, .lane-claude, .lane-antigravity { position: relative; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 14px 18px 16px; overflow: visible; background: none; border: 0; border-top: 1px solid var(--line); }
+  .lane-col:has(.lane-card[aria-pressed="true"]) { background: color-mix(in oklab, var(--lane) 6%, transparent); }
+  .lane-card, .lane-card[aria-pressed="true"], .lane-card[data-included="true"] { flex: none; padding: 0 34px 0 0; gap: 10px; align-items: flex-start; background: none; border: 0; box-shadow: none; border-radius: 0; }
+  .lane-gem { width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; transform: none; box-shadow: none; }
+  .lane-card:not([data-state="idle"]) .lane-gem { box-shadow: 0 0 0 3px color-mix(in oklab, var(--lane) 24%, transparent); }
+  .lane-name { font: 600 var(--text-md) var(--font); }
+  .lane-state { -webkit-line-clamp: 2; }
+  .lane-gear { position: absolute; top: 9px; right: 12px; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; color: var(--text-3); transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+  .lane-gear:hover, .lane-col[data-settings="open"] .lane-gear { color: var(--text); background: var(--surface-2); }
+  .lane-col .model-selector-pill { display: none; }
+  .lane-col[data-settings="open"] .model-selector-pill { display: flex; flex: none; flex-direction: row; gap: 6px; height: auto; }
+  .lane-col[data-settings="open"] .model-selector-pill select, .lane-col[data-settings="open"] .model-selector-pill select + select { display: block; flex: 1 1 0; min-width: 0; height: 28px; padding: 0 6px; font-size: 11.5px; border-radius: var(--r-sm); }
+  .lane-limits { display: grid; gap: 9px; }
+}
+.team-title { font: 650 var(--text-md) var(--font-display); color: var(--text); }
+.team-sub { font-size: var(--text-xs); line-height: 1.45; color: var(--text-3); }
+.lane-limit { display: grid; gap: 4px; min-width: 0; }
+.lane-limit-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--text-xs); color: var(--text-2); }
+.lane-limit-val { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.lane-limit-bar { display: block; height: 6px; overflow: hidden; border-radius: 99px; background: var(--surface-3); }
+.lane-limit-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--lane); }
+.lane-limit[data-state="warn"] .lane-limit-bar i { background: var(--warn); }
+.lane-limit[data-state="full"] .lane-limit-bar i { background: var(--danger); }
+.lane-limit[data-state="warn"] .lane-limit-val { color: var(--warn); }
+.lane-limit[data-state="full"] .lane-limit-val { color: var(--danger); }
+.lane-limit-note { font-size: 11px; line-height: 1.35; color: var(--text-3); }
+.lane-limit-note:empty { display: none; }
+body.team-hidden .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "stream"; background: none; }
+body.team-hidden .lane-col, body.team-hidden .team-head { display: none; }
+:root[data-space="chat"] .stage.crew { grid-template-rows: minmax(0, 1fr); grid-template-areas: "stream"; background: none; }
+:root[data-space="chat"] .team-head { display: none; }
+
+/* "Kime": who answers this message. It presses the existing agent buttons. */
+.recipient { position: relative; flex: none; }
+.recipient-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px 0 10px; border-radius: 999px; font-size: var(--text-sm); color: var(--text-2); background: var(--surface-2); border: 1px solid var(--line); transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.recipient-btn:hover, .recipient-btn[aria-expanded="true"] { color: var(--text); border-color: var(--line-strong); }
+.recipient-btn b { font-weight: 600; color: var(--text); }
+.recipient-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--lane, var(--accent)); }
+.recipient[data-agent="antigravity"], .recipient-item[data-recipient="antigravity"] { --lane: var(--agent-agy); }
+.recipient[data-agent="codex"], .recipient-item[data-recipient="codex"] { --lane: var(--agent-codex); }
+.recipient[data-agent="claude"], .recipient-item[data-recipient="claude"] { --lane: var(--agent-claude); }
+.recipient[data-agent="collaboration"] .recipient-btn .recipient-dot, .recipient-item.team .recipient-dot { background: conic-gradient(var(--agent-agy) 0 33%, var(--agent-codex) 0 66%, var(--agent-claude) 0); }
+.recipient-menu { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 40; display: flex; flex-direction: column; gap: 2px; width: max-content; min-width: 236px; max-width: min(300px, calc(100vw - 32px)); padding: 6px; background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-3); }
+.recipient-menu[hidden], .recipient-item[hidden] { display: none; }
+.recipient-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r-md); text-align: left; color: var(--text); }
+.recipient-item:hover:not(:disabled), .recipient-item:focus-visible { background: var(--surface-2); }
+.recipient-item[aria-checked="true"] { background: var(--accent-soft); }
+.recipient-item:disabled { opacity: .5; cursor: not-allowed; }
+.recipient-item.team { position: relative; margin-top: 7px; }
+.recipient-item.team::before { content: ""; position: absolute; top: -5px; left: 6px; right: 6px; height: 1px; background: var(--line); }
+.recipient-copy { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.recipient-copy b { font-size: var(--text-sm); font-weight: 600; }
+.recipient-copy small { font-size: var(--text-xs); color: var(--text-3); }
+body.compact .recipient { display: none; }
+body.compact .team-panel-btn { display: none; }
+/* At 820px and below the topbar has no room for this button (the window
+   controls were clipped at 780px), and the team panel only docks above 820px. */
+@container (max-width: 820px) { .team-panel-btn { display: none; } }
+
+/* ── Calm main screen, second pass (13 Dec 2026, Ali) ─────────────────────────
+   "Hâlâ öncekine benziyor, çok karmaşık." The first pass added the new parts on
+   top of the old screen. Now the old parts go: the sidebar keeps chats and four
+   links, the composer keeps Kime, file, mic and send, technical details stay out
+   of sight unless "Yanıt ayrıntısı" is Teknik, expired security warnings fold
+   into one line, and the team cards are short. */
+.signature-main { gap: 8px; font-size: var(--text-sm); letter-spacing: 0; color: var(--text-2); }
+.signature-main .signature-credit { display: none; }
+.signature-main strong { font-weight: 500; color: var(--text-2); letter-spacing: 0; }
+
+/* Technical details: only for people who chose "Teknik". */
+body:not(.detail-technical) .msg-technical { display: none; }
+
+/* Expired security warnings: one line, opened on request. */
+.chat:not(.show-old-alerts) > .msg[data-old-alert="1"] { display: none; }
+.old-alerts-bar { display: flex; align-items: center; gap: 10px; max-width: var(--measure); margin: 4px 0 10px; padding: 8px 12px; font-size: var(--text-xs); line-height: 1.4; color: var(--text-3); border: 1px solid var(--line); border-radius: var(--r-md); background: color-mix(in oklab, var(--surface-1) 60%, transparent); }
+.old-alerts-text { flex: 1; min-width: 0; }
+.old-alerts-toggle { flex: none; padding: 3px 10px; border-radius: 999px; font-size: var(--text-xs); font-weight: 600; color: var(--text-2); border: 1px solid var(--line-strong); }
+.old-alerts-toggle:hover { color: var(--text); background: var(--surface-2); }
+
+/* Team panel: short cards. "Ekipte" sits behind the gear with the models. */
+.lane-limits-none { display: none; font-size: 11.5px; color: var(--text-3); }
+.lane-limits[data-source="none"] .lane-limit { display: none; }
+.lane-limits[data-source="none"] .lane-limits-none { display: block; }
+@container (min-width: 820px) {
+  .crew .lane-col .team-toggle, .crew[data-focus] .lane-col .team-toggle { display: none; }
+  .team-head { padding: 14px 18px 8px; }
+  .lane-col, .lane-claude, .lane-antigravity { gap: 7px; padding: 11px 18px 12px; }
+  .crew[data-focus="collaboration"] .lane-col[data-settings="open"] .team-toggle { display: inline-flex; }
+  .lane-state { -webkit-line-clamp: 1; }
+  .lane-limits { gap: 6px; }
+  .lane-limit { gap: 3px; }
+  .lane-limit-bar { height: 4px; }
+  .lane-limit-note { font-size: 10.5px; }
+}
+
+/* ── Softer corners and frosted glass (13 Dec 2026, Ali) ──────────────────────
+   "Köşeler çok kaba duruyor" and "biraz şeffaflık katabiliriz". Corners settle on
+   one light radius (about 8px) instead of pill shapes; the composer's coloured
+   frame goes quiet. The sidebar, the team panel and the composer become slightly
+   see-through over a faint colour wash, with a blur behind them. The chat itself
+   has no panel, so text sits straight on the dark ground. Low-spec machines and "reduce
+   transparency" keep solid panels. */
+:root, :root[data-theme] { --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-xl: 12px; --glass: color-mix(in oklab, var(--surface-1) 55%, transparent); --glass-edge: color-mix(in oklab, var(--text) 7%, transparent); }
+body {
+  background:
+    radial-gradient(900px 640px at 96% 8%, color-mix(in oklab, var(--amethyst) 22%, transparent), transparent 64%),
+    radial-gradient(760px 560px at 4% 96%, color-mix(in oklab, var(--accent) 15%, transparent), transparent 62%),
+    radial-gradient(620px 420px at 2% 18%, color-mix(in oklab, var(--amethyst) 14%, transparent), transparent 60%),
+    var(--bg);
+}
+
+/* One light radius everywhere instead of pills. */
+.space-switch { border-radius: 9px; }
+.space-thumb { border-radius: 7px; }
+.recipient-btn, .old-alerts-toggle, .security-actions button, .space-hint-btn, .result-open,
+.attach-chip, .free-start, .team-toggle, .msg-badge, .result-tag { border-radius: var(--r-md); }
+.composer, body.compact .composer { border-radius: var(--r-xl); }
+.send-btn { border-radius: var(--r-md); }
+.msg.user .bubble { border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg); }
+.old-alerts-bar { border-radius: var(--r-lg); }
+
+/* Quiet composer frame: a thin neutral line, a soft glow only while typing. */
+.composer { border: 1px solid var(--glass-edge); box-shadow: var(--shadow-1); }
+.composer:focus-within { border-color: color-mix(in oklab, var(--accent) 28%, var(--glass-edge)); box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 12%, transparent), var(--shadow-1); }
+
+/* Frosted panels. */
+.sidebar, body.sidebar-open .sidebar { background: var(--glass); border-right-color: var(--glass-edge); }
+.inspector { background: color-mix(in oklab, var(--surface-1) 72%, transparent); }
+.composer { background: color-mix(in oklab, var(--surface-1) 74%, transparent); }
+.sidebar, .inspector, .composer, .recipient-menu {
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+}
+@container (min-width: 820px) {
+  .stage { background: linear-gradient(to left, var(--glass) 288px, var(--glass-edge) 288px, var(--glass-edge) 289px, transparent 289px); }
+}
+.topbar { border-bottom-color: var(--glass-edge); }
+.side-foot { border-top-color: var(--glass-edge); }
+
+body.low-spec .sidebar, body.low-spec .inspector, body.low-spec .composer, body.low-spec .recipient-menu { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.low-spec .sidebar, body.low-spec .inspector, body.low-spec .composer { background: var(--surface-1); }
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar, .inspector, .composer, .recipient-menu { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
+}
+
+/* ── Floating glass panels (13 Dec 2026, Ali: "nerede buz görünümü?") ─────────
+   The first pass was too faint to notice. Now the sidebar and the team panel
+   float as rounded frosted cards with a gap round them, the hard dividing lines
+   go, and a clearer colour wash sits behind the glass. Narrow and compact
+   windows keep the plain layout. */
+body {
+  background:
+    radial-gradient(820px 620px at 100% 0%, color-mix(in oklab, var(--amethyst) 30%, transparent), transparent 66%),
+    radial-gradient(720px 560px at 0% 100%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 64%),
+    radial-gradient(560px 420px at 0% 12%, color-mix(in oklab, var(--amethyst) 20%, transparent), transparent 62%),
+    radial-gradient(520px 380px at 62% 104%, color-mix(in oklab, var(--agent-codex, var(--amethyst)) 12%, transparent), transparent 62%),
+    var(--bg);
+}
+:root, :root[data-theme] {
+  --glass: color-mix(in oklab, var(--surface-1) 46%, transparent);
+  --glass-edge: color-mix(in oklab, var(--text) 11%, transparent);
+  --glass-sheen: linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, transparent), transparent 42%);
+  --panel-r: 16px;
+}
+.topbar { border-bottom: 0; }
+@media (min-width: 1100px) {
+  body:not(.show-preview):not(.compact) .sidebar {
+    margin: 10px 0 10px 10px; height: calc(100% - 20px); border-radius: var(--panel-r);
+    border: 1px solid var(--glass-edge); background: var(--glass-sheen), var(--glass);
+    box-shadow: 0 18px 48px rgba(0,0,0,.28), inset 0 1px 0 color-mix(in oklab, var(--text) 8%, transparent);
+  }
+  body:not(.show-preview):not(.compact) .side-foot { border-top-color: transparent; }
+}
+@container (min-width: 820px) {
+  .stage { position: relative; padding: 0 10px 10px 0; background: none; }
+  .stage::before {
+    content: ""; position: absolute; top: 0; right: 10px; bottom: 10px; width: 288px; z-index: 0; pointer-events: none;
+    border-radius: var(--panel-r); border: 1px solid var(--glass-edge); background: var(--glass-sheen), var(--glass);
+    box-shadow: 0 18px 48px rgba(0,0,0,.28), inset 0 1px 0 color-mix(in oklab, var(--text) 8%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  }
+  .team-head { position: relative; z-index: 1; }
+  .lane-col, .lane-claude, .lane-antigravity { z-index: 1; }
+  .team-head, .lane-col, .lane-claude, .lane-antigravity { border-top-color: transparent; }
+  .lane-col:has(.lane-card[aria-pressed="true"]) { background: color-mix(in oklab, var(--lane) 9%, transparent); }
+  body.team-hidden .stage::before, :root[data-space="chat"] .stage::before { display: none; }
+}
+.composer { background: var(--glass-sheen), color-mix(in oklab, var(--surface-1) 58%, transparent); border-color: var(--glass-edge); border-radius: var(--panel-r); }
+.space-switch { background: color-mix(in oklab, var(--surface-1) 50%, transparent); border: 1px solid var(--glass-edge); }
+body.low-spec .stage::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
+body.low-spec .sidebar, body.low-spec .composer { background: var(--surface-1) !important; }
+@media (prefers-reduced-transparency: reduce) {
+  .stage::before, .sidebar, .composer { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
 }

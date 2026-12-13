@@ -10,8 +10,8 @@ What this does and does not prove:
 
 * It proves only the generated fixture's failure and subsequent repair re-run.
 * It does not exercise ChatInvestigationTask, an agent, permission continuation,
-  GUI, installed Quartz, or the integrated model-driven repair path.
-* JSON always states quartz_integration_verified=false. Its separate
+  GUI, installed SpeS, or the integrated model-driven repair path.
+* JSON always states spes_integration_verified=false. Its separate
   fixture_fix_rerun_verified flag depends on successful actual child runs.
 
 Usage:  python -X utf8 -B scripts/rea_validation/chat_investigation_scenario.py [--out DIR]
@@ -108,7 +108,7 @@ def run_app(project: Path, *args: str) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description='Standalone generated-app repair experiment; no Quartz integration proof.')
+    parser = argparse.ArgumentParser(description='Standalone generated-app repair experiment; no SpeS integration proof.')
     parser.add_argument('--out', default=None, help='fresh private evidence directory (default: temporary)')
     options = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='standalone-repair-fixture-') as folder:
@@ -123,11 +123,11 @@ def main() -> int:
         evidence = {'schema_version': 2, 'experiment': 'STANDALONE FIXTURE',
                     'subject': 'generated disposable settings app',
                     'repair_performed_by': 'predefined script replacement; no agent or model',
-                    'quartz_integration_verified': False, 'fixture_fix_rerun_verified': False,
+                    'spes_integration_verified': False, 'fixture_fix_rerun_verified': False,
                     'fixture_defect_reproduced': False, 'checkpoint_verified': False,
                     'platform': sys.platform, 'python': sys.version.split()[0],
                     'script_sha256': digest(Path(__file__)), 'status': 'failed',
-                    'limitations': ['No Quartz GUI or packaged acceptance.',
+                    'limitations': ['No SpeS GUI or packaged acceptance.',
                                     'No model-driven investigation or repair acceptance.',
                                     'No permission, continuation, or user acceptance proof.'],
                     'steps': [], 'artifact_sha256': {}}
@@ -229,7 +229,7 @@ def main() -> int:
         with manifest.open('x', encoding='utf-8') as stream:
             json.dump(evidence, stream, indent=2, ensure_ascii=False, allow_nan=False)
         print(json.dumps({'experiment': 'STANDALONE FIXTURE', 'status': evidence['status'],
-                          'quartz_integration_verified': False,
+                          'spes_integration_verified': False,
                           'fixture_fix_rerun_verified': evidence['fixture_fix_rerun_verified'],
                           'manifest': str(manifest), 'manifest_sha256': digest(manifest),
                           'evidence_retained': options.out is not None}, indent=2, ensure_ascii=False))

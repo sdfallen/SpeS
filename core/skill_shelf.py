@@ -43,8 +43,8 @@ class SkillError(ValueError):
 
 
 def default_root() -> Path:
-    return Path(os.getenv("QUARTZ_SKILLS_HOME") or
-                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "Quartz" / "skills")
+    return Path(os.getenv("SPES_SKILLS_HOME") or
+                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "skills")
 
 
 def install_request(text: str) -> dict | None:

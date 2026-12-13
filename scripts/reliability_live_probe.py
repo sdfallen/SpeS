@@ -24,7 +24,7 @@ def writer_probe(via_chat=False, switch_mode=False):
     destination = ROOT/'labs'/(prefix + time.strftime('%Y%m%d-%H%M%S'))
     destination.mkdir(parents=True, exist_ok=False)
     report = {'scope':'Real Codex writer on a disposable authored fixture; not GUI or arbitrary project test execution'}
-    with tempfile.TemporaryDirectory(prefix='quartz-writer-probe-') as folder:
+    with tempfile.TemporaryDirectory(prefix='spes-writer-probe-') as folder:
         root = Path(folder); project = root/'project'; project.mkdir()
         source = project/'arithmetic.py'; source.write_text('def add(a, b):\n    return a - b\n', encoding='utf-8')
         test = project/'test_add.py'
@@ -123,7 +123,7 @@ def main():
     destination = ROOT/'labs'/('reliability-live-' + time.strftime('%Y%m%d-%H%M%S'))
     destination.mkdir(parents=True, exist_ok=False)
     report = {'scope':'Real synthetic CLI chat, not live desktop/UI acceptance', 'providers':{}}
-    with tempfile.TemporaryDirectory(prefix='quartz-reliability-live-') as folder:
+    with tempfile.TemporaryDirectory(prefix='spes-reliability-live-') as folder:
         service = MultiAgentService(projects=[{'id':'fixture','path':folder}])
         chat = AgentChatService(service, Path(folder)/'chat.json')
         try:

@@ -82,6 +82,85 @@ JAVASCRIPT = r"""
   document.getElementById('conversationList')?.addEventListener('click', event => {
     if (event.target.closest?.('.conversation-entry')) setDrawer(false);
   });
+  // Calm main screen (13 Dec 2026, Ali): the team panel on the right can be hidden,
+  // each agent's model settings sit behind a gear, and "Kime" picks who answers.
+  // The picker presses the existing agent buttons, so the agent logic stays in one place.
+  const btnTeamPanel = document.getElementById('btnTeamPanel');
+  function setTeamPanel(open, remember) {
+    document.body.classList.toggle('team-hidden', !open);
+    if (btnTeamPanel) {
+      btnTeamPanel.setAttribute('aria-pressed', open ? 'true' : 'false');
+      btnTeamPanel.title = open ? 'Ekip panelini gizle' : 'Ekip panelini göster';
+    }
+    if (remember) { try { localStorage.setItem('spes.teamPanel', open ? 'open' : 'hidden'); } catch (_) {} }
+  }
+  let teamPanelPref = 'open';
+  try { teamPanelPref = localStorage.getItem('spes.teamPanel') || 'open'; } catch (_) {}
+  setTeamPanel(teamPanelPref !== 'hidden', false);
+  btnTeamPanel?.addEventListener('click', () => setTeamPanel(document.body.classList.contains('team-hidden'), true));
+  document.querySelectorAll('.lane-gear[data-lane-settings]').forEach(gear => {
+    gear.addEventListener('click', () => {
+      const lane = gear.closest('.lane-col');
+      if (!lane) return;
+      const open = lane.dataset.settings !== 'open';
+      lane.dataset.settings = open ? 'open' : 'closed';
+      gear.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  // Tools that moved into Ayarlar (work panel, repair plan) close it so their own panel shows.
+  document.querySelectorAll('[data-close-panels]').forEach(btn => {
+    btn.addEventListener('click', () => { if (document.body.classList.contains('show-panels')) document.getElementById('btnInspectorClose')?.click(); });
+  });
+  const recipientPicker = document.getElementById('recipientPicker');
+  const btnRecipient = document.getElementById('btnRecipient');
+  const recipientMenu = document.getElementById('recipientMenu');
+  const recipientName = document.getElementById('recipientName');
+  const RECIPIENT_NAMES = {antigravity: 'Eos', codex: 'Fides', claude: 'Fatum', collaboration: 'Ekip'};
+  const recipientSeg = agent => document.querySelector(`.agent-seg-btn[data-agent="${agent}"]`);
+  function setRecipientMenu(open) {
+    if (!recipientMenu || !btnRecipient) return;
+    recipientMenu.hidden = !open;
+    btnRecipient.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function syncRecipient() {
+    const active = document.querySelector('.agent-seg-btn.active');
+    const agent = active?.dataset.agent || 'antigravity';
+    if (recipientPicker) recipientPicker.dataset.agent = agent;
+    if (recipientName) recipientName.textContent = RECIPIENT_NAMES[agent] || agent;
+    if (btnRecipient) btnRecipient.title = active?.title || 'Mesajın kime gideceğini seç';
+    recipientMenu?.querySelectorAll('.recipient-item').forEach(item => {
+      const seg = recipientSeg(item.dataset.recipient);
+      item.setAttribute('aria-checked', item.dataset.recipient === agent ? 'true' : 'false');
+      item.disabled = !seg || !!seg.disabled;
+      item.hidden = !seg || !!seg.hidden;
+      item.title = seg?.title || '';
+    });
+  }
+  btnRecipient?.addEventListener('click', event => {
+    event.stopPropagation();
+    syncRecipient();
+    setRecipientMenu(recipientMenu?.hidden !== false);
+  });
+  recipientMenu?.querySelectorAll('.recipient-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const seg = recipientSeg(item.dataset.recipient);
+      if (seg && !seg.disabled) seg.click();
+      setRecipientMenu(false);
+      syncRecipient();
+      btnRecipient?.focus();
+    });
+  });
+  document.addEventListener('click', event => {
+    if (recipientPicker && !recipientPicker.contains(event.target)) setRecipientMenu(false);
+  });
+  document.addEventListener('keydown', function closeRecipientOnEscape(event) {
+    if (event.key === 'Escape' && recipientMenu && !recipientMenu.hidden) { setRecipientMenu(false); btnRecipient?.focus(); }
+  });
+  const recipientSegGroup = document.getElementById('agentSegGroup');
+  if (recipientSegGroup && typeof MutationObserver === 'function') {
+    new MutationObserver(syncRecipient).observe(recipientSegGroup, {subtree: true, attributes: true, childList: true, characterData: true, attributeFilter: ['class', 'disabled', 'hidden', 'title']});
+  }
+  syncRecipient();
   document.getElementById('btnWinMinimize').addEventListener('click', () => window.pywebview.api.minimize());
   let windowMaximized = false;
   const btnWinMaximize = document.getElementById('btnWinMaximize');

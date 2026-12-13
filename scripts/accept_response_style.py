@@ -25,7 +25,7 @@ def main():
     SquadAdapter(workspace).initialize()
     chat = AgentChatService(service, evidence / "conversations.json")
     cases = [
-        ("normal-question", "codex", "Quartz masaüstü kontrolü çalışıyor mu? Bağlam: kaynak testleri geçti ama paketli arayüz testi ekran okuma hatası yüzünden henüz doğrulanmadı. Araç kullanma."),
+        ("normal-question", "codex", "SpeS masaüstü kontrolü çalışıyor mu? Bağlam: kaynak testleri geçti ama paketli arayüz testi ekran okuma hatası yüzünden henüz doğrulanmadı. Araç kullanma."),
         ("technical-error", "antigravity", "Bir testte ElementFromPoint 0x80070057 hatası aldım. Bu ne demek, ne yapacağız? Bu yalnız örnek hata sorusudur; araç kullanma veya dosya değiştirme."),
         ("full-report", "codex", "Kapsamlı bir rapor istiyorum: görev bazlı masaüstü izni, tek operatör ve odak kaybında durdurmanın faydalarını, risklerini ve kabul testlerini açıkla. Araç kullanma; gerçek test yaptığını iddia etme."),
         ("group-discussion", "collaboration", "Codex ve Antigravity: kısa ve anlaşılır sohbet ile tam test kanıtlarını birlikte nasıl koruruz? Biriniz kısa kullanıcı mesajını, diğeriniz kanıt erişimini değerlendirsin. Birbirinizi tekrarlamadan yeni katkı sunun. Bu bir tartışma; araç veya komut çağırmayın."),

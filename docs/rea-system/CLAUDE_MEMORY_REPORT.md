@@ -4,7 +4,7 @@ Tarih: 2026-11-02. Sahip: Claude (Opus). Dal: `claude/rea-memory`.
 
 - Ortak base: `e476c2fbd42c19f050d1a1e896959fe2e3ccd19d`
   (`codex/rea-memory-claude-20261102`). Tree `d1cfc94`, kullanıcının
-  `quartz-rea-claude-memory` worktree index'iyle `git write-tree` üzerinden
+  `spes-rea-claude-memory` worktree index'iyle `git write-tree` üzerinden
   eşleşti. Eski `cbc303b` checkpoint'i bu implementasyonu içermez.
 - Bu teslim: base üzerine tek commit (SHA teslim mesajında).
 - Codex'in agent_chat WIP checkpoint'i alınmadı. Bu bir çalışan EXE dağıtımı değil.

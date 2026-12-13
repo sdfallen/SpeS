@@ -1,0 +1,56 @@
+name: SpeS window screenshots
+
+# Pictures of the real window (gui._HTML) with sample data, so a UI change can be seen
+# before it is merged. Viewing aid only: it never fails a pull request on looks.
+on:
+  pull_request:
+    paths:
+      - 'ui/**'
+      - 'assets/**'
+      - 'gui.py'
+      - 'scripts/ui_screenshot.py'
+      - '.github/workflows/ui-screenshot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spes-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      - name: Take screenshots
+        run: python -B scripts/ui_screenshot.py --out ui-shots
+      - name: Print screenshots into the log
+        # Sample data only. Lets a reviewer without artifact access read the pictures from the job log.
+        shell: python
+        run: |
+          import base64, pathlib
+          for png in sorted(pathlib.Path("ui-shots").glob("*.png")):
+              data = base64.b64encode(png.read_bytes()).decode()
+              print(f"SPES-SHOT-BEGIN {png.name}")
+              for i in range(0, len(data), 8000):
+                  print("SPES-SHOT " + data[i:i + 8000])
+              print(f"SPES-SHOT-END {png.name}")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spes-window-screenshots
+          path: ui-shots/*.png
+          retention-days: 14

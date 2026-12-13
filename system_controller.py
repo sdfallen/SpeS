@@ -1,5 +1,5 @@
 """
-system_controller.py  —  Quartz
+system_controller.py  —  SpeS
 Low-level system operations.
 All bugs fixed:
   - delete_file() now has path protection

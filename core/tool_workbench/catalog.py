@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Union
 from core.tool_workbench.contracts import Capability, ToolManifest
 from core.tool_workbench.errors import IncompatiblePlatformError, ResolutionError
 
-log = logging.getLogger("quartz.workbench.catalog")
+log = logging.getLogger("spes.workbench.catalog")
 
 # Official Pinned Tool Manifests
 BUILTIN_MANIFESTS: Dict[str, ToolManifest] = {

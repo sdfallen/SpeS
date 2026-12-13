@@ -38,6 +38,10 @@ JAVASCRIPT = r"""  let lastUserActivityAt = Date.now();
           safeMode = !!c.safe_mode;
           safeBtn.classList.toggle('active', safeMode);
           document.getElementById('safeLabel').textContent = `Güvenli mod: ${safeMode ? 'açık' : 'kapalı'}`;
+          const fullAccessOn = !!c.full_access;
+          document.getElementById('btnFullAccess')?.classList.toggle('active', fullAccessOn);
+          const fullAccessLabel = document.getElementById('fullAccessLabel');
+          if (fullAccessLabel) fullAccessLabel.textContent = `Bilgisayar kontrolü: ${fullAccessOn ? 'tam yetki' : 'onay ister'}`;
           const operation = c.operation && c.operation.active;
           if (operation) {
             const actionCount = (operation.actions || []).length;
@@ -124,6 +128,7 @@ JAVASCRIPT = r"""  let lastUserActivityAt = Date.now();
             if (st.data.squad) updateSquadBadge(st.data.squad, st.data.active_conversation?.id);
             // The first check lands after startup; without this the card stays hidden.
             if ('environment_health' in st.data) renderEnvironmentHealth(st.data.environment_health);
+            if ('security_banner' in st.data && typeof renderSecurityBanner === 'function') renderSecurityBanner(st.data.security_banner);
             if ('repair_plan' in st.data) renderRepairPlanChip(st.data.repair_plan, st.data.active_conversation?.id);
             const conv = st.data.active_conversation;
             if (conv) {
@@ -174,7 +179,7 @@ JAVASCRIPT = r"""  let lastUserActivityAt = Date.now();
   }
 
   window.addEventListener('pywebviewready', async () => {
-    const welcome = appendMsg('bot', 'SPES', 'Merhaba! Ben SpeS. Doğrudan Antigravity ve Codex ajanlarıyla çalışıyorum.\nÜstteki seçiciden Antigravity, Codex veya Birlikte modunu seçip mesaj gönderebilirsin.', '', 'quartz');
+    const welcome = appendMsg('bot', 'SPES', 'Merhaba! Ben SpeS. Doğrudan Antigravity ve Codex ajanlarıyla çalışıyorum.\nÜstteki seçiciden Antigravity, Codex veya Birlikte modunu seçip mesaj gönderebilirsin.', '', 'spes');
     welcome.dataset.welcome = '1';
     logLine('SpeS UI başlatıldı');
     await loadActiveConversation();

@@ -33,7 +33,13 @@ class FreeChatMixin:
 
     def _free(self) -> FreeChat:
         if self._free_chat_service is None:
-            self._free_chat_service = FreeChat()
+            from core.free_chat import home
+            from core.free_chat_codex import CodexAccountChannel
+            service = getattr(self, "agent_service", None)
+            # The ChatGPT-account channel runs on the app's own CodexRuntime (one owner of Codex
+            # processes); its turns get folders under free_chat\codex-rooms.
+            account = CodexAccountChannel(lambda: getattr(service, "codex", None), home())
+            self._free_chat_service = FreeChat(account=account)
         return self._free_chat_service
 
     def _free_rounds(self) -> dict:
@@ -51,6 +57,8 @@ class FreeChatMixin:
         if action == "connect":
             return free.connect(str(data.get("channel") or ""), str(data.get("key") or ""),
                                 send=bool(data.get("send")), backup=bool(data.get("backup")))
+        if action == "account_login":
+            return free.account_login()
         if action == "disconnect":
             return free.disconnect(str(data.get("channel") or ""))
         if action == "consent":
@@ -86,9 +94,9 @@ class FreeChatMixin:
                 note = self.store.append_message(cid, "assistant", (
                     "Ücretsiz sohbet için henüz bir hesap bağlanmadı. Ücretsiz bağlantılar ekranından "
                     "Gemini, OpenRouter (Kimi) ya da Groq için ücretsiz bir anahtar ekle; SpeS gerisini halleder."),
-                    sender="quartz", metadata={"sender": "quartz", "recipient": "user", "status": "completed",
+                    sender="spes", metadata={"sender": "spes", "recipient": "user", "status": "completed",
                                                "free_chat": True, "sequence": self._next_sequence(self.store.get(cid))})
-                return {"conversation_id": cid, "user_message": user, "assistant_message": note, "agent": "quartz"}
+                return {"conversation_id": cid, "user_message": user, "assistant_message": note, "agent": "spes"}
             rounds = self._free_rounds()
             previous = rounds.get(cid)
             if previous is not None:

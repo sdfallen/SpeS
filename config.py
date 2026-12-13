@@ -8,8 +8,32 @@ import tempfile
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
+# 13 Ara: settings saved under the app's former name (QUARTZ_*) keep working as SPES_*.
+from core.app_paths import adopt_legacy_env  # noqa: E402
+
+adopt_legacy_env()
 
 log = logging.getLogger(__name__)
+
+# Provider keys in .env are stored DPAPI-protected (``dpapi:...``) for this
+# Windows user; turn them back into keys before anything reads them.
+SECRET_ENV_NAMES = ("NVIDIA_API_KEY", "GITHUB_TOKEN", "GROQ_API_KEY")
+
+
+def _reveal_saved_secrets() -> None:
+    from core.secret_store import reveal
+    for name in SECRET_ENV_NAMES:
+        value = os.environ.get(name, "")
+        try:
+            plain = reveal(value)
+        except (OSError, ValueError):
+            log.warning("%s could not be unlocked for this Windows user; enter the key again", name)
+            plain = ""
+        if plain != value:
+            os.environ[name] = plain
+
+
+_reveal_saved_secrets()
 
 # ── GitHub Models (retiring 30 July 2026) ─────────────
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
@@ -64,8 +88,13 @@ def get_llm_provider() -> dict:
 
 def save_api_key(provider: str, api_key: str) -> None:
     """Persist one API key without exposing it to logs or chat history."""
+    from core.secret_store import protect
     variable = {"nvidia": "NVIDIA_API_KEY", "github": "GITHUB_TOKEN",
                 "groq": "GROQ_API_KEY"}[provider]
+    api_key = str(api_key or "").strip()
+    # One key, one line: a line break would add other settings to .env.
+    if not api_key or any(ch in api_key for ch in "\r\n\x00"):
+        raise ValueError("Geçersiz API anahtarı")
     env_path = os.path.join(BASE_DIR, ".env")
     lines = []
     if os.path.exists(env_path):
@@ -74,10 +103,18 @@ def save_api_key(provider: str, api_key: str) -> None:
     replaced = False
     for index, line in enumerate(lines):
         if line.strip().startswith(variable + "="):
-            lines[index] = f"{variable}={api_key}"
+            lines[index] = f"{variable}={protect(api_key)}"
             replaced = True
+        else:
+            # Keys saved by an older SpeS in plain text are protected on this write too.
+            for other in SECRET_ENV_NAMES:
+                if line.strip().startswith(other + "="):
+                    value = line.split("=", 1)[1].strip()
+                    if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
+                        value = value[1:-1]
+                    lines[index] = f"{other}={protect(value)}"
     if not replaced:
-        lines.append(f"{variable}={api_key}")
+        lines.append(f"{variable}={protect(api_key)}")
     provider_replaced = False
     for index, line in enumerate(lines):
         if line.strip().startswith("LLM_PROVIDER="):
@@ -131,9 +168,9 @@ BASE_DIR = (
 )
 LOG_FILE     = os.path.join(BASE_DIR, "assistant.log")
 HISTORY_FILE = os.path.join(BASE_DIR, "chat_history.json")
-TASKS_FILE   = os.path.join(BASE_DIR, "quartz_tasks.json")
-OPERATION_CONTEXT_FILE = os.path.join(BASE_DIR, "quartz_operation.json")
-WORKFLOWS_FILE = os.path.join(BASE_DIR, "quartz_workflows.json")
+TASKS_FILE   = os.path.join(BASE_DIR, "spes_tasks.json")
+OPERATION_CONTEXT_FILE = os.path.join(BASE_DIR, "spes_operation.json")
+WORKFLOWS_FILE = os.path.join(BASE_DIR, "spes_workflows.json")
 SEARCH_INDEX_FILE = os.path.join(BASE_DIR, "local_search_index.json")
 LOG_MAX_BYTES = int(os.getenv("LOG_MAX_BYTES", str(2 * 1024 * 1024)))
 LOG_BACKUP_COUNT = int(os.getenv("LOG_BACKUP_COUNT", "5"))

@@ -10,8 +10,8 @@
 
 ## 1. Tespit Edilen Gerçek Kusurlar (Reproduced Defects)
 
-1. **`quartz_entry.py` Zorla Çıkış Kusuru (`os._exit(0)`):**
-   - Packaged entry point (`quartz_entry.py`), GUI kapandığında backend thread'ini gözlenebilir şekilde `join()` etmeden doğrudan `os._exit(0)` çağırıyordu. Bu durum arka plandaki observation thread'lerinin, writer claim'lerinin ve disk flush işlemlerinin yarım kalmasına yol açıyordu.
+1. **`spes_entry.py` Zorla Çıkış Kusuru (`os._exit(0)`):**
+   - Packaged entry point (`spes_entry.py`), GUI kapandığında backend thread'ini gözlenebilir şekilde `join()` etmeden doğrudan `os._exit(0)` çağırıyordu. Bu durum arka plandaki observation thread'lerinin, writer claim'lerinin ve disk flush işlemlerinin yarım kalmasına yol açıyordu.
 2. **`main.py` SIGTERM ile Süreç Öldürme Kusuru:**
    - IPC `"shutdown"` eylemi tetiklendiğinde `_shutdown()` fonksiyonu 0.5 saniye uyuyup `os.kill(os.getpid(), signal.SIGTERM)` çağırıyordu. Windows üzerinde `SIGTERM` doğrudan `TerminateProcess` çağrısına karşılık geldiğinden, Python'ın `atexit` zinciri, socket kapanışı ve sahipli süreç temizliği tamamen atlanıyordu.
 3. **`IPCServer.stop()` Bileşen Korunmasızlığı (Single Failure Cascade):**
@@ -42,7 +42,7 @@
   - `stop()`: Yalnızca gerçekten oluşturulmuş (`not None`) singleton'ları temizler. Başlatılmamış olanlar `"skipped": "not_instantiated"` olarak makbuza işlenir. Temizlenen referanslar `None` değerine çekilir.
   - `get_ipc_server()`, `stop_backend()` ve `_handle_signal` kooperatif koordinatöre bağlandı.
 
-### C. `quartz_entry.py`
+### C. `spes_entry.py`
 - `start_backend_thread()` tarafından başlatılan `backend_thread` referansı saklandı.
 - GUI penceresi kapandıktan sonra backend henüz durdurulmamışsa kooperatif stop talebi iletilir.
 - `backend_thread.join(timeout=8.0)` ile gözlenebilir join gerçekleştirilir.
@@ -84,7 +84,7 @@
 
 - **SOURCE:** Tüm değişiklikler yalnızca Antigravity worktree'sinde (`C:\Users\LENAVO\.codex\worktrees\quartz-final-antigravity`) yapılmıştır.
 - **BUILT:** Bağımsız PyInstaller build veya paketleme yapılmamıştır. Codex koordinasyonundaki ortak build'e devredilmiştir.
-- **LIVE:** Kullanıcının canlı çalışma alanı veya kurulu `Quartz.exe` dosyasına doğrudan müdahale edilmemiştir.
+- **LIVE:** Kullanıcının canlı çalışma alanı veya kurulu `SpeS.exe` dosyasına doğrudan müdahale edilmemiştir.
 
 ---
 
@@ -101,6 +101,6 @@
 
 Gerektiğinde değişiklikler şu komutlarla tamamen geri alınabilir:
 ```bash
-git checkout 2c57a49 -- main.py quartz_entry.py
+git checkout 2c57a49 -- main.py spes_entry.py
 rm core/shutdown.py tests/test_cooperative_shutdown.py docs/architecture/ANTIGRAVITY_FINALIZATION_REPORT.md
 ```

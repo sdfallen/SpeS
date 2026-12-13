@@ -35,7 +35,7 @@ def main():
     try:
         windows={}
         for name in "ABC":
-            child=subprocess.Popen([str(exe)],env={**os.environ,"QUARTZ_FIXTURE_DIR":str(destination),"QUARTZ_FIXTURE_NAME":name});children.append(child)
+            child=subprocess.Popen([str(exe)],env={**os.environ,"SPES_FIXTURE_DIR":str(destination),"SPES_FIXTURE_NAME":name});children.append(child)
             deadline=time.monotonic()+10
             while time.monotonic()<deadline:
                 matches=[w for w in desktop.windows() if w["pid"]==child.pid]

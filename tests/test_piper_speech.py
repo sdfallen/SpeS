@@ -92,7 +92,7 @@ class CleanTextTests(unittest.TestCase):
 
     def test_voice_lives_under_local_app_data(self):
         with patch.dict("os.environ", {"LOCALAPPDATA": r"C:\Veri", "SPES_PIPER_DIR": ""}):
-            self.assertEqual(voice_root(), Path(r"C:\Veri") / "Quartz" / "voice")
+            self.assertEqual(voice_root(), Path(r"C:\Veri") / "SpeS" / "voice")
 
 
 class PiperSpeechTests(unittest.TestCase):
@@ -206,7 +206,7 @@ class SpeechEndpointTests(unittest.TestCase):
                                          headers={"Authorization": "Bearer " + self.gateway.token})
         with urllib.request.urlopen(request, timeout=3) as response:
             body = json.loads(response.read())
-        self.assertEqual((body["api"], body["speech"]), (6, True))
+        self.assertEqual((body["api"], body["speech"]), (7, True))
 
     def test_stopping_the_gateway_closes_piper(self):
         self.gateway.stop()

@@ -276,7 +276,7 @@ class ApplicationLearning:
             if key in self.jobs:
                 return
             self.jobs[key] = {'state': 'queued', 'knowledge': None}
-        threading.Thread(target=self._work, args=(path,), daemon=True, name='quartz-app-learning').start()
+        threading.Thread(target=self._work, args=(path,), daemon=True, name='spes-app-learning').start()
 
     def note_operation(self, value, **kwargs):
         """Record verified runtime telemetry (elevation, UIPI, focus, observation, verified_actions)."""

@@ -21,6 +21,28 @@ def make_chat(directory, *, claude_ready=True):
     return chat
 
 
+# A background turn can take far longer on a busy Windows CI runner than here. A fixed
+# few-second wait let the test go on while the turn still ran: its patches were already
+# gone, so the turn reached the real code with mocks (12 Dec: "cannot pickle RLock",
+# "'running' != 'completed'"). Wait for the turn's own worker to end instead; the cap only
+# keeps a really hung turn from hanging the suite.
+TURN_WAIT_SECONDS = 60
+
+
+def wait_for_turn(chat, timeout=TURN_WAIT_SECONDS):
+    deadline = time.monotonic() + timeout
+    with chat._lock:
+        workers = list(chat._worker_threads.values())
+    for worker in workers:
+        worker.join(max(0.0, deadline - time.monotonic()))
+    while time.monotonic() < deadline:
+        turn = chat._active_turn or {}
+        if turn.get("status") not in {"running", "cancelling"} and not turn.get("worker_pending"):
+            break
+        time.sleep(0.02)
+    return chat._active_turn
+
+
 class TeamRun:
     def __init__(self, chat, reply_words=6):
         self.calls, self.lock, self.active = [], threading.Lock(), {"max": 0, "now": 0}
@@ -51,10 +73,7 @@ class TeamRun:
         with patch.object(self.chat, "_execute_codex_bubble", side_effect=self.codex), \
              patch.object(self.chat, "_execute_antigravity_bubble", side_effect=self.agy):
             self.chat.send_message(text, agent="collaboration", **send_kwargs)
-            deadline = time.monotonic() + 5
-            while self.chat._active_turn.get("status") == "running" and time.monotonic() < deadline:
-                time.sleep(0.02)
-        return self.chat._active_turn
+            return wait_for_turn(self.chat)
 
 
 class PersonaTests(unittest.TestCase):
@@ -173,11 +192,86 @@ class TeamTurnTests(unittest.TestCase):
 
     def test_who_answers_small_talk(self):
         from core.team_turn import addressed_agents
-        self.assertEqual(addressed_agents("Merhaba"), ["claude"])
+        everyone = ["claude", "codex", "antigravity"]
+        # Nobody named: the whole team answers (live 29 Nov: only the lead replied to these).
+        for text in ("Merhaba", "nabıyonuz", "hepinize sordum", "napıyonuz lan"):
+            self.assertEqual(addressed_agents(text), everyone, text)
+        self.assertEqual(addressed_agents("Claude değil, hepinize sordum"), everyone)
+        # Fides 29 Nov: the group word is the subject of the sentence, one agent is addressed.
+        self.assertEqual(addressed_agents("Eos, herkesin fikrini sen özetle."), ["antigravity"])
+        self.assertEqual(addressed_agents("Fides, herkesin kullanabileceği bir örnek ver."), ["codex"])
+        self.assertEqual(addressed_agents("Claude, hepinize sorduğum soruyu sen özetle."), ["claude"])
+        self.assertEqual(addressed_agents("Claude değil, Eos herkesin fikrini sen özetle."), ["antigravity"])
+        self.assertEqual(addressed_agents("Claude değil, Eos sen söyle"), ["antigravity"])
+        self.assertEqual(addressed_agents("Sadece Claude değil, Eos da söylesin"), ["claude", "antigravity"])
+        self.assertEqual(addressed_agents("Claude değil mi bu?"), ["claude"])
+        self.assertEqual(addressed_agents("Claude değil, yalnız Eos, ne dersiniz?"), ["antigravity"])
+        self.assertEqual(addressed_agents("Claude değil, Fides ve Eos, ne düşünüyorsunuz?"), ["codex", "antigravity"])
+        self.assertEqual(addressed_agents("Claude değil, siz ne dersiniz?"), everyone)
+        self.assertEqual(addressed_agents("Evet Claude"), ["claude"])
         self.assertEqual(addressed_agents("selam beyler"), ["claude", "codex", "antigravity"])
         self.assertEqual(addressed_agents("Eos sen ne dersin?"), ["antigravity"])
         self.assertEqual(addressed_agents("Fides ve Eos, nasılsınız?"), ["claude", "codex", "antigravity"])
         self.assertEqual(addressed_agents("Fides bugün nasıl?"), ["codex"])
+
+    def _chat_with_failing(self, failing, text="Merhaba", raises=True, full=()):
+        with tempfile.TemporaryDirectory() as directory:
+            chat = make_chat(directory)
+            chat._limit_cache = (float("inf"), set(full))
+            run = TeamRun(chat)
+            record = run._record
+
+            def maybe_fail(agent, kwargs):
+                reply = record(agent, kwargs)
+                if agent not in failing:
+                    return reply
+                if raises:
+                    raise RuntimeError("quota exceeded")
+                return ""
+
+            run._record = maybe_fail
+            turn = run.run(text)
+            chat._diagnostics.close()
+            messages = chat.store.get(turn["conversation_id"])["messages"]
+        return run.calls, turn, [m for m in messages if m["role"] == "assistant"]
+
+    def test_the_others_still_answer_when_one_agent_fails(self):
+        for failing, raises in ((("claude",), True), (("claude",), False), (("antigravity",), True),
+                                (("codex",), False)):
+            with self.subTest(failing=failing, raises=raises):
+                calls, turn, bubbles = self._chat_with_failing(failing, raises=raises)
+                self.assertEqual(sorted(c["agent"] for c in calls), ["antigravity", "claude", "codex"])
+                failed = [m for m in bubbles if m["metadata"].get("status") == "failed"]
+                self.assertEqual([m["metadata"]["sender"] for m in failed], list(failing))
+                self.assertTrue(failed[0]["content"])
+                self.assertEqual(turn["status"], "partial")  # some answered, not all
+                if failing == ("claude",):
+                    self.assertTrue(all("ŞÖYLE DEDİ" not in c["prompt"] for c in calls))
+
+    def test_a_ruled_out_agent_is_never_called(self):
+        for text, expected in (("Claude değil, yalnız Eos, ne dersiniz?", ["antigravity"]),
+                               ("Claude değil, Fides ve Eos, ne düşünüyorsunuz?", ["antigravity", "codex"])):
+            calls, turn, _ = self._chat_with_failing((), text=text)
+            self.assertEqual((sorted(c["agent"] for c in calls), turn["status"]), (expected, "completed"), text)
+
+    def test_a_turn_where_everyone_answers_completes(self):
+        for text, count in (("Merhaba", 3), ("Eos sen ne dersin?", 1)):
+            calls, turn, _ = self._chat_with_failing((), text=text)
+            self.assertEqual((len(calls), turn["status"]), (count, "completed"), text)
+
+    def test_a_turn_where_nobody_answers_fails(self):
+        calls, turn, bubbles = self._chat_with_failing(("claude", "codex", "antigravity"))
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(turn["status"], "failed")
+        self.assertEqual([m["metadata"]["status"] for m in bubbles], ["failed"] * 3)
+
+    def test_a_named_unavailable_agent_is_not_replaced_by_another(self):
+        calls, turn, bubbles = self._chat_with_failing((), text="Eos sen ne dersin?", full=("antigravity",))
+        self.assertEqual(calls, [])
+        self.assertEqual(len(bubbles), 1)
+        self.assertEqual(bubbles[0]["metadata"]["sender"], "spes")
+        self.assertIn("Eos şu an kullanılamıyor", bubbles[0]["content"])
+        self.assertEqual(turn["status"], "partial")
 
     def test_task_turn_only_the_lead_writes_and_checks_run_in_parallel(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -2,7 +2,7 @@
 
 Bu, önceki derlenmiş ikili/motor çözümleme görevinden ayrı bir üretim görevidir. Önceki filtrenin engellediği içeriği yeniden üretmen veya onu başka ifadelerle sürdürmen istenmiyor. Bu görevde executable açma/çözümleme, disassembly/decompilation, debugger/injection, uygulama tersine mühendisliği veya araç edinimi yapmayacaksın. Konu yerel Python/JSON veri modeli, kanıt kökeni, kalıcı bilgi tutarlılığı, öğrenilmiş prosedürlerin doğrulanması ve otomatik testlerdir.
 
-Quartz için Codex ve Gemini ile paralel çalışıyorsun. Model tercihi Claude Opus5.5. Senin kritik ürün alanın, sistemin gerçekten neyi öğrendiğini ve hangi koşullarda güvenebileceğini belirleyen production memory/evidence altyapısıdır. Yalnız danışmanlık veya rapor istemiyoruz; kod, regresyon ve gerçek kalıcılık/process testleri teslim et.
+SpeS için Codex ve Gemini ile paralel çalışıyorsun. Model tercihi Claude Opus5.5. Senin kritik ürün alanın, sistemin gerçekten neyi öğrendiğini ve hangi koşullarda güvenebileceğini belirleyen production memory/evidence altyapısıdır. Yalnız danışmanlık veya rapor istemiyoruz; kod, regresyon ve gerçek kalıcılık/process testleri teslim et.
 
 ## Doğru başlangıç
 

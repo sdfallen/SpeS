@@ -106,7 +106,7 @@ class CollaborationModelTests(unittest.TestCase):
 
     def run_worker(self, completed):
         squad = MagicMock()
-        squad.agents.return_value = [{"id": "quartz-codex"}, {"id": "quartz-antigravity"}]
+        squad.agents.return_value = [{"id": "spes-codex"}, {"id": "spes-antigravity"}]
         with patch.object(self.service, "_squad", return_value=squad), \
              patch.object(self.service, "dispatch_codex", side_effect=[
                  {"run": {"id": "analysis"}, "task": {"id": "task1"}},

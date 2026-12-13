@@ -1,4 +1,4 @@
-"""Measure full owned process-tree CPU and RAM for Quartz pyramid runtimes.
+"""Measure full owned process-tree CPU and RAM for SpeS pyramid runtimes.
 
 Profiles:
 - Idle: base Python process tree before runtime initialization
@@ -47,7 +47,7 @@ def run_benchmark():
     }
 
     # 2. Startup Profile (Instantiate runtimes + probe cache)
-    with tempfile.TemporaryDirectory(prefix="quartz-bench-") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix="spes-bench-") as tmp_dir:
         tmp_path = Path(tmp_dir)
         fake_codex = tmp_path / "codex.exe"
         fake_codex.touch()
@@ -137,7 +137,7 @@ def main():
         return 0
 
     print("=" * 70)
-    print("QUARTZ PYRAMID RUNTIME & PROCESS TREE EFFICIENCY BENCHMARK")
+    print("SPES PYRAMID RUNTIME & PROCESS TREE EFFICIENCY BENCHMARK")
     print("=" * 70)
     for profile, data in results.items():
         print(f"\n[{profile.upper()}] ({data.get('status')})")

@@ -7,16 +7,16 @@ using System.Drawing;
 // Owned, isolated acceptance fixture. No network, documents or settings.
 class MultiWindowFixture {
     [STAThread] static void Main() {
-        string dir=Environment.GetEnvironmentVariable("QUARTZ_FIXTURE_DIR");
-        string name=Environment.GetEnvironmentVariable("QUARTZ_FIXTURE_NAME") ?? "LAUNCH";
+        string dir=Environment.GetEnvironmentVariable("SPES_FIXTURE_DIR");
+        string name=Environment.GetEnvironmentVariable("SPES_FIXTURE_NAME") ?? "LAUNCH";
         if (String.IsNullOrEmpty(dir)) {
             // Direct, single-window diagnostic launch; normal A/B/C harness
             // still supplies its own isolated output directory.
-            dir=Path.Combine(Path.GetTempPath(),"QuartzPixelFixture");
+            dir=Path.Combine(Path.GetTempPath(),"SpeSPixelFixture");
             Directory.CreateDirectory(dir);
         }
         if (!Directory.Exists(dir)) return;
-        var form=new Form {Text="Quartz Multiwindow Fixture " + name, Width=700, Height=420};
+        var form=new Form {Text="SpeS Multiwindow Fixture " + name, Width=700, Height=420};
         var result=new Label {Text="Clicks: 0",Location=new Point(40,240),Width=600,Height=40};
         var button=new Button {Text="TEST BUTTON "+name,Location=new Point(200,100),Width=250,Height=85};
         int count=0;

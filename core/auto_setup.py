@@ -3,7 +3,7 @@
 The user asked that nobody installing SpeS should have to install or open anything else: every
 resource is set up with SpeS and removed with SpeS; what is left to the person is signing in to
 their accounts and using the app. SpeS installs, by itself and in the background, the official
-command-line tools its agents use into its own private folder (``%LOCALAPPDATA%\\Quartz\\bin``):
+command-line tools its agents use into its own private folder (``%LOCALAPPDATA%\\SpeS\\bin``):
 
 - Codex CLI (``@openai/codex``) and Claude Code (``@anthropic-ai/claude-code``) from the npm
   registry with a private Node.js runtime from nodejs.org (core.cli_installer: pinned hosts,
@@ -14,7 +14,7 @@ Fides 27 Nov (FS6): one clear first choice. "Geliştirme araçlarını hazırla"
 size said beforehand) authorises the setup, and SpeS then finishes it by itself on later starts
 too; "Yalnız ücretsiz sohbet" downloads nothing. Reading the status never starts anything. A stop
 request ends the setup after the tool being installed (a running npm/download is not torn
-midway); the uninstaller removes the private folder (installer/Quartz.iss).
+midway); the uninstaller removes the private folder (installer/SpeS.iss).
 """
 from __future__ import annotations
 
@@ -63,11 +63,8 @@ class AutoSetup:
         return state if isinstance(state, dict) else {}
 
     def _save(self, state):
-        try:
-            self.state_path.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write_json(self.state_path, state)
-        except OSError:
-            pass
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(self.state_path, state)
 
     def consented(self) -> bool:
         return bool(self._state().get("consent"))
@@ -150,7 +147,10 @@ class AutoSetup:
                 failed.pop(tool, None)
             else:
                 failed[tool] = {"at": self.clock(), "message": outcome}
-            self._save(state)
+            try:
+                self._save(state)
+            except OSError:
+                pass
             with self.lock:
                 if outcome is None:
                     self.live["done"].append(tool)

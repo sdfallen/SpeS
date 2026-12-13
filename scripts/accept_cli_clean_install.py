@@ -20,10 +20,10 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     empty = root / 'empty-app'; empty.mkdir(exist_ok=True)
     environment = {k:v for k,v in os.environ.items() if not any(t in k.upper() for t in ('API_KEY','TOKEN','SECRET','PASSWORD'))}
-    environment.update(QUARTZ_CLI_ROOT=str(root/'bin'), PATH=os.path.join(os.environ.get('SystemRoot',r'C:\Windows'),'System32'),
+    environment.update(SPES_CLI_ROOT=str(root/'bin'), PATH=os.path.join(os.environ.get('SystemRoot',r'C:\Windows'),'System32'),
                        LOCALAPPDATA=str(root/'LocalAppData'), CODEX_HOME=str(root/'empty-codex-home'),
                        NPM_CONFIG_USERCONFIG=str(root/'empty.npmrc'), NPM_CONFIG_CACHE=str(root/'npm-cache'))
-    for name in ('QUARTZ_CODEX_PATH','QUARTZ_GEMINI_PATH','QUARTZ_ANTIGRAVITY_PATH'):
+    for name in ('SPES_CODEX_PATH','SPES_GEMINI_PATH','SPES_ANTIGRAVITY_PATH'):
         environment.pop(name,None)
     evidence = {'scope':'Real Node/npm install and CLI --version; no authentication or model request', 'providers':{}}
     with patch.dict(os.environ,environment,clear=True), patch('core.cli_installer.app_root',return_value=empty), patch('core.cli_installer.shutil.which',return_value=None):

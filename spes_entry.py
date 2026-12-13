@@ -1,5 +1,5 @@
 """
-quartz_entry.py
+spes_entry.py
 Main entry point for SpeS exe.
 Starts backend + GUI together.
 Shows in taskbar.
@@ -26,7 +26,7 @@ def log(msg: str):
     """Write to log file."""
     try:
         log_path = os.path.join(
-            BASE_DIR, "quartz_entry.log")
+            BASE_DIR, "spes_entry.log")
         ts = time.strftime("%H:%M:%S")
         with open(log_path, "a") as f:
             f.write(f"[{ts}] {msg}\n")
@@ -59,7 +59,7 @@ def start_backend_thread():
             log(f"Backend error: {exc}")
 
     thread = threading.Thread(
-        target=run_backend, name="quartz-backend", daemon=False)
+        target=run_backend, name="spes-backend", daemon=False)
     thread.start()
     return thread
 
@@ -73,8 +73,8 @@ def start_gui():
             configure_webview_environment()
         except Exception:
             pass
-        from gui import QuartzUI
-        app = QuartzUI()
+        from gui import SpeSUI
+        app = SpeSUI()
         log("GUI created successfully")
         app.run()
         return app
@@ -92,7 +92,7 @@ def start_gui():
             messagebox.showerror(
                 "SpeS Error",
                 f"Failed to start GUI:\n{e}\n\n"
-                f"Check quartz_entry.log for details."
+                f"Check spes_entry.log for details."
             )
             root.destroy()
         except Exception:
@@ -133,7 +133,7 @@ def finish_backend(backend_thread, app=None):
 
 
 if __name__ == "__main__":
-    if '--quartz-overlay' in sys.argv:
+    if '--spes-overlay' in sys.argv:
         from core.screen_overlay import run_overlay_child
         run_overlay_child()
         sys.exit(0)
@@ -144,7 +144,23 @@ if __name__ == "__main__":
         log("SpeS is already running; its window was brought to the front.")
         show_running_window()
         sys.exit(0)
+    # 13 Ara: the app was called Quartz. Move its data to the SpeS names before anything opens a
+    # data file; on failure nothing moved stays moved and SpeS does not start on empty data.
+    from core.app_paths import MigrationError, adopt_legacy_env, migrate_legacy
+    adopt_legacy_env()
+    try:
+        moved = migrate_legacy(BASE_DIR)
+    except MigrationError as exc:
+        log(f"Legacy data migration failed: {exc}")
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, str(exc), "SpeS", 0x10)
+        except Exception:
+            pass
+        sys.exit(1)
     log("=" * 40)
+    for old, new in moved:
+        log(f"Migrated legacy data: {old} -> {new}")
     log("SpeS Entry Point Started")
     log(f"BASE_DIR: {BASE_DIR}")
     log(f"Frozen: {getattr(sys, 'frozen', False)}")

@@ -1,6 +1,6 @@
 """
 scripts/tool_workbench_acquire_demo.py
-Demonstration script for Quartz Tool Workbench.
+Demonstration script for SpeS Tool Workbench.
 Resolves, acquires, and executes ripgrep from GitHub against a test target.
 """
 
@@ -21,10 +21,10 @@ from core.tool_workbench.workbench import ToolWorkbench
 
 def main():
     print("=" * 60)
-    print("  Quartz Tool Workbench — Acquisition & Execution Demo")
+    print("  SpeS Tool Workbench — Acquisition & Execution Demo")
     print("=" * 60)
 
-    with tempfile.TemporaryDirectory(prefix="quartz_demo_") as temp_dir:
+    with tempfile.TemporaryDirectory(prefix="spes_demo_") as temp_dir:
         managed_dir = Path(temp_dir) / "managed"
         workspace_dir = Path(temp_dir) / "workspaces"
         target_path = Path(temp_dir) / "sample_binary.bin"

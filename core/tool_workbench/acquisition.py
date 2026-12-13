@@ -35,8 +35,8 @@ _CHUNK = 64 * 1024
 
 
 def get_default_managed_dir() -> Path:
-    root = os.environ.get("QUARTZ_MANAGED_TOOLS_ROOT")
-    return Path(root) if root else Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Quartz" / "tools" / "workbench"
+    root = os.environ.get("SPES_MANAGED_TOOLS_ROOT")
+    return Path(root) if root else Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SpeS" / "tools" / "workbench"
 
 
 def _no_links(path: Path) -> Path:
@@ -232,9 +232,10 @@ class ToolAcquirer:
         # OS-held lock is shared by separate ToolAcquirer instances/processes.
         lock = _no_links(root / (".acquire-" + manifest.tool_id + "-" + manifest.pinned_revision + ".lock"))
         with lock.open("a+b") as stream:
-            stream.seek(0, 2)
-            if stream.tell() == 0:
-                stream.write(b"0"); stream.flush()
+            # Nothing is written to the lock file. Windows may lock byte 0 of an empty file, and
+            # its locks are mandatory: a peer that wrote a placeholder byte here could hit byte 0
+            # just after another acquirer locked it (the C runtime appends as seek + write), and
+            # that write failed with PermissionError(13) outside the retry below.
             while True:
                 check()
                 try:

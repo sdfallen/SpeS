@@ -12,13 +12,14 @@ from pathlib import Path
 from core.space_policy import normalize as normalize_space, space_of
 
 from core.atomic_json import atomic_write_json, load_json
+from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODEL
 
 
 class ConversationStore:
     DEFAULT_MODELS = {
         "antigravity": {
-            "model": "gemini-3.8-flash-medium",
-            "effort": "medium",
+            "model": ANTIGRAVITY_DEFAULT_MODEL,
+            "effort": ANTIGRAVITY_DEFAULT_EFFORT,
         },
         "codex": {
             "model": "gpt-6.1-sol",
@@ -79,11 +80,30 @@ class ConversationStore:
                 self._preferences["permission_level"] = "full"
             for cdata in self._conversations.values():
                 if isinstance(cdata, dict):
+                    self._normalize_legacy_ids(cdata)
                     cdata["models"] = self._normalize_models(cdata.get("models"))
                     cdata.setdefault("sessions", {"antigravity": None, "codex": None})
                     cdata["permission_level"] = "full"
             if not self._conversations:
                 self.create(title="Yeni Sohbet")
+
+    @staticmethod
+    def _normalize_legacy_ids(cdata):
+        """Eski adla ("quartz") kaydedilmiş gönderen/alıcı kimliklerini yeni ada ("spes") çevirir."""
+        from core.app_paths import normalize_sender
+        if "agent" in cdata:
+            cdata["agent"] = normalize_sender(cdata["agent"])
+        for message in cdata.get("messages") or []:
+            if not isinstance(message, dict):
+                continue
+            for key in ("sender", "recipient"):
+                if key in message:
+                    message[key] = normalize_sender(message[key])
+            meta = message.get("metadata")
+            if isinstance(meta, dict):
+                for key in ("sender", "recipient"):
+                    if key in meta:
+                        meta[key] = normalize_sender(meta[key])
 
     def _save(self):
         with self._lock:
@@ -146,7 +166,7 @@ class ConversationStore:
                     recovered.append({'conversation_id':cid, 'message_id':msg.get('id')})
             if not recovered:
                 return {'status':'unchanged', 'messages':[], 'automatic_replay':False}
-            backup = self.path.parent / '.quartz' / 'recovery' / (uuid.uuid4().hex + '.json')
+            backup = self.path.parent / '.spes' / 'recovery' / (uuid.uuid4().hex + '.json')
             # Copy the original JSON rather than normalized/in-memory content.
             original = load_json(self.path, None)
             if not isinstance(original, dict):
@@ -300,7 +320,7 @@ class ConversationStore:
                         "models": self._normalize_models(previous.get("models")),
                         "sessions": {"antigravity": None, "codex": None},
                         "created_at": now, "updated_at": now, "messages": []}
-            backup = self.path.parent / "quartz_deleted_chats" / (uuid.uuid4().hex + ".json")
+            backup = self.path.parent / "spes_deleted_chats" / (uuid.uuid4().hex + ".json")
             atomic_write_json(backup, {"deleted_at": time.time(), "active_id": self._active_id,
                                       "conversations": removed})
             atomic_write_json(self.path, {"active_id": active, "conversations": remaining,
@@ -420,7 +440,7 @@ class ConversationStore:
                 "id": msg_id,
                 "conversation_id": conversation_id,
                 "role": role,  # "user", "assistant", "system"
-                "sender": resolved_sender,  # "user", "codex", "antigravity", "quartz"
+                "sender": resolved_sender,  # "user", "codex", "antigravity", "spes"
                 "recipient": meta.get("recipient", "user" if role == "assistant" else "all"),
                 "sequence": meta.get("sequence"),
                 "squad_task_id": meta.get("squad_task_id"),

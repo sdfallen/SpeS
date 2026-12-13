@@ -32,7 +32,7 @@ from core.tool_workbench.errors import (
     TimeoutExpiredError,
 )
 
-log = logging.getLogger("quartz.workbench.execution")
+log = logging.getLogger("spes.workbench.execution")
 
 _DISALLOWED_SHELL_CHARS = re.compile(r"[\r\n;&|<>`$]")
 
@@ -41,7 +41,7 @@ class ToolExecutor:
     """Manages isolated subprocess lifecycles with process-tree tracking and resource bounds."""
 
     def __init__(self, workspace_root: Optional[Path] = None):
-        self._workspace_root = self._plain_path(Path(workspace_root) if workspace_root else Path(tempfile.gettempdir()) / "quartz_workbench_runs")
+        self._workspace_root = self._plain_path(Path(workspace_root) if workspace_root else Path(tempfile.gettempdir()) / "spes_workbench_runs")
         self._workspace_root.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._active_processes: Dict[str, Dict[str, Any]] = {}
@@ -315,7 +315,7 @@ class ToolExecutor:
         job = record.get("job")
         if job:
             return job.empty()
-        if getattr(process, '_quartz_tree_discovery_incomplete', False) is True:
+        if getattr(process, '_spes_tree_discovery_incomplete', False) is True:
             return False
         import psutil
         for child in record["children"].values():
@@ -351,7 +351,7 @@ class ToolExecutor:
                     os.killpg(process.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
-            process._quartz_pending_children = list(record["children"].values())
+            process._spes_pending_children = list(record["children"].values())
             stop_process_tree(process, timeout=.1)
 
     def _release_when_clean(self, request_id, record):
@@ -385,7 +385,7 @@ class ToolExecutor:
         hash_deadline = time.monotonic() + 2.0
         # Output is evidence even for stdout-only tools. New exclusive files cannot overwrite tool results.
         for stream, content in output.items():
-            candidate = run / ("quartz-" + stream + "-" + uuid.uuid4().hex + ".bin")
+            candidate = run / ("spes-" + stream + "-" + uuid.uuid4().hex + ".bin")
             with candidate.open("xb") as handle:
                 handle.write(content)
         entries = 0

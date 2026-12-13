@@ -1,6 +1,6 @@
 # Notion ajan yüzeyi kaldırma — 2026-11-01
 
-Kullanıcı Notion'ı Quartz arayüzünden de kaldırmayı istedi. Hafıza/MCP
+Kullanıcı Notion'ı SpeS arayüzünden de kaldırmayı istedi. Hafıza/MCP
 bağlantısı, kayıtlı sohbetler ve arşivlenen prototip kaynakları korunur.
 
 ## Kaynak
@@ -26,7 +26,7 @@ bağlantısı, kayıtlı sohbetler ve arşivlenen prototip kaynakları korunur.
 - Helper derlendikten sonra gerçek yerel koordinasyon modülü: 22 test OK,
   skip yok. İlk suite'deki skip'ler ayrı koşuyla giderildi, skip0 suite denmez.
 - JS syntax OK; Python syntax 234 dosya OK.
-- Kurulu eski Quartz iki pencereyle açık. Dış IPC istemcisi same-process
+- Kurulu eski SpeS iki pencereyle açık. Dış IPC istemcisi same-process
   auth nedeniyle canlı görev durumunu alamadı; güvenlik aşılmadı. Açık
   kullanıcı uygulaması zorla kapatılmadı.
 
@@ -40,22 +40,22 @@ bağlantısı, kayıtlı sohbetler ve arşivlenen prototip kaynakları korunur.
   gerçek pencere/piksel kabulü değildir.
 - Kanıt ui-removal-packaged-code.json; derleme logu ui-removal-build.log,
   koordinasyon tekrarının logu ui-removal-coordination.log.
-- Kurulu Quartz.exe iki süreç/pencereyle açık kaldı. Yeni paket henüz
+- Kurulu SpeS.exe iki süreç/pencereyle açık kaldı. Yeni paket henüz
   kullanıcı dist klasörüne alınmadı, eski paket/user data değiştirilmedi.
-- Kullanıcıdan iki Quartz penceresini normal kapatması istendi. Kapanış
+- Kullanıcıdan iki SpeS penceresini normal kapatması istendi. Kapanış
   doğrulandıktan sonra eski dist yedeklenip mevcut kullanıcı dosyaları
   korunarak yeni paket alınmalı; hash readback ve mümkünse yeni pencere
   UIA/görsel kabul yapılmalı. Notion masaüstü uygulamasını kapatma.
 
 ## Yedekli dağıtım tamamlandı
 
-Kullanıcı iki Quartz penceresini normal kapattığını bildirdi. Süreç yokluğu
+Kullanıcı iki SpeS penceresini normal kapattığını bildirdi. Süreç yokluğu
 tekrar doğrulandı; paket kod doğrulaması yeniden geçti. Eski dist klasörü
 `C:\Users\LENAVO\.codex\backups\quartz-before-notion-ui-removal-20261101T161854Z`
 altına korunarak taşındı. 42 kullanıcı dosyası yeni pakete kopyalandı,
 önce/sonra bütün hash'ler eşleşti. Eski kurulum silinmedi.
 
-Yeni EXE: `C:\Users\LENAVO\Desktop\Jarvis config\dist\Quartz\Quartz.exe`.
+Yeni EXE: `C:\Users\LENAVO\Desktop\Jarvis config\dist\SpeS\SpeS.exe`.
 SHA256: e2af66ddd7572acf6a2a5722c9530f6a999fd13d5b321cad9b2e004400c7fb0f.
 
 Gerçek yeni uygulama açıldı. Canlı accessibility ağacıyla Notion ajan

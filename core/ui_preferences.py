@@ -12,7 +12,7 @@ ALLOWED = {"theme": ("dark", "light", "system"), "crystal": ("rose", "citrine", 
 
 def preferences_path() -> Path:
     base = os.environ.get("LOCALAPPDATA") or str(Path.home())
-    return Path(base) / "Quartz" / "ui-preferences.json"  # folder name kept: holds saved preferences
+    return Path(base) / "SpeS" / "ui-preferences.json"  # folder name kept: holds saved preferences
 
 
 def load_ui_preferences(path=None) -> dict:

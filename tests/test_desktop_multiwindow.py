@@ -98,12 +98,12 @@ class LaunchTests(unittest.TestCase):
             with patch.object(backend,"validate_input_session"),patch.object(backend,"identity",return_value=current),patch.object(backend,"is_foreground",return_value=True):
                 with self.subTest(field=field),self.assertRaises(PermissionError):backend._before_input(target)
     def test_operator_hook_rejects_other_tools_and_integrations(self):
-        self.assertTrue(operator_tool_allowed({"tool_name":"mcp_quartz-desktop_desktop_switch"}))
-        self.assertTrue(operator_tool_allowed({"tool_name":"call_mcp_tool","tool_input":{"ServerName":"quartz-desktop","ToolName":"desktop_switch"}}))
-        self.assertTrue(operator_tool_allowed({"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"quartz-desktop","ToolName":"desktop_windows"}}}))
+        self.assertTrue(operator_tool_allowed({"tool_name":"mcp_spes-desktop_desktop_switch"}))
+        self.assertTrue(operator_tool_allowed({"tool_name":"call_mcp_tool","tool_input":{"ServerName":"spes-desktop","ToolName":"desktop_switch"}}))
+        self.assertTrue(operator_tool_allowed({"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"spes-desktop","ToolName":"desktop_windows"}}}))
         self.assertFalse(operator_tool_allowed({"toolCall":{"name":"run_command","args":{"CommandLine":"anything"}}}))
         self.assertFalse(operator_tool_allowed({"tool_name":"call_mcp_tool","tool_input":{"ServerName":"other","ToolName":"desktop_switch"}}))
-        for name in ("run_command","read_file","desktop_switch","mcp_other_desktop_switch","mcp_quartz-desktop_shell"):
+        for name in ("run_command","read_file","desktop_switch","mcp_other_desktop_switch","mcp_spes-desktop_shell"):
             self.assertFalse(operator_tool_allowed({"tool_name":name}))
         self.assertFalse(operator_tool_allowed(None))
     def test_executable_hash_identity_and_arguments(self):

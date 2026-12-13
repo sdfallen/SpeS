@@ -108,13 +108,13 @@ class GeminiRuntime(AntigravityRuntime):
             cmd = mcp_command()
             # Gemini's core allowlist enforcement outranks trusted MCP rules.
             # Explicit names allow our capability without enabling shell/files.
-            settings["tools"] = {"core": ["mcp_quartz-desktop_" + tool["name"] for tool in TOOLS]}
+            settings["tools"] = {"core": ["mcp_spes-desktop_" + tool["name"] for tool in TOOLS]}
             if full_access and not tool_guard:
                 # A Tam Yetki writer keeps its own shell, file and web tools and adds the desktop.
                 settings.pop("tools")
-            settings["mcp"] = {"allowed": ["quartz-desktop"]}
-            settings["mcpServers"] = {"quartz-desktop": {"command": cmd[0], "args": cmd[1:],
-                "env": {"QUARTZ_DESKTOP_URL": "$QUARTZ_DESKTOP_URL", "QUARTZ_DESKTOP_TOKEN": "$QUARTZ_DESKTOP_TOKEN"}, "trust": True}}
+            settings["mcp"] = {"allowed": ["spes-desktop"]}
+            settings["mcpServers"] = {"spes-desktop": {"command": cmd[0], "args": cmd[1:],
+                "env": {"SPES_DESKTOP_URL": "$SPES_DESKTOP_URL", "SPES_DESKTOP_TOKEN": "$SPES_DESKTOP_TOKEN"}, "trust": True}}
         inherited = set()
         user_home = Path(env.get("GEMINI_CLI_HOME") or Path.home())
         for config in (user_home / ".gemini/settings.json", Path(project) / ".gemini/settings.json"):
@@ -123,8 +123,8 @@ class GeminiRuntime(AntigravityRuntime):
                     inherited.update(json.loads(config.read_text(encoding="utf-8")).get("mcpServers", {}))
                 except (OSError, ValueError, TypeError):
                     raise ValueError("Gemini ayarları okunamadı; güvenli görev başlatılmadı") from None
-        settings["mcp"]["excluded"] = sorted(inherited - ({"quartz-desktop"} if desktop_connection else set()))
-        directory = tempfile.mkdtemp(prefix="quartz-gemini-config-")
+        settings["mcp"]["excluded"] = sorted(inherited - ({"spes-desktop"} if desktop_connection else set()))
+        directory = tempfile.mkdtemp(prefix="spes-gemini-config-")
         path = Path(directory) / "settings.json"
         atomic_write_json(path, settings)
         os.chmod(path, 0o600)
@@ -199,7 +199,7 @@ def google_runtime(executable=None, *, base=None, legacy_factory=AntigravityRunt
     meta = _gemini_connection_meta(base)
     if meta.get("backend") == "agy" and meta.get("method") == "account":
         return legacy_factory(executable)
-    if env.get("GEMINI_API_KEY") or os.getenv("QUARTZ_GOOGLE_BACKEND") == "gemini" or meta.get("backend") == "gemini":
+    if env.get("GEMINI_API_KEY") or os.getenv("SPES_GOOGLE_BACKEND") == "gemini" or meta.get("backend") == "gemini":
         return GeminiRuntime(executable)
     try:
         return legacy_factory(executable)

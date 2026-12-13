@@ -3,9 +3,9 @@ from PyInstaller.utils.hooks import collect_all
 from pathlib import Path
 root = Path(SPECPATH)
 brand_icon = root/'assets/branding/spes-mark.ico'
-if not brand_icon.is_file(): brand_icon = root/'quartz.ico'
+if not brand_icon.is_file(): brand_icon = root/'spes.ico'
 
-datas = [(str(root/'build/desktop-helper/QuartzDesktopMCP.exe'), 'operator'), (str(root/'quartz.ico'), '.')]
+datas = [(str(root/'build/desktop-helper/SpeSDesktopMCP.exe'), 'operator'), (str(root/'spes.ico'), '.')]
 # Explicit release resources: never copy an entire mutable assets/profile tree.
 # In particular the development brand manifest contains local source paths.
 for relative in ('workspace.css', 'branding/spes-mark.ico', 'branding/spes-mark.png',
@@ -36,7 +36,7 @@ datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
 a = Analysis(
-    [str(root/'quartz_entry.py')],
+    [str(root/'spes_entry.py')],
     pathex=[],
     binaries=binaries,
     datas=datas,
@@ -55,7 +55,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='Quartz',
+    name='SpeS',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -76,5 +76,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='Quartz',
+    name='SpeS',
 )

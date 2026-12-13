@@ -1,4 +1,4 @@
-# Quartz Groq bağlantısı
+# SpeS Groq bağlantısı
 
 > 16 Eylül 2026: Varsayılan sohbet sağlayıcısı yeniden NVIDIA'ya alındı.
 > Bu belge yalnızca Groq yedek seçeneğinin kurulum notudur.
@@ -7,7 +7,7 @@ Sohbet ve komut modeli: `openai/gpt-oss-120b`.
 API adresi: `https://api.groq.com/openai/v1`.
 
 1. https://console.groq.com/keys adresinden kendi anahtarınızı oluşturun.
-2. Güncel `dist/Quartz/Quartz.exe` uygulamasını başlatın.
+2. Güncel `dist/SpeS/SpeS.exe` uygulamasını başlatın.
 3. Bağlantı panelinde Groq seçiliyken anahtarı girip doğrulayın.
 
 Anahtar uygulamanın yanındaki `.env` dosyasına kaydedilir; kaynak klasördeki

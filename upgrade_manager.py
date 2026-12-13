@@ -338,7 +338,7 @@ class UpgradeManager:
             )
 
         for entry in [
-            "quartz_plugin.py",
+            "spes_plugin.py",
             "main.py",
             "__init__.py",
         ]:
@@ -414,7 +414,7 @@ class UpgradeManager:
         return (
             f"'{plugin_name}' installed but "
             f"no entry point found.\n"
-            f"Expected: quartz_plugin.py, "
+            f"Expected: spes_plugin.py, "
             f"main.py, or __init__.py"
         )
 
@@ -772,7 +772,7 @@ class UpgradeManager:
 
             self._log_event({
                 "action":    "self_upgrade",
-                "plugin":    "QUARTZ_CORE",
+                "plugin":    "SPES_CORE",
                 "timestamp": _now(),
                 "status":    "success",
             })
@@ -921,7 +921,7 @@ class UpgradeManager:
             self,
             plugin_path: Path) -> Optional[str]:
         for entry in [
-            "quartz_plugin.py",
+            "spes_plugin.py",
             "main.py",
             "__init__.py",
         ]:

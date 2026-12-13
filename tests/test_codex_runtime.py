@@ -224,11 +224,11 @@ class CodexRuntimeTests(unittest.TestCase):
         self.assertFalse(current["unauthorized_write_detected"])
         self.assertEqual(current["unauthorized_files_changed"], [])
 
-    def test_r2_readonly_run_allows_quartz_chat_tool_temp_workspace_writes_but_blocks_project_writes(self):
+    def test_r2_readonly_run_allows_spes_chat_tool_temp_workspace_writes_but_blocks_project_writes(self):
         runtime = CodexRuntime(self.exe)
-        with tempfile.TemporaryDirectory(prefix="quartz-chat-tool-") as scratch_tmp:
+        with tempfile.TemporaryDirectory(prefix="spes-chat-tool-") as scratch_tmp:
             scratch_dir = Path(scratch_tmp)
-            # 1) Writing inside quartz-chat-tool-* temporary workspace is separated into scratch_files_changed
+            # 1) Writing inside spes-chat-tool-* temporary workspace is separated into scratch_files_changed
             stream_scratch = (
                 '{"type":"thread.started","thread_id":"th-r2-ok"}\n'
                 '{"type":"item.completed","item":{"type":"file_change","changes":[{"path":"plan.md","kind":"add"}]}}\n'
@@ -248,7 +248,7 @@ class CodexRuntimeTests(unittest.TestCase):
             self.assertEqual(current["scratch_files_changed"], ["plan.md"])
             self.assertEqual(current["unauthorized_files_changed"], [])
 
-            # 2) Escaping quartz-chat-tool-* to write into the user's project directory IS a violation
+            # 2) Escaping spes-chat-tool-* to write into the user's project directory IS a violation
             escaped_path = str(self.root / "escaped.py").replace("\\", "\\\\")
             stream_escape = (
                 '{"type":"thread.started","thread_id":"th-r2-escape"}\n'
@@ -276,7 +276,7 @@ class CodexRuntimeTests(unittest.TestCase):
         )
         runtime = CodexRuntime(self.exe)
 
-        def fake_bind(process, *, resume=False, error_sink=None):
+        def fake_bind(process, *, resume=False, allow_unowned=False, error_sink=None):
             if callable(error_sink):
                 error_sink("Simulated AssignProcessToJobObject failure")
             return False
@@ -328,11 +328,11 @@ class CodexRuntimeTests(unittest.TestCase):
         self.assertEqual(current["scratch_files_changed"], [])
         self.assertTrue(any("modified file without write permission" in err for err in current["errors"]))
 
-    def test_p2a_user_project_does_not_exempt_temp_files_or_quartz_chat_tool_subfolders(self):
+    def test_p2a_user_project_does_not_exempt_temp_files_or_spes_chat_tool_subfolders(self):
         runtime = CodexRuntime(self.exe)
         isolated_temp = self.root / "isolated_temp"
         user_project = self.root / "user_project"
-        subfolder = user_project / "quartz-chat-tool-sub"
+        subfolder = user_project / "spes-chat-tool-sub"
         isolated_temp.mkdir(parents=True, exist_ok=True)
         subfolder.mkdir(parents=True, exist_ok=True)
 
@@ -359,7 +359,7 @@ class CodexRuntimeTests(unittest.TestCase):
         self.assertEqual(current1["unauthorized_files_changed"], [str(temp_file)])
         self.assertEqual(current1["scratch_files_changed"], [])
 
-        # 2) User project writing to a "quartz-chat-tool-*" subfolder inside the project is NOT exempt
+        # 2) User project writing to a "spes-chat-tool-*" subfolder inside the project is NOT exempt
         sub_file = subfolder / "a.py"
         sub_str = str(sub_file).replace("\\", "\\\\")
         stream_sub = (

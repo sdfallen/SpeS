@@ -4,6 +4,8 @@ Serves the small web page and the JSON API that the SpeS Android app uses:
 team state with long polling, read-only messages and Stop. The device key
 travels only in the Authorization header, never in a URL. Work started from
 the phone is always read-only; writing to a project still needs the desktop.
+The phone never reaches the desktop assistant's command, keyboard or file
+tools and cannot approve a pending desktop action: approvals stay on the PC.
 """
 
 import json
@@ -26,6 +28,31 @@ PAIR_TTL = 300          # a pairing code lives five minutes
 PAIR_MAX_FAILURES = 5  # and dies after five wrong guesses
 PERSONA = {"claude": "Fatum", "codex": "Fides", "antigravity": "Eos", "gemini": "Eos"}
 ACCESS_FILE = Path(BASE_DIR) / "mobile_access.json"
+LOOPBACK_PEERS = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
+
+
+def _page_policy(nonce):
+    """The page runs only its own script; nothing is framed, posted or loaded from elsewhere."""
+    return ("default-src 'none'; script-src 'nonce-" + nonce + "'; style-src 'unsafe-inline'; "
+            "connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
+            "frame-ancestors 'none'")
+
+
+def _load_token():
+    """The device key from ACCESS_FILE; an older plain-text key is protected on first load."""
+    from core.secret_store import PREFIX, available, protect, reveal
+    saved = load_json(ACCESS_FILE, {})
+    if not isinstance(saved, dict):
+        return ""
+    stored = str(saved.get("token", ""))
+    try:
+        token = reveal(stored)
+    except (OSError, ValueError):
+        log.warning("Mobile device key could not be unlocked; a new one is created")
+        return ""
+    if len(token) >= 32 and available() and not stored.startswith(PREFIX):
+        atomic_write_json(ACCESS_FILE, {**saved, "token": protect(token)})
+    return token
 
 
 _HTML = r"""<!doctype html><html lang="tr"><head>
@@ -48,17 +75,18 @@ main{max-width:720px;margin:auto;padding:13px 13px 104px}.card{background:var(--
 <header><div class="orb"></div><div class="brand">SpeS</div><div id="status" class="status">BAĞLANIYOR</div></header>
 <main><div class="card metrics"><div class="metric"><b id="provider">—</b><span>MODEL</span></div><div class="metric"><b id="safe">—</b><span>GÜVENLİ MOD</span></div><div class="metric"><b id="tasks">—</b><span>GÖREV</span></div></div><div id="chat"></div></main>
 <div class="composer"><div><input id="message" placeholder="SpeS'e bir şey söyle..."><button id="send">➤</button></div></div>
-<script>
-let key=localStorage.getItem('quartz_mobile_token')||'',refreshTimer=null;const $=id=>document.getElementById(id);
+<script nonce="@@NONCE@@">
+localStorage.removeItem('quartz_mobile_token');localStorage.removeItem('spes_mobile_token');let key=sessionStorage.getItem('spes_mobile_token')||sessionStorage.getItem('quartz_mobile_token')||'',refreshTimer=null,lastSeq=0,polling=false;const $=id=>document.getElementById(id);
 if(location.search)history.replaceState({},'',location.pathname);
 async function api(path,options={}){const headers={'Authorization':'Bearer '+key,'Content-Type':'application/json',...(options.headers||{})};const r=await fetch('/api/'+path,{...options,headers,cache:'no-store'});let data={};try{data=await r.json()}catch(_e){}if(r.status===401){$('login').classList.remove('hidden');throw Error('Cihaz anahtarı geçersiz')}if(!r.ok)throw Error(data.error||'İstek başarısız');return data}
 function msg(text,kind='bot'){const d=document.createElement('div');d.className='msg '+kind;d.textContent=text;$('chat').appendChild(d);scrollTo(0,document.body.scrollHeight)}
-function events(items=[]){for(const e of items){if(e.type==='confirmation'){const d=document.createElement('div');d.className='card confirm';d.textContent='Onay gerekli: '+(e.tools||[e.tool]).join(', ');const row=document.createElement('div');row.className='row';const yes=document.createElement('button');yes.textContent='Onayla';yes.onclick=()=>sendText('onayla '+e.code);const no=document.createElement('button');no.className='danger';no.textContent='İptal';no.onclick=()=>sendText('iptal');row.append(yes,no);d.append(row);$('chat').append(d)}else if(e.type==='screen_advice')msg('Ekran Rehberi: '+e.text)}}
+function show(state){for(const m of state.messages||[]){if(m.role==='user')continue;msg((m.persona?m.persona+': ':'')+m.text)}lastSeq=Math.max(lastSeq,state.last_seq||0)}
+async function poll(){if(polling)return;polling=true;try{while(key){try{show(await api('state?after='+lastSeq+'&wait=20'))}catch(_e){break}}}finally{polling=false}}
 async function refresh(){clearTimeout(refreshTimer);try{const h=await api('health');$('login').classList.add('hidden');$('loginError').textContent='';$('status').textContent='ÇEVRİMİÇİ';$('status').className='status on';const components=h.components||{};const llm=components.llm||{};$('provider').textContent=String(llm.provider||'—').toUpperCase();$('safe').textContent=components.safe_mode?'AÇIK':'KAPALI';try{const t=await api('tasks');$('tasks').textContent=Array.isArray(t)?t.length:'—'}catch(_e){$('tasks').textContent='—'}}catch(e){$('status').textContent='ÇEVRİMDIŞI';$('status').className='status';throw e}finally{refreshTimer=setTimeout(()=>refresh().catch(()=>{}),5000)}}
-async function connect(){const button=$('connect');const candidate=$('token').value.trim();$('loginError').textContent='';if(!candidate){$('loginError').textContent='Cihaz anahtarını gir.';return}key=candidate;button.disabled=true;button.textContent='BAĞLANIYOR…';try{await api('health');localStorage.setItem('quartz_mobile_token',key);await refresh()}catch(e){localStorage.removeItem('quartz_mobile_token');$('loginError').textContent=e.message||'Bağlantı kurulamadı'}finally{button.disabled=false;button.textContent='BAĞLAN'}}
-async function sendText(text){if(!text)return;msg(text,'user');$('message').value='';$('send').disabled=true;try{const r=await api('chat',{method:'POST',body:JSON.stringify({message:text})});events(r.ui_events);msg(r.data)}catch(e){msg(e.message,'bot')}finally{$('send').disabled=false}}
+async function connect(){const button=$('connect');const candidate=$('token').value.trim();$('loginError').textContent='';if(!candidate){$('loginError').textContent='Cihaz anahtarını gir.';return}key=candidate;button.disabled=true;button.textContent='BAĞLANIYOR…';try{await api('health');sessionStorage.setItem('spes_mobile_token',key);await refresh();lastSeq=(await api('state')).last_seq||0;poll()}catch(e){sessionStorage.removeItem('spes_mobile_token');$('loginError').textContent=e.message||'Bağlantı kurulamadı'}finally{button.disabled=false;button.textContent='BAĞLAN'}}
+async function sendText(text){if(!text)return;msg(text,'user');$('message').value='';$('send').disabled=true;try{await api('send',{method:'POST',body:JSON.stringify({message:text})});msg('Ekibe iletildi. Telefondan gelen işler salt okunurdur; onaylar bilgisayarda verilir.');poll()}catch(e){msg(e.message,'bot')}finally{$('send').disabled=false}}
 $('send').onclick=()=>sendText($('message').value.trim());$('message').onkeydown=e=>{if(e.key==='Enter')$('send').click()};$('connect').onclick=connect;$('token').onkeydown=e=>{if(e.key==='Enter')connect()};
-if(key){$('token').value=key;refresh().catch(e=>{$('loginError').textContent=e.message})}else $('login').classList.remove('hidden');
+if(key){$('token').value=key;refresh().then(async()=>{lastSeq=(await api('state')).last_seq||0;poll()}).catch(e=>{$('loginError').textContent=e.message})}else $('login').classList.remove('hidden');
 </script></body></html>"""
 
 
@@ -75,11 +103,13 @@ class MobileGateway:
         self.host, self.port = host, port
         self._server = None
         self._attempts = defaultdict(deque)
-        saved = load_json(ACCESS_FILE, {})
-        self.token = str(saved.get("token", "")) if isinstance(saved, dict) else ""
+        self._legacy_client_lock = threading.Lock()
+        self._legacy_clients = {}  # client key -> last seen (API 6 apps send no X-Spes-Api header)
+        self.token = _load_token()
         if len(self.token) < 32:
+            from core.secret_store import protect
             self.token = secrets.token_urlsafe(32)
-            atomic_write_json(ACCESS_FILE, {"token": self.token, "created_at": time.time()})
+            atomic_write_json(ACCESS_FILE, {"token": protect(self.token), "created_at": time.time()})
 
     # -- team API for the Android app ------------------------------------
     def _chat(self):
@@ -88,8 +118,109 @@ class MobileGateway:
             raise LookupError("Ekip sohbeti henüz hazır değil")
         return chat
 
-    def snapshot(self, after=0):
-        """Active conversation, busy flag and the messages newer than ``after`` (a sequence number)."""
+    def _security_high_alerts(self, chat, sec_after=None, sec_stream=None):
+        """Conversation-independent high security alerts from Eos · Güvenlik (stream ID + durable seq)."""
+        store = getattr(chat, "store", None)
+        if store is None or not hasattr(store, "list") or not hasattr(store, "get"):
+            return "", 0, []
+        sec_id = None
+        try:
+            for item in store.list() or []:
+                if isinstance(item, dict) and item.get("kind") == "security":
+                    sec_id = item.get("id")
+                    break
+        except Exception:
+            return "", 0, []
+        if not sec_id:
+            return "", 0, []
+        stream_id = str(sec_id)
+        try:
+            sec_conv = store.get(sec_id) or {}
+        except Exception:
+            return stream_id, 0, []
+        all_high = []
+        last_sec_seq = 0
+        for idx, msg in enumerate(sec_conv.get("messages") or []):
+            meta = msg.get("metadata") or {}
+            alert = meta.get("security_alert")
+            if not isinstance(alert, dict) or alert.get("severity") != "high":
+                continue
+            seq = int(msg.get("sequence") or meta.get("sequence") or idx + 1)
+            last_sec_seq = max(last_sec_seq, seq)
+            all_high.append({
+                "id": str(alert.get("id") or msg.get("id") or ""),
+                "seq": seq,
+                "severity": "high",
+                "title": str(alert.get("title") or "Güvenlik uyarısı"),
+                "text": str(msg.get("content") or "")[:4000],
+                "actions": list(alert.get("actions") or []),
+                "conversation_id": stream_id,
+                "notify": str(meta.get("notify") or "call"),
+            })
+        if sec_after is None:
+            return stream_id, last_sec_seq, all_high[-20:]
+        # Stream recreated (new conversation id) or truncated: never drop new-generation alerts.
+        stream_changed = (sec_stream is not None and str(sec_stream) != stream_id)
+        if stream_changed or last_sec_seq < sec_after:
+            effective_after = 0
+        else:
+            effective_after = sec_after
+        alerts = [a for a in all_high if a["seq"] > effective_after]
+        return stream_id, last_sec_seq, alerts
+
+    LEGACY_CLIENT_TTL = 180.0  # old apps poll at least every ~25 s while watching
+
+    def note_state_client(self, api_level, client_key):
+        """Record who asked for /api/state. A request without ``X-Spes-Api >= 7`` is an old API 6 app.
+
+        Every new request carries the header (alarm watcher, voice, UI), so a new app can never be
+        mistaken for an old one; and a new app's request never clears an old app's record, which
+        only expires when that old app has not been seen for ``LEGACY_CLIENT_TTL`` seconds.
+        """
+        if api_level >= 7:
+            return False
+        now = time.time()
+        with self._legacy_client_lock:
+            first_seen = client_key not in self._legacy_clients
+            self._legacy_clients[client_key] = now
+            for key in [k for k, seen in self._legacy_clients.items() if now - seen > self.LEGACY_CLIENT_TTL]:
+                self._legacy_clients.pop(key, None)
+        if first_seen:
+            log.warning(
+                "Legacy mobile client (API 6) is connected; it cannot raise high security alarms. "
+                "Install the API 7 Android app on that phone."
+            )
+        return True
+
+    def legacy_client_warning(self):
+        """Upgrade warning while an API 6 app was seen within the last few minutes, else None."""
+        now = time.time()
+        with self._legacy_client_lock:
+            active = any(now - seen <= self.LEGACY_CLIENT_TTL for seen in self._legacy_clients.values())
+        if not active:
+            return None
+        return {
+            "id": "mobile_apk_upgrade",
+            "status": "warn",
+            "min_api": 7,
+            "summary_tr": "Telefondaki SpeS uygulaması eski sürüm (API 6); yüksek güvenlik alarmları için telefon uygulamasını güncelleyin.",
+            "fix_tr": "Yeni SpeS Android APK (API 7) sürümünü telefona kurun.",
+        }
+
+    def with_upgrade_warning(self, health):
+        """Add the upgrade warning to an environment-health dict (same merge for every desktop path)."""
+        warn = self.legacy_client_warning()
+        if not warn or not isinstance(health, dict):
+            return health
+        merged = dict(health)
+        checks = [c for c in (merged.get("checks") or []) if not (isinstance(c, dict) and c.get("id") == warn["id"])]
+        merged["checks"] = [warn] + checks
+        if merged.get("status") in {None, "", "ok", "pass", "unknown"}:
+            merged["status"] = "warn"
+        return merged
+
+    def snapshot(self, after=0, sec_after=None, sec_stream=None):
+        """Active conversation, busy flag, messages newer than ``after``, and independent security alerts."""
         chat = self._chat()
         conv = chat.store.get_active() or {}
         turn = chat.poll_active() or {}
@@ -106,15 +237,16 @@ class MobileGateway:
             outcome = meta.get("outcome") or {}
             rows.append({
                 "id": message.get("id"), "seq": seq, "role": message.get("role"), "sender": sender,
-                "persona": PERSONA.get(sender.lower(), "SpeS" if sender.lower() in {"quartz", "bot", "assistant"} else ""),
+                "persona": PERSONA.get(sender.lower(), "SpeS" if sender.lower() in {"spes", "bot", "assistant"} else ""),
                 "step": meta.get("team_step"), "text": str(message.get("content") or "")[:4000],
                 "model": str(meta.get("model") or ""),
                 "report": bool(meta.get("report")),
                 # Research cards (14 Nov): already bounded and http(s)-only on the host.
                 "cards": [c for c in (meta.get("cards") or []) if isinstance(c, dict)][:12],
-                # Eos's security alert: the phone rings for high ones and shows its actions.
+                # Eos's security alert: kept on messages when viewing Eos · Güvenlik directly.
                 "alert": ({k: meta["security_alert"].get(k) for k in ("id", "severity", "title", "actions")}
                           if isinstance(meta.get("security_alert"), dict) else None),
+                **({"notify": meta["notify"]} if meta.get("notify") else {}),
                 "attachments": [str(a.get("name") or "") for a in (meta.get("attachments") or []) if isinstance(a, dict)][:10],
                 "memory": ("saved" if (meta.get("memory") or {}).get("saved") else
                            "secret" if (meta.get("memory") or {}).get("reason") == "secret" else ""),
@@ -122,6 +254,9 @@ class MobileGateway:
             })
         if after <= 0:
             rows = rows[-MAX_MESSAGES:]
+        security_stream_id, security_last_seq, security_alerts = self._security_high_alerts(
+            chat, sec_after=sec_after, sec_stream=sec_stream,
+        )
         progress = turn.get("agent_progress") or {}
         working = sorted(a for a, v in progress.items() if isinstance(v, dict) and v.get("status") in {"running", "working", "started"})
         return {"conversation": {"id": conv.get("id"), "title": conv.get("title") or "Sohbet",
@@ -129,16 +264,22 @@ class MobileGateway:
                 "mode": conv.get("agent") or "collaboration", "working": [PERSONA.get(a, a) for a in working],
                 "busy": bool(turn.get("active")), "status": turn.get("status") or "idle",
                 "progress": str((turn.get("metadata") or {}).get("progress_step") or ""),
-                "last_seq": last_seq, "messages": rows}
+                "last_seq": last_seq, "messages": rows,
+                "min_security_api": 7,
+                "security_upgrade_required": False,
+                "security_stream_id": security_stream_id,
+                "security_last_seq": security_last_seq, "security_alerts": security_alerts}
 
-    def wait_snapshot(self, after=0, wait=0.0):
-        """Long poll: return as soon as a newer message arrives or the busy flag changes."""
-        first = self.snapshot(after)
+    def wait_snapshot(self, after=0, wait=0.0, sec_after=None, sec_stream=None):
+        """Long poll: return as soon as a newer message, busy change or new high security alert arrives."""
+        first = self.snapshot(after, sec_after=sec_after, sec_stream=sec_stream)
+        has_new_alert = (sec_after is not None and bool(first["security_alerts"]))
         deadline = time.time() + max(0.0, min(float(wait), 25.0))
-        while time.time() < deadline and not first["messages"]:
-            time.sleep(.8)
-            current = self.snapshot(after)
-            if current["messages"] or current["busy"] != first["busy"]:
+        while time.time() < deadline and not first["messages"] and not has_new_alert:
+            time.sleep(.2)
+            current = self.snapshot(after, sec_after=sec_after, sec_stream=sec_stream)
+            sec_woke = (sec_after is not None and bool(current["security_alerts"]))
+            if current["messages"] or current["busy"] != first["busy"] or sec_woke:
                 return current
         return first
 
@@ -240,7 +381,8 @@ class MobileGateway:
             limits = limits_snapshot()
         except Exception:
             limits = {}
-        health = status.get("environment_health") or {}
+        health = self.with_upgrade_warning(status.get("environment_health") or {})
+        health_status = health.get("status") or "unknown"
         warnings = [{"title": str(c.get("summary_tr") or c.get("id") or ""), "fix": str(c.get("fix_tr") or "")}
                     for c in health.get("checks") or [] if isinstance(c, dict) and c.get("status") not in {"ok", "pass"}][:8]
         projects, project = [], {}
@@ -254,7 +396,7 @@ class MobileGateway:
         return {"mode": conv.get("agent") or "collaboration",
                 "conversation": {"id": conv.get("id"), "title": conv.get("title") or "Sohbet", "space": conv.get("space") or "work"},
                 "project": project, "projects": projects, "agents": agents, "limits": limits,
-                "health": {"status": health.get("status") or "unknown", "warnings": warnings},
+                "health": {"status": health_status, "warnings": warnings},
                 "evidence": self._evidence(conv.get("messages") or [])}
 
     def conversations(self):
@@ -311,8 +453,14 @@ class MobileGateway:
                 self.send_response(status); self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff"); self.end_headers(); self.wfile.write(raw)
+            def _client(self):
+                # Behind Tailscale Serve every request arrives from loopback; the phone's own
+                # address is in X-Forwarded-For, so one device's wrong keys do not lock out the rest.
+                peer = self.client_address[0]
+                forwarded = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+                return forwarded[:64] if peer in LOOPBACK_PEERS and forwarded else peer
             def _authorized(self):
-                address = self.client_address[0]; now = time.time(); attempts = gateway._attempts[address]
+                address = self._client(); now = time.time(); attempts = gateway._attempts[address]
                 while attempts and attempts[0] < now - 60: attempts.popleft()
                 supplied = self.headers.get("Authorization", "").removeprefix("Bearer ")
                 valid = secrets.compare_digest(supplied, gateway.token)
@@ -321,11 +469,13 @@ class MobileGateway:
             def do_GET(self):
                 path = urlparse(self.path).path
                 if path == "/":
-                    raw = _HTML.encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(raw); return
+                    nonce = secrets.token_urlsafe(16)
+                    raw = _HTML.replace("@@NONCE@@", nonce).encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Security-Policy", _page_policy(nonce)); self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("Referrer-Policy", "no-referrer"); self.end_headers(); self.wfile.write(raw); return
                 if not self._authorized(): self._json(401, {"error": "Yetkisiz erişim"}); return
                 if path == "/api/health": self._json(200, {"components": gateway.assistant.health_status()}); return
                 if path == "/api/tasks": self._json(200, gateway.assistant.list_tasks()); return
-                if path == "/api/ping": self._json(200, {"app": "SpeS", "api": 6, "speech": gateway.speech().available()}); return
+                if path == "/api/ping": self._json(200, {"app": "SpeS", "api": 7, "min_security_api": 7, "speech": gateway.speech().available()}); return
                 if path in ("/api/overview", "/api/conversations", "/api/memory"):
                     try: self._json(200, gateway.overview() if path == "/api/overview" else
                                     gateway.conversations() if path == "/api/conversations" else {"items": gateway._chat().memory_list()})
@@ -336,7 +486,16 @@ class MobileGateway:
                     query = parse_qs(urlparse(self.path).query)
                     try:
                         after = int((query.get("after") or ["0"])[0]); wait = float((query.get("wait") or ["0"])[0])
-                        self._json(200, gateway.wait_snapshot(after, wait))
+                        raw_sec = (query.get("sec_after") or [None])[0]
+                        sec_after = int(raw_sec) if raw_sec is not None else None
+                        sec_stream = (query.get("sec_stream") or [None])[0]
+                        try: api_level = int(self.headers.get("X-Spes-Api", "0") or 0)
+                        except ValueError: api_level = 0
+                        client_key = f"{self.client_address[0]}|{self.headers.get('User-Agent', '')[:80]}"
+                        legacy = gateway.note_state_client(api_level, client_key)
+                        body = gateway.wait_snapshot(after, wait, sec_after=sec_after, sec_stream=sec_stream)
+                        if legacy: body["security_upgrade_required"] = True
+                        self._json(200, body)
                     except ValueError: self._json(400, {"error": "Geçersiz sorgu"})
                     except LookupError as exc: self._json(503, {"error": str(exc)})
                     except Exception: log.exception("Mobile state failed"); self._json(500, {"error": "Durum okunamadı"})
@@ -344,7 +503,7 @@ class MobileGateway:
                 self._json(404, {"error": "Bulunamadı"})
             def do_POST(self):
                 if urlparse(self.path).path == "/api/pair":
-                    address = self.client_address[0]; now = time.time(); attempts = gateway._attempts[address]
+                    address = self._client(); now = time.time(); attempts = gateway._attempts[address]
                     while attempts and attempts[0] < now - 60: attempts.popleft()
                     if len(attempts) >= 12: self._json(429, {"error": "Çok fazla deneme; bir dakika bekleyin"}); return
                     try:
@@ -399,7 +558,8 @@ class MobileGateway:
                     except LookupError as exc: self._json(503, {"error": str(exc)})
                     except Exception: log.exception("Mobile speech failed"); self._json(500, {"error": "Ses üretilemedi"})
                     return
-                if path == "/api/send":
+                # /api/chat is the older web page's name for the same read-only send.
+                if path in ("/api/send", "/api/chat"):
                     try:
                         length = int(self.headers.get("Content-Length", "0"))
                         if length < 1 or length > 65536: raise ValueError("Geçersiz istek boyutu")
@@ -413,16 +573,7 @@ class MobileGateway:
                     except RuntimeError as exc: self._json(409, {"error": str(exc)})
                     except Exception: log.exception("Mobile send failed"); self._json(500, {"error": "Mesaj iletilemedi"})
                     return
-                if path != "/api/chat": self._json(404, {"error": "Bulunamadı"}); return
-                try:
-                    length = int(self.headers.get("Content-Length", "0"))
-                    if length < 1 or length > 65536: raise ValueError("Geçersiz istek boyutu")
-                    message = str(json.loads(self.rfile.read(length)).get("message", "")).strip()
-                    if not message: raise ValueError("Mesaj boş")
-                    answer = gateway.assistant.chat(message)
-                    self._json(200, {"data": answer, "ui_events": gateway.assistant.drain_ui_events()})
-                except ValueError as exc: self._json(400, {"error": str(exc)})
-                except Exception: log.exception("Mobile request failed"); self._json(500, {"error": "SpeS isteği tamamlayamadı"})
+                self._json(404, {"error": "Bulunamadı"})
 
         self._server = ThreadingHTTPServer((self.host, self.port), Handler)
         log.info("Mobile gateway listening locally on %s:%d", self.host, self.port)

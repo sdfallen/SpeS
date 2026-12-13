@@ -20,7 +20,7 @@ Android uygulaması. Google/Firebase kullanmaz: telefon yalnız **Tailscale**
 - **Piper sesi (isteğe bağlı):** Bilgisayarda Piper kuruluysa cevaplar onun sesiyle okunur.
   Bilgisayar metni kendi üzerinde sese çevirir (`/api/speech`, WAV); metin başka yere gitmez.
   Piper yoksa ya da ulaşılamıyorsa telefon Android'in sesine döner. Kurulum yeri:
-  `%LOCALAPPDATA%\Quartz\voice\piper-venv` (piper-tts) ve `...\voice\models\tr_TR-dfki-medium.onnx`.
+  `%LOCALAPPDATA%\SpeS\voice\piper-venv` (piper-tts) ve `...\voice\models\tr_TR-dfki-medium.onnx`.
   Türkçe ses CC BY-NC-SA 4.0 lisanslı: yalnız kişisel kullanım, SpeS paketine konmaz.
 - **Hafıza:** Ayarlar'da ajanların hatırladıkları görünür; her satır silinebilir.
 

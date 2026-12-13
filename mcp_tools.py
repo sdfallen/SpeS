@@ -1,6 +1,6 @@
 """
-mcp_tools.py  —  Quartz MCP Tool Wrappers
-Connects MCP client to Quartz TOOLS dict.
+mcp_tools.py  —  SpeS MCP Tool Wrappers
+Connects MCP client to SpeS TOOLS dict.
 """
 
 from mcp_client import (
@@ -32,7 +32,7 @@ def activate_mcp_skill(
     """
     Activate an installed MCP skill.
     Connects to its server and registers
-    all its tools in Quartz automatically.
+    all its tools in SpeS automatically.
     """
     installer = get_mcp_installer()
     installed = installer.get_installed()
@@ -54,7 +54,7 @@ def activate_mcp_skill(
         env     = config.get("env", {}),
     )
 
-    # Inject new tools into Quartz
+    # Inject new tools into SpeS
     if "✅" in result:
         try:
             import assistant as asst
@@ -82,7 +82,7 @@ def activate_mcp_skill(
 
             result += (
                 f"\n🔧 Tools injected "
-                f"into Quartz!"
+                f"into SpeS!"
             )
         except Exception as exc:
             log.warning(

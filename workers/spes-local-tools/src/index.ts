@@ -7,8 +7,8 @@ const worker = new Worker();
 export default worker;
 
 function settings() {
-  const queue = process.env.QUARTZ_QUEUE_ID || '';
-  const key = process.env.QUARTZ_BRIDGE_KEY || '';
+  const queue = process.env.SPES_QUEUE_ID || '';
+  const key = process.env.SPES_BRIDGE_KEY || '';
   if (!/^[a-f0-9-]{36}$/.test(queue) || !/^[a-f0-9]{64}$/.test(key)) throw new Error('Bridge is not configured');
   return {queue, key};
 }
@@ -30,11 +30,11 @@ function diagnostic(error: unknown, stage: string): Record<string, Json> {
     api_code: typeof candidate?.code === 'string' && safeCodes.includes(candidate.code) ? candidate.code : null};
 }
 
-worker.tool('quartzReadTestFile', {
-  title: 'Quartz test dosyasını oku',
-  description: 'Yalnız açık Quartz test görevinin imzalı izniyle belirtilen test dosyasının okunmasını kuyruğa alır. Yerel işlem henüz tamamlanmaz; queued sonucunu başarı sayma. Kendi kendine izin veya yeni dosya yolu üretme. Sonuç hazır bildirildiğinde quartzReadResult kullan.',
-  schema: j.object({grant_page_id: j.string().describe('Quartz tarafından verilen izin sayfası ID.'),
-    request_id: j.string().describe('Quartz tarafından verilen tek işlem ID.'),
+worker.tool('spesReadTestFile', {
+  title: 'SpeS test dosyasını oku',
+  description: 'Yalnız açık SpeS test görevinin imzalı izniyle belirtilen test dosyasının okunmasını kuyruğa alır. Yerel işlem henüz tamamlanmaz; queued sonucunu başarı sayma. Kendi kendine izin veya yeni dosya yolu üretme. Sonuç hazır bildirildiğinde spesReadResult kullan.',
+  schema: j.object({grant_page_id: j.string().describe('SpeS tarafından verilen izin sayfası ID.'),
+    request_id: j.string().describe('SpeS tarafından verilen tek işlem ID.'),
     relative_path: j.string().describe('İzinli test dosyası adı; örnek fixture.txt.')}),
   // No readOnlyHint: enqueue writes queue state and must not bypass Notion
   // confirmation or local owner approval.
@@ -78,10 +78,10 @@ worker.tool('quartzReadTestFile', {
   }
 });
 
-worker.tool('quartzReadResult', {
-  title: 'Quartz test sonucunu oku',
-  description: 'Quartz yerel test okumasının hazır olduğunu bildirdiğinde imzalı sonucu getirir. Yeni yerel işlem başlatmaz; pending varsa durup hazır bildirimini bekle.',
-  schema: j.object({request_page_id: j.string().describe('Quartz test isteğinin sayfa ID.')}),
+worker.tool('spesReadResult', {
+  title: 'SpeS test sonucunu oku',
+  description: 'SpeS yerel test okumasının hazır olduğunu bildirdiğinde imzalı sonucu getirir. Yeni yerel işlem başlatmaz; pending varsa durup hazır bildirimini bekle.',
+  schema: j.object({request_page_id: j.string().describe('SpeS test isteğinin sayfa ID.')}),
   hints: {readOnlyHint: true},
   execute: async ({request_page_id}, {notion}): Promise<Record<string, Json>> => {
     let stage = 'configuration';

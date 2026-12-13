@@ -122,7 +122,7 @@
     "adapter": null,
     "source_syntax_valid": true,
     "execution": "NOT TESTED",
-    "summary": "Harmless live verification for Quartz -> Squad -> Codex -> Squad."
+    "summary": "Harmless live verification for SpeS -> Squad -> Codex -> Squad."
   },
   "scripts/live_verify_dual_agents.py": {
     "path": "scripts/live_verify_dual_agents.py",
@@ -144,7 +144,7 @@
     "adapter": "process-benchmark",
     "source_syntax_valid": true,
     "execution": "TESTED: synthetic owned-process fixture only; not live provider/UI",
-    "summary": "Measure full owned process-tree CPU and RAM for Quartz pyramid runtimes."
+    "summary": "Measure full owned process-tree CPU and RAM for SpeS pyramid runtimes."
   },
   "scripts/multiwindow_acceptance.py": {
     "path": "scripts/multiwindow_acceptance.py",
