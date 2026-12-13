@@ -33,7 +33,7 @@ def main():
                 f"Antigravity is not ready: {status['antigravity'].get('error', '')}"
             )
         started = service.dispatch_collaboration(
-            PROMPT, title="Quartz real dual-agent bridge verification",
+            PROMPT, title="SpeS real dual-agent bridge verification",
             project_id="squad-pilot", write=False,
         )
         collaboration_id = started["collaboration"]["id"]

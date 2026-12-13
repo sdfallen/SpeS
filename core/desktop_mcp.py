@@ -77,7 +77,7 @@ def handle(request, transport=None, *, collaborator=False):
     tools = [t for t in TOOLS if t["name"] in COLLABORATOR_TOOL_NAMES] if collaborator else TOOLS
     if method == "initialize":
         return {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}},
-                "serverInfo": {"name": "quartz-desktop", "version": "0.1.0"}}
+                "serverInfo": {"name": "spes-desktop", "version": "0.1.0"}}
     if method == "ping": return {}
     if method == "tools/list": return {"tools": tools}
     if method != "tools/call": raise ValueError("Unsupported MCP method")
@@ -104,8 +104,8 @@ def handle(request, transport=None, *, collaborator=False):
 
 
 def call_parent(params):
-    url = os.environ.get("QUARTZ_DESKTOP_URL", "")
-    token = os.environ.get("QUARTZ_DESKTOP_TOKEN", "")
+    url = os.environ.get("SPES_DESKTOP_URL", "")
+    token = os.environ.get("SPES_DESKTOP_TOKEN", "")
     # Only the loopback URL supplied by the owner process; no arbitrary network.
     import urllib.parse
     parsed = urllib.parse.urlsplit(url)
@@ -147,13 +147,13 @@ def operator_tool_allowed(payload):
     if not isinstance(payload,dict): return False
     native_call = payload.get("toolCall")
     name = native_call.get("name") if isinstance(native_call,dict) else payload.get("tool_name")
-    if name in {"mcp_quartz-desktop_"+t["name"] for t in TOOLS}: return True
+    if name in {"mcp_spes-desktop_"+t["name"] for t in TOOLS}: return True
     params = native_call.get("args") if isinstance(native_call,dict) else payload.get("tool_input")
     if isinstance(params,str):
         try: params=json.loads(params)
         except (ValueError,TypeError): return False
     return (name == "call_mcp_tool" and isinstance(params,dict) and
-            params.get("ServerName") == "quartz-desktop" and
+            params.get("ServerName") == "spes-desktop" and
             params.get("ToolName") in {t["name"] for t in TOOLS})
 
 

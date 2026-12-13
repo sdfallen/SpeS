@@ -136,7 +136,7 @@ class InstallTurnTests(unittest.TestCase):
         self.assertEqual(shelf, ["pdf-ozet"])
         self.assertEqual(sorted(c["agent"] for c in run.calls), ["antigravity", "claude", "codex"])
         self.assertTrue(all(not c["write"] and not c["web"] for c in run.calls))
-        note = [m for m in messages if m.get("sender") == "quartz" and (m.get("metadata") or {}).get("skill_install")]
+        note = [m for m in messages if m.get("sender") == "spes" and (m.get("metadata") or {}).get("skill_install")]
         self.assertIn("Skill rafa eklendi: pdf-ozet", note[0]["content"])
 
     def test_reviewers_are_shown_every_file_of_the_skill(self):
@@ -160,7 +160,7 @@ class InstallTurnTests(unittest.TestCase):
             chat, _, messages = self.run_install(directory, {"codex": long_ok, "antigravity": long_ok, "claude": long_ok})
             installed = [s["name"] for s in chat.skills.list()]
         self.assertEqual(installed, ["pdf-ozet"])
-        note = next(m for m in messages if m.get("sender") == "quartz" and (m.get("metadata") or {}).get("skill_install"))
+        note = next(m for m in messages if m.get("sender") == "spes" and (m.get("metadata") or {}).get("skill_install"))
         self.assertNotIn("belirsiz", note["content"])
 
     def test_the_user_can_overrule_a_veto_once_with_the_offered_button(self):
@@ -169,7 +169,7 @@ class InstallTurnTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             chat, _, messages = self.run_install(directory, replies)
             cid = chat.store.get_active()["id"]
-            note = next(m for m in messages if m.get("sender") == "quartz" and (m.get("metadata") or {}).get("skill_override"))
+            note = next(m for m in messages if m.get("sender") == "spes" and (m.get("metadata") or {}).get("skill_override"))
             offer = note["metadata"]["skill_override"]
             self.assertEqual(chat.skills.list(), [])
             self.assertFalse(chat.skill_override(cid, "yanlis-kimlik")["ok"])
@@ -211,7 +211,7 @@ class UseTests(unittest.TestCase):
             chat.skills.register(fetched["skills"][0], source="https://github.com/a/b", sha=fetched["sha"], reviewers={})
             cid = chat.new_conversation(agent="claude", space="chat")["id"]
             listed = chat.send_message("Hangi skill'ler var?")
-            self.assertEqual(listed["agent"], "quartz")
+            self.assertEqual(listed["agent"], "spes")
             self.assertIn("pdf-ozet —", listed["assistant_message"]["content"])
             run = TeamRun(chat)
             run.run("pdf-ozet ile bu notu özetle")

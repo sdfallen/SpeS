@@ -1,4 +1,4 @@
-"""Create a sanitized new-user distribution without copying local Quartz data."""
+"""Create a sanitized new-user distribution without copying local SpeS data."""
 import argparse
 import hashlib
 import json
@@ -10,13 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.audit_publish import audit_package, env_secrets
 
-README = """QUARTZ — YENİ BİLGİSAYAR KURULUMU
+README = """SPES — YENİ BİLGİSAYAR KURULUMU
 Windows 10/11 x64 ve internet bağlantısı gerekir.
 
-1. Quartz.exe'yi açın. WebView2 eksikse Microsoft kurulumunu onaylayın.
+1. SpeS.exe'yi açın. WebView2 eksikse Microsoft kurulumunu onaylayın.
 2. İlk kurulumda Codex veya Gemini seçin ve Hesabımla bağlan'a basın.
    Gerekli CLI otomatik indirilir; Desktop/IDE veya önceden Node gerekmez.
-3. Resmî giriş ekranında kendi hesabınızla giriş yapın. Parolanızı Quartz'a yazmayın.
+3. Resmî giriş ekranında kendi hesabınızla giriş yapın. Parolanızı SpeS'a yazmayın.
 4. Bağlı durumu göründüğünde Sohbete geç'i seçin. Tek ajanla da çalışabilirsiniz.
 
 Google hesabı Antigravity CLI kullanır. İsteğe bağlı API anahtarı yolu ayrı API
@@ -37,7 +37,7 @@ def prepare(source, output):
     if audit['status'] != 'PASS':
         raise ValueError('Kaynak paket temiz değil; yeni PyInstaller staging paketi kullanın')
     output.mkdir(parents=True)
-    shutil.copy2(source / 'Quartz.exe', output / 'Quartz.exe')
+    shutil.copy2(source / 'SpeS.exe', output / 'SpeS.exe')
     shutil.copytree(source / '_internal', output / '_internal', symlinks=False)
     (output / 'README.txt').write_text(README, encoding='utf-8')
     hashes = {p.relative_to(output).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()

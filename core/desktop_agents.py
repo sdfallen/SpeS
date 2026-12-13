@@ -27,8 +27,8 @@ def connection_environment(connection, base=None):
     if set(connection) != {"url", "token"}: raise ValueError("Invalid desktop capability")
     # `base` lets Codex reuse the exact environment its MCP pre-start check used.
     env = dict(base) if base is not None else os.environ.copy()
-    env["QUARTZ_DESKTOP_URL"] = connection["url"]
-    env["QUARTZ_DESKTOP_TOKEN"] = connection["token"]
+    env["SPES_DESKTOP_URL"] = connection["url"]
+    env["SPES_DESKTOP_TOKEN"] = connection["token"]
     return env
 
 
@@ -36,10 +36,10 @@ def write_operator_hooks(directory):
     hooks=Path(directory)/".agents/hooks.json"
     hooks.parent.mkdir(exist_ok=True)
     command=mcp_command()
-    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/QuartzDesktopMCP.exe"
+    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/SpeSDesktopMCP.exe"
     if not helper.is_file(): raise RuntimeError("Build the operator guard helper first")
     shutil.copy2(helper,hooks.parent/"operator-guard.exe")
-    hooks.write_text(json.dumps({"quartz-operator":{"PreToolUse":[{"matcher":"*","hooks":[
+    hooks.write_text(json.dumps({"spes-operator":{"PreToolUse":[{"matcher":"*","hooks":[
         {"type":"command","command":r".\operator-guard.exe --operator-tools","timeout":HOOK_TIMEOUT_SECONDS}]}]}}),encoding="utf-8")
 
 
@@ -48,8 +48,8 @@ def codex_mcp_override(connection):
     command = mcp_command()
     # JSON strings/arrays are also valid TOML basic strings/arrays.
     from core.desktop_mcp import TOOLS
-    return ('mcp_servers.quartz_desktop={command=' + json.dumps(command[0]) +
-            ',args=' + json.dumps(command[1:]) + ',env_vars=["QUARTZ_DESKTOP_URL","QUARTZ_DESKTOP_TOKEN"],'
+    return ('mcp_servers.spes_desktop={command=' + json.dumps(command[0]) +
+            ',args=' + json.dumps(command[1:]) + ',env_vars=["SPES_DESKTOP_URL","SPES_DESKTOP_TOKEN"],'
             'enabled_tools=' + json.dumps([t["name"] for t in TOOLS]) + ',tool_timeout_sec=60,default_tools_approval_mode="approve"}')
 
 
@@ -62,7 +62,7 @@ def is_antigravity_mcp_registered(command, mcp_config_path=None) -> bool:
     try:
         data = json.loads(cfg_path.read_text(encoding="utf-8"))
         servers = data.get("mcpServers") if isinstance(data, dict) else None
-        entry = servers.get("quartz-desktop") if isinstance(servers, dict) else None
+        entry = servers.get("spes-desktop") if isinstance(servers, dict) else None
         if not isinstance(entry, dict) or entry.get("disabled") is True:
             return False
         expected_cmd = str(command[0])
@@ -88,11 +88,11 @@ def ensure_antigravity_tool_grants(settings_path=None):
     allowed = permissions.setdefault("allow", [])
     if not isinstance(allowed, list): raise ValueError("Invalid Antigravity allow rules")
     from core.desktop_mcp import TOOLS
-    rules = [f"mcp(quartz-desktop/{tool['name']})" for tool in TOOLS]
+    rules = [f"mcp(spes-desktop/{tool['name']})" for tool in TOOLS]
     if all(rule in allowed for rule in rules): return
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        backup = path.with_name(f"settings.before-quartz-desktop-{time.time_ns()}.json")
+        backup = path.with_name(f"settings.before-spes-desktop-{time.time_ns()}.json")
         shutil.copy2(path, backup)
     allowed.extend(rule for rule in rules if rule not in allowed)
     from core.atomic_json import atomic_write_json
@@ -100,7 +100,7 @@ def ensure_antigravity_tool_grants(settings_path=None):
 
 
 INSTRUCTION = """You are the user-authorized SpeS desktop operator for this task's exact approved windows/apps.
-Use ONLY quartz_desktop MCP tools, not shell, browser tools or other UI channels.
+Use ONLY spes_desktop MCP tools, not shell, browser tools or other UI channels.
 First desktop_focus, then inspect the returned real screenshot and controls.
 Prefer a fresh UIA ref for ordinary controls. For a custom-rendered target
 without UIA, click the visual center from the fresh bounded screenshot; do not
@@ -155,12 +155,12 @@ class DesktopAgentService:
                     # It is inert in other sessions: the helper has no parent token there.
                     command = mcp_command()
                     if not (Path(str(runtime.executable or "")).is_file() and is_antigravity_mcp_registered(command)):
-                        completed = subprocess.run([runtime.executable, "mcp", "add", "quartz-desktop", *command],
+                        completed = subprocess.run([runtime.executable, "mcp", "add", "spes-desktop", *command],
                                                    capture_output=True, text=True, timeout=30,
                                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                         if completed.returncode: raise RuntimeError("Could not register SpeS MCP: " + completed.stderr[:500])
                     ensure_antigravity_tool_grants()
-                self._workspace = tempfile.TemporaryDirectory(prefix="quartz-desktop-task-")
+                self._workspace = tempfile.TemporaryDirectory(prefix="spes-desktop-task-")
                 if provider == "antigravity": write_operator_hooks(self._workspace.name)
                 options = {"model": model, "effort": effort, "desktop_connection": connection}
                 if provider == "codex":

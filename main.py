@@ -1,5 +1,5 @@
 """
-main.py  —  Quartz Backend
+main.py  —  SpeS Backend
 """
 
 import os
@@ -58,7 +58,7 @@ def _register_startup_windows() -> None:
 def _register_startup_linux() -> None:
     autostart_dir = Path.home() / ".config" / "autostart"
     autostart_dir.mkdir(parents=True, exist_ok=True)
-    desktop  = autostart_dir / "quartz_assistant.desktop"
+    desktop  = autostart_dir / "spes_assistant.desktop"
     launcher = os.path.join(BASE_DIR, "launcher.pyw")
     desktop.write_text(
         f"[Desktop Entry]\nType=Application\n"
@@ -73,7 +73,7 @@ def _register_startup_linux() -> None:
 def _register_startup_mac() -> None:
     plist_dir  = Path.home() / "Library" / "LaunchAgents"
     plist_dir.mkdir(parents=True, exist_ok=True)
-    plist_file = plist_dir / "com.quartz.assistant.plist"
+    plist_file = plist_dir / "com.spes.assistant.plist"
     launcher   = os.path.join(BASE_DIR, "launcher.pyw")
     plist_file.write_text(
         f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -82,7 +82,7 @@ def _register_startup_mac() -> None:
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.quartz.assistant</string>
+  <string>com.spes.assistant</string>
   <key>ProgramArguments</key>
   <array>
     <string>{sys.executable}</string>
@@ -188,7 +188,7 @@ class IPCServer:
         with self._agent_center_lock:
             if self._coordinator.is_admission_closed(): return None
             if self._agent_center is None:
-                self._agent_center = MultiAgentService(project_store=Path(BASE_DIR) / 'quartz_projects.json')
+                self._agent_center = MultiAgentService(project_store=Path(BASE_DIR) / 'spes_projects.json')
             return None if self._coordinator.is_admission_closed() else self._agent_center
 
     def _get_agent_chat(self):
@@ -197,7 +197,7 @@ class IPCServer:
             if self._agent_chat is None:
                 center = self._get_agent_center()
                 if center is None: return None
-                self._agent_chat = AgentChatService(center, Path(BASE_DIR) / 'quartz_conversations.json')
+                self._agent_chat = AgentChatService(center, Path(BASE_DIR) / 'spes_conversations.json')
             return None if self._coordinator.is_admission_closed() else self._agent_chat
 
     def start(self):
@@ -916,14 +916,14 @@ def main(register_signals=True):
         try:
             from mobile_server import MobileGateway
             _mobile_gateway = MobileGateway(lazy_assistant, agent_chat=lambda: _ipc_server._get_agent_chat())
-            _mobile_gateway_thread = threading.Thread(target=_mobile_gateway.start, name='quartz-mobile-gateway', daemon=False)
+            _mobile_gateway_thread = threading.Thread(target=_mobile_gateway.start, name='spes-mobile-gateway', daemon=False)
             _mobile_gateway_thread.start()
         except Exception as exc:
             log.warning("Mobile gateway unavailable: %s", exc)
 
         # Eos the security watcher runs while SpeS is open (user request 14 Nov).
         def start_security_watch():
-            if os.getenv("QUARTZ_SECURITY_WATCH", "1") == "0":
+            if os.getenv("SPES_SECURITY_WATCH", "1") == "0":
                 return
             for _ in range(120):
                 chat = _ipc_server._get_agent_chat()

@@ -1,4 +1,4 @@
-"""Harmless live verification for Quartz -> Squad -> Codex -> Squad."""
+"""Harmless live verification for SpeS -> Squad -> Codex -> Squad."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 from core.multi_agent_service import MultiAgentService  # noqa: E402
 
 
-MARKER = "QUARTZ_AGENT_CENTER_LIVE_OK"
+MARKER = "SPES_AGENT_CENTER_LIVE_OK"
 
 
 def main() -> int:
@@ -25,7 +25,7 @@ def main() -> int:
         return 1
     dispatched = service.dispatch_codex(
         f"Do not change files. Respond with exactly: {MARKER}",
-        title="quartz-agent-center-live-verification",
+        title="spes-agent-center-live-verification",
         write=False,
     )
     run_id = dispatched["run"]["id"]

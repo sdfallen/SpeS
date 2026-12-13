@@ -107,8 +107,8 @@ class ChatServiceTests(unittest.TestCase):
             chat = make_chat(directory)
             cid = chat.new_conversation(space="chat")["id"]
             chat.coordination_message(cid, "user", "Hesap makinesi yaz, bitince haber ver", {})
-            chat.coordination_message(cid, "quartz", "Başladı.", {"natural_task": "t", "task_status": "running"})
-            chat.coordination_message(cid, "quartz", "Bitti.", {"natural_task": "t", "task_status": "completed", "final": True})
+            chat.coordination_message(cid, "spes", "Başladı.", {"natural_task": "t", "task_status": "running"})
+            chat.coordination_message(cid, "spes", "Bitti.", {"natural_task": "t", "task_status": "completed", "final": True})
             time.sleep(.3)
             messages = chat.store.get(cid)["messages"]
             chat._diagnostics.close()

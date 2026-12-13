@@ -180,7 +180,7 @@ class SecurityWatch:
         self.collectors = {"processes": collect_processes, "autoruns": collect_autoruns,
                            "downloads": collect_downloads, "defender": collect_defender, **(collectors or {})}
         self.every = {"processes": 10, "autoruns": 60, "downloads": 30, "defender": 120}
-        self.quarantine = Path(quarantine_root or Path(os.getenv("LOCALAPPDATA") or Path.home()) / "Quartz" / "quarantine")
+        self.quarantine = Path(quarantine_root or Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "quarantine")
         # Signature verdicts: `paths -> {path: {"verdict", "publisher"}}` (core.security_signals).
         self.signatures = signatures or SignatureChecker().check
         # Remembered across restarts: autostart entries, Downloads and what was said (25 Nov).

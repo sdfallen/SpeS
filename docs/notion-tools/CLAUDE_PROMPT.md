@@ -1,6 +1,6 @@
 # Claude 5.5 Opus görevi
 
-Quartz'ın Notion araç entegrasyonunda ana sohbetin durum/izin/sonuç deneyimini
+SpeS'ın Notion araç entegrasyonunda ana sohbetin durum/izin/sonuç deneyimini
 hazırla. Koordinatör Codex. Önce PLAN.md, CLAUDE.md ve mevcut ui/ kaynaklarını oku.
 
 Başlangıç SHA: 451571251a9425a1bf32e757dd92ac74d5c6913b.

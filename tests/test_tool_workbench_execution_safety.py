@@ -18,7 +18,7 @@ from core.tool_workbench.execution import ToolExecutor
 
 class ExecutionSafetyTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="quartz_execution_safety_")
+        self.temp = tempfile.TemporaryDirectory(prefix="spes_execution_safety_")
         self.root = Path(self.temp.name)
         self.executor = ToolExecutor(self.root / "runs")
         self.script = self.root / "runner.py"

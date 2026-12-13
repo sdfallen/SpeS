@@ -456,12 +456,12 @@ def account_codex_candidates(runtime=None, *, explicit: str | None = None, manag
     """Free-Chat-only Codex candidate list (Fides 20261128, S1/S2).
 
     Never alters Workspace's `resolve_cli("codex")` order and never auto-selects Codex Desktop's
-    alpha binary cache as a Free Chat candidate. An explicit `QUARTZ_ACCOUNT_CODEX_PATH` stays
+    alpha binary cache as a Free Chat candidate. An explicit `SPES_ACCOUNT_CODEX_PATH` stays
     the sole candidate; otherwise a non-Desktop Workspace executable is tried first, followed by
     SpeS-managed and non-Desktop PATH candidates so a stale/incompatible Workspace binary never
     shadows a managed compatible CLI.
     """
-    override = explicit if explicit is not None else os.getenv("QUARTZ_ACCOUNT_CODEX_PATH")
+    override = explicit if explicit is not None else os.getenv("SPES_ACCOUNT_CODEX_PATH")
     if override and str(override).strip():
         return [str(override).strip()]
     from core.atomic_json import load_json

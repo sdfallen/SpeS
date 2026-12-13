@@ -201,7 +201,7 @@ class GitTimeCapsuleTests(unittest.TestCase):
         self.assertEqual((self.project / "kullanici_notu.txt").read_text(encoding="utf-8"), "özel taslak\n")
 
     def test_conversation_rewind_after_completion_and_project_mismatch_guard(self):
-        with patch.dict(os.environ, {"QUARTZ_JOBS_HOME": str(self.root / "jobs")}), \
+        with patch.dict(os.environ, {"SPES_JOBS_HOME": str(self.root / "jobs")}), \
                 patch("core.long_job.baseline_checkpoint", return_value={"status": "snapshot", "ref": "b"}), \
                 patch("core.agent_limits.snapshot", return_value={}):
             job, ledger = self.make_three_step_job()

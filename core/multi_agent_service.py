@@ -44,9 +44,9 @@ class WriterDispatchError(RuntimeError):
 
 class MultiAgentService:
     MANAGER_ID = "manager"
-    CODEX_ID = "quartz-codex"
-    CLAUDE_ID = "quartz-claude"
-    ANTIGRAVITY_ID = "quartz-antigravity"
+    CODEX_ID = "spes-codex"
+    CLAUDE_ID = "spes-claude"
+    ANTIGRAVITY_ID = "spes-antigravity"
     ANTIGRAVITY_WRITE_ERROR = (
         "Antigravity Windows CLI çalışma alanı dışına dosya yazabildiği için Proje Yetkisiyle "
         "yazma kapalı. Yazma görevi için Codex seçin."
@@ -88,10 +88,10 @@ class MultiAgentService:
         self._writer_threads = {}
         self._file_changes: dict[str, dict] = {}
         if evidence_store is None and project_store is not None:
-            evidence_store = Path(project_store).parent / '.quartz' / 'run_evidence.json'
+            evidence_store = Path(project_store).parent / '.spes' / 'run_evidence.json'
         self._evidence_store = RunEvidenceStore(evidence_store)
         if journal_store is None and project_store is not None:
-            journal_store = Path(project_store).parent / '.quartz' / 'writer_claims.json'
+            journal_store = Path(project_store).parent / '.spes' / 'writer_claims.json'
         self._writer_journal = WriterJournal(journal_store)
         self._text_workspaces = {}
         self._goal_oracle = TaskOracle()
@@ -167,7 +167,7 @@ class MultiAgentService:
             runtime = self._runtime_for(provider)
             worker = threading.Thread(target=self._watch_writer,
                              args=(key, run["id"], runtime, project["path"], before, claim),
-                             name=f"quartz-writer-{run['id'][:8]}", daemon=True)
+                             name=f"spes-writer-{run['id'][:8]}", daemon=True)
             with self._lock: self._writer_threads[run['id']] = worker
             worker.start()
             return run
@@ -564,7 +564,7 @@ class MultiAgentService:
         probe = runtime.probe()
         if not probe.get("ready"):
             raise RuntimeError(probe.get("error") or "CLI hazır değil")
-        workspace = tempfile.TemporaryDirectory(prefix="quartz-text-chat-")
+        workspace = tempfile.TemporaryDirectory(prefix="spes-text-chat-")
         try:
             run_dir = workspace.name
             if provider == "antigravity" and project_read:
@@ -600,7 +600,7 @@ class MultiAgentService:
             if project_read:
                 instruction = (
                     f"Bu turda seçili projeyi ({root}) YALNIZ OKUYABİLİRSİN: dosya listeleme, okuma"
-                    + (" ve arama (quartz_project araçları: project_list, project_read, project_search; "
+                    + (" ve arama (spes_project araçları: project_list, project_read, project_search; "
                        "yollar proje köküne göreli). " if provider in ("codex", "claude") else
                        " (dosya ve klasör yolunu tam yazarak). ") +
                     "Dosya yazamaz, değiştiremez, silemez; ağa ve masaüstüne erişemezsin. "
@@ -640,7 +640,7 @@ class MultiAgentService:
                     workspace.cleanup()
                     with self._lock:
                         self._text_workspaces.pop(run["id"], None)
-            threading.Thread(target=finish, daemon=True, name="quartz-text-cleanup").start()
+            threading.Thread(target=finish, daemon=True, name="spes-text-cleanup").start()
             return {"run":run, "task":None, "agent_id":None,
                     "squad":{"connected":False, "mode":"conversation-only", "error":""}}
         except Exception:

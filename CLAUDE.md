@@ -4,7 +4,7 @@ Bu kurallar tüm uzak/yerel ajanlar içindir. Güncel görev ve dosya sahipliği
 [PARALLEL_OWNERSHIP.md](docs/PARALLEL_OWNERSHIP.md).
 
 - Ürün hedefi: tek ana sohbetten çalışan, evrensel Windows geliştirme ve
-  bilgisayar kontrol asistanı. Türkçe arayüz, SpeS markası (eski adı Quartz) ve kullanıcı tercihlerini koru.
+  bilgisayar kontrol asistanı. Türkçe arayüz, SpeS markası (eski adı SpeS) ve kullanıcı tercihlerini koru.
 - Korunan proje dosyalarını ve kayıtları değiştirme; proje dışı görev başlatma.
 - Kendi branch'inde ve ayrı clone/worktree içinde çalış. Ortak checkout'ta
   branch değiştirme. Başka ajanın sahip olduğu dosyaya yazma.

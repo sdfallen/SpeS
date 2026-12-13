@@ -44,10 +44,10 @@ def main():
         assert Path(info['database']).is_file()
         assert destination in Path(info['database']).parents
         left, right = task.agent_ids['codex'], task.agent_ids['antigravity']
-        task.squad.send(left, right, 'Quartz isolated bridge probe', task_id=state['job']['task_id'])
+        task.squad.send(left, right, 'SpeS isolated bridge probe', task_id=state['job']['task_id'])
         replies = task.squad.receive(right)
         assert any(row.get('task_id') == state['job']['task_id'] and
-                   'Quartz isolated bridge probe' in str(row) for row in replies), replies
+                   'SpeS isolated bridge probe' in str(row) for row in replies), replies
         assert (project / '.squad').exists() == before
         report = {'status': 'VERIFIED', 'scope': 'real CLI/task DB/membership/send/receive, no models or GUI',
                   'idle': idle, 'squad': info, 'task_id': state['job']['task_id'], 'root_squad_unchanged': True}

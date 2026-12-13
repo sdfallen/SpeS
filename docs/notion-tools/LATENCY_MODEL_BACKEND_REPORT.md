@@ -2,7 +2,7 @@
 
 Baseline: Claude ana sohbet teslimi d6174f6 (bundle'dan ayrı worktree'ye
 alındı). Dal codex/notion-latency-models. Kullanıcının ana checkout'u, çalışan
-Quartz EXE'si ve dış Claude teslimi değiştirilmedi. Pre-change checkpoint:
+SpeS EXE'si ve dış Claude teslimi değiştirilmedi. Pre-change checkpoint:
 codex/checkpoint-notion-latency-before-20261101.
 
 ## Uygulanan
@@ -34,7 +34,7 @@ codex/checkpoint-notion-latency-before-20261101.
 - Gerçek hesap agent query readback: model.mode=auto. Kaynak connection_status
   aynı bilgiyi model.label=Otomatik (Notion) olarak döndürdü.
 
-Doğrudan Quartz'ta keyfî model değiştirme henüz desteklenmiş değildir. UI'da
+Doğrudan SpeS'ta keyfî model değiştirme henüz desteklenmiş değildir. UI'da
 gerçek ayar ve yönetim açıklaması gösterilecek; native Notion ayarındaki
 değişiklik sonrası refresh yapılabilir. Kullanıcının istediği tam model
 seçiminin yerine sadece etiket koyup tamamlandı denmeyecek.
@@ -50,10 +50,10 @@ seçiminin yerine sadece etiket koyup tamamlandı denmeyecek.
   total_ms=5839.27, request_ms=4824.43, request_count=4.
 - Tek koşu; eşleştirilmiş before/after veya istatistiksel hız kazancı DEĞİL.
 - Yeni Worker/GUI canlı kabulü bu görevde yapılmadı; paket oluşturulmadı.
-- Yerel kanıt: Codex backups/quartz-notion-latency-20261101 içindeki
+- Yerel kanıt: Codex backups/spes-notion-latency-20261101 içindeki
   source-chat-live.json, safe-tests.log, protection.json.
 - Önceki pilotun 9 dosyalık koruma manifestine göre 8 aynı; paketli
-  quartz_conversations.json farklı. Bu oturumun başlangıç snapshot'ı değildir,
+  spes_conversations.json farklı. Bu oturumun başlangıç snapshot'ı değildir,
   dolayısıyla değişimin bu oturumda oluştuğu veya nedeni iddia edilmez.
   Dosya geri alınmadı, içeriği rapora taşınmadı. Bizim kaynak çalışmamız ayrı
   worktree'dedir; mevcut kullanıcı sohbet dosyasına yazma yapılmadı.

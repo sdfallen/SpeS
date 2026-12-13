@@ -1,4 +1,4 @@
-# Quartz birleşik aday — devam noktası
+# SpeS birleşik aday — devam noktası
 
 2026-11-02. Çalışma: `C:\Users\LENAVO\.codex\worktrees\quartz-final-integration`, dal `codex/pyramid-final-review-20261102`.
 
@@ -37,4 +37,4 @@ Kaynakta gerçek bug fix: cancel_request artık kullanılmayan legacy asistanı 
 
 ## Son durum — üretim güncellendi
 
-3b1d506 kaynak; yeni EXE de512a5d362bf7bf073a3e32af5ac2d6e8725c27686dabce54edf1a3ddb68d05, temiz staged150155. Son967 PASS/skip0, hedef50, gerçek no-legacy source RPC. Paket/source auditPASS ve paket kaynak imzalarıPASS. Production dist/Quartz yedekli güncellendi; önceki kurulum dist/.Quartz-before-reviewed-20261102-151212.43 dosya eşit, startup sonrası kritik5 aynı. Test geçmişi özel acceptance profilindedir, kullanıcıya kopyalanmadı. Yeni aktif Stop etiketi görsel QA ve role-name kalite notu açık; eski gerçek GUI kabulü3b81f5fc kapsamını korur. stop-fix-deployment.json, stop-fix-installed-startup.json ve stop-fix-package-verification.json'a bak.
+3b1d506 kaynak; yeni EXE de512a5d362bf7bf073a3e32af5ac2d6e8725c27686dabce54edf1a3ddb68d05, temiz staged150155. Son967 PASS/skip0, hedef50, gerçek no-legacy source RPC. Paket/source auditPASS ve paket kaynak imzalarıPASS. Production dist/SpeS yedekli güncellendi; önceki kurulum dist/.SpeS-before-reviewed-20261102-151212.43 dosya eşit, startup sonrası kritik5 aynı. Test geçmişi özel acceptance profilindedir, kullanıcıya kopyalanmadı. Yeni aktif Stop etiketi görsel QA ve role-name kalite notu açık; eski gerçek GUI kabulü3b81f5fc kapsamını korur. stop-fix-deployment.json, stop-fix-installed-startup.json ve stop-fix-package-verification.json'a bak.

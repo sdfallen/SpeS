@@ -129,7 +129,7 @@ class PrivacyTests(unittest.TestCase):
     def test_memory_file_is_private_everywhere(self):
         self.assertIn(FILE_NAME, (ROOT / ".gitignore").read_text(encoding="utf-8"))
         for path in ("scripts/audit_publish.py", "core/self_diagnostics.py", "core/workspace_checkpoint.py",
-                     "scripts/finalize_desktop_delivery.py", "installer/Quartz.iss"):
+                     "scripts/finalize_desktop_delivery.py", "installer/SpeS.iss"):
             with self.subTest(path=path):
                 self.assertIn(FILE_NAME, (ROOT / path).read_text(encoding="utf-8"))
         from core.project_read_mcp import SECRET_NAME

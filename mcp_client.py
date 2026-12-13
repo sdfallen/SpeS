@@ -1,6 +1,6 @@
 """
-mcp_client.py  —  Quartz MCP Client
-Connects Quartz to any MCP server.
+mcp_client.py  —  SpeS MCP Client
+Connects SpeS to any MCP server.
 Gives access to 1000s of agent skills.
 """
 
@@ -41,7 +41,7 @@ except ImportError:
 
 class MCPSkillClient:
     """
-    Connects Quartz to MCP servers.
+    Connects SpeS to MCP servers.
     Each server provides a set of skills.
     """
 
@@ -322,7 +322,7 @@ class MCPSkillClient:
         """
         Returns callable wrappers for
         all MCP tools. Injected into
-        Quartz TOOLS dict automatically.
+        SpeS TOOLS dict automatically.
         """
         result = {}
         with self._lock:
@@ -462,7 +462,7 @@ class MCPSkillInstaller:
                 "--db-path",
                 str(
                     Path.home()
-                    / "quartz.db"),
+                    / "spes.db"),
             ],
             "env":      {},
             "tools": [

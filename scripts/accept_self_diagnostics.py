@@ -24,7 +24,7 @@ def main():
     args=parser.parse_args()
     package=args.package.resolve(strict=True)
     args.evidence.mkdir(parents=True,exist_ok=True)
-    exe=package/'Quartz.exe'
+    exe=package/'SpeS.exe'
     before=hashlib.sha256(exe.read_bytes()).hexdigest()
     import main as backend
     from core.local_ipc import request_token

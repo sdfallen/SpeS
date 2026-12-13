@@ -14,11 +14,11 @@ OAUTH_CHECK_TTL = 300
 
 def load_connection(root):
     root = Path(root)
-    for path in (root / ".quartz/cli_connections.json", root / "quartz_memory.json"):
+    for path in (root / ".spes/cli_connections.json", root / "spes_memory.json"):
         data = load_json(path, {})
         if not isinstance(data, dict):
             continue
-        connections = data.get("cli_connections") if path.name == "quartz_memory.json" else data
+        connections = data.get("cli_connections") if path.name == "spes_memory.json" else data
         if isinstance(connections, dict) and isinstance(connections.get("gemini"), dict):
             return dict(connections["gemini"])
     return {}
@@ -88,7 +88,7 @@ def oauth_status(env, root, *, verify=False, validator=None):
         return state
 
     fingerprint = hashlib.sha256(raw).hexdigest()
-    cache_path = Path(root) / ".quartz/gemini-oauth-check.json"
+    cache_path = Path(root) / ".spes/gemini-oauth-check.json"
     cached = load_json(cache_path, {})
     now = time.time()
     recheck = True

@@ -6,7 +6,7 @@ Tests the full lifecycle:
 3. Inline permission request generation in chat
 4. User inline approval
 5. Live screenshot capture & UIA inspection
-6. Real visual interpretation and bounded UI action on QuartzTestApp.exe
+6. Real visual interpretation and bounded UI action on SpeSTestApp.exe
 7. Fresh post-action observation & verification with desktop_verify
 8. Real Squad messaging and callback verification
 """
@@ -29,7 +29,7 @@ from core.natural_desktop import NaturalDesktopTask
 from core.squad_adapter import SquadAdapter
 
 FIXTURE_DIR = ROOT / "labs/natural-desktop-20261022"
-FIXTURE_EXE = FIXTURE_DIR / "QuartzTestApp.exe"
+FIXTURE_EXE = FIXTURE_DIR / "SpeSTestApp.exe"
 
 
 def main():
@@ -45,7 +45,7 @@ def main():
         cb_path.unlink()
 
     # Launch the disposable test fixture
-    print("Launching QuartzTestApp.exe...")
+    print("Launching SpeSTestApp.exe...")
     fixture_proc = subprocess.Popen([str(FIXTURE_EXE)], cwd=str(FIXTURE_DIR))
     time.sleep(1.5)
 

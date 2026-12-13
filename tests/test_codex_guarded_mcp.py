@@ -54,14 +54,14 @@ class GuardedMcpTests(unittest.TestCase):
         self.assertEqual(probe.call_count, 1)
         self.assertNotIn(".enabled=false", " ".join(popen.call_args.args[0]))
 
-    def test_desktop_keeps_only_quartz_desktop(self):
-        _, probe, popen = self.start([mcp_listing("quartz_desktop", "node_repl"), mcp_listing("quartz_desktop")],
+    def test_desktop_keeps_only_spes_desktop(self):
+        _, probe, popen = self.start([mcp_listing("spes_desktop", "node_repl"), mcp_listing("spes_desktop")],
                                      desktop_connection=CONNECTION)
         command = popen.call_args.args[0]
         joined = " ".join(command)
         self.assertIn("mcp_servers.node_repl.enabled=false", joined)
-        self.assertNotIn("mcp_servers.quartz_desktop.enabled=false", joined)
-        self.assertEqual(sum(a.startswith("mcp_servers.quartz_desktop=") for a in command), 1)
+        self.assertNotIn("mcp_servers.spes_desktop.enabled=false", joined)
+        self.assertEqual(sum(a.startswith("mcp_servers.spes_desktop=") for a in command), 1)
         self.assertNotIn("secret-capability", joined)
         self.assertNotIn("secret-capability", " ".join(probe.call_args_list[0].args[0]))
 
@@ -87,16 +87,16 @@ class GuardedMcpTests(unittest.TestCase):
         base = {"PATH": "x", "MARKER": "one-base"}
         for options in ({"tool_guard": True}, {"desktop_connection": CONNECTION}):
             with self.subTest(options=list(options)):
-                listing = mcp_listing("quartz_desktop") if "desktop_connection" in options else mcp_listing()
+                listing = mcp_listing("spes_desktop") if "desktop_connection" in options else mcp_listing()
                 with patch("core.cli_installer.cli_environment", return_value=dict(base)) as made:
                     _, probe, popen = self.start([listing], **options)
                 self.assertEqual(made.call_count, 1)  # built once, used by both stages
                 probe_env, run_env = probe.call_args.kwargs["env"], popen.call_args.kwargs["env"]
                 self.assertEqual(probe_env["MARKER"], "one-base")
-                self.assertEqual({k: v for k, v in run_env.items() if not k.startswith("QUARTZ_DESKTOP_")}, probe_env)
-                self.assertNotIn("QUARTZ_DESKTOP_TOKEN", probe_env)  # no bridge credential in the probe
+                self.assertEqual({k: v for k, v in run_env.items() if not k.startswith("SPES_DESKTOP_")}, probe_env)
+                self.assertNotIn("SPES_DESKTOP_TOKEN", probe_env)  # no bridge credential in the probe
                 if "desktop_connection" in options:
-                    self.assertEqual(run_env["QUARTZ_DESKTOP_TOKEN"], "secret-capability")
+                    self.assertEqual(run_env["SPES_DESKTOP_TOKEN"], "secret-capability")
 
     def test_entry_points_pass_stop_to_the_pre_start_check(self):
         import inspect

@@ -209,7 +209,7 @@ class NoNewWorkAfterShutdownTests(unittest.TestCase):
 
 
 class BridgeCompatibilityTests(unittest.TestCase):
-    def test_quartz_ui_still_hooks_cleanup_on_window_closing(self):
+    def test_spes_ui_still_hooks_cleanup_on_window_closing(self):
         source = (ROOT / "gui.py").read_text(encoding="utf-8")
         self.assertIn("self._window.events.closing += (\n            self._api.cleanup_before_exit)", source)
 

@@ -14,7 +14,7 @@ class OverlayIsolationTests(unittest.TestCase):
                 patch.object(hud,'_run_tk_loop') as tk:
             hud.show('Codex',force=True);hud.show('Gemini',force=True)
             launch.assert_called_once();tk.assert_not_called()
-            self.assertIn('--quartz-overlay',launch.call_args.args[0])
+            self.assertIn('--spes-overlay',launch.call_args.args[0])
             self.assertEqual(thread.call_args.kwargs['target'],hud._read_child)
             self.assertIn('label',process.stdin.getvalue())
             hud.hide();self.assertFalse(hud.active)

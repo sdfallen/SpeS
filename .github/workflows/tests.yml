@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: quartz-source-${{ github.workflow }}-${{ github.ref }}
+  group: spes-source-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

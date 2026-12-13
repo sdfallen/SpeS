@@ -46,13 +46,13 @@ Notion Developer Platform ve resmî `ntn` CLI (v0.23.25) kaynakları taranmış 
 
 4. **Notion'ın Resmî Araç Genişletme Yolları:**
    - **Yol A — Notion Workers (`@notionhq/workers`):** Notion'ın kendi sunucularında çalışan TypeScript kod parçacıkları (`worker.tool(...)`). Doğrudan kullanıcının Windows masaüstüne, HWND'lerine veya yerel dosyalarına erişemez.
-   - **Yol B — Uzak / Barındırılan MCP Sunucuları (Hosted Remote MCP):** Açık bir HTTPS URL'i üzerinden SSE / HTTP streaming ile bağlanan sunucular. Quartz'ın yerel, güvenli ve tünelsiz modeline aykırıdır (harici hosting, alan adı, tünel veya statik IP gerektirir).
+   - **Yol B — Uzak / Barındırılan MCP Sunucuları (Hosted Remote MCP):** Açık bir HTTPS URL'i üzerinden SSE / HTTP streaming ile bağlanan sunucular. SpeS'ın yerel, güvenli ve tünelsiz modeline aykırıdır (harici hosting, alan adı, tünel veya statik IP gerektirir).
    - **Yol C — İstemci Güdümlü Oturum Devamı (Client-Orchestrated Continuation):**
-     - Quartz yerel oturumu başlatır ve olay akışını dinler.
+     - SpeS yerel oturumu başlatır ve olay akışını dinler.
      - Ajanın yapılandırılmış araç isteği veya `requires_action` ihtiyacı tespit edildiğinde, yerel Desktop Broker / Checkpoint / REA devreye girer.
      - Kullanıcı onayı ve yerel doğrulama tamamlandıktan sonra, elde edilen somut bulgu ve gözlem aynı `session_id`ye yeni bir oturum turu mesajı (`POST /v1/sessions` ile `{"session_id": "...", "message": ...}`) olarak iletilir.
      - Ajan bu taze gözlem ile akışını sürdürür.
-     - **Bu yol tamamen yereldir, harici sunucu/ücret gerektirmez ve Quartz'ın tek operatör / taze gözlem sözleşmesini korur.**
+     - **Bu yol tamamen yereldir, harici sunucu/ücret gerektirmez ve SpeS'ın tek operatör / taze gözlem sözleşmesini korur.**
 
 ---
 

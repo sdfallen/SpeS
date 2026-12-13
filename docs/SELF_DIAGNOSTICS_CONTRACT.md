@@ -1,4 +1,4 @@
-# Quartz öz teşhis — Codex / Antigravity sözleşmesi
+# SpeS öz teşhis — Codex / Antigravity sözleşmesi
 
 30 Ekim 2026. Codex: backend/REA/paketleme. Antigravity: gui.py, CSS ve frontend testleri.
 
@@ -8,7 +8,7 @@ GUI API sarmalayıcıları `ipc_send(action, data)` ile aşağıdaki mevcut kiml
 - `diagnostics_status`, data: `{ "job_id": "..." }` (boşsa son iş).
 - `diagnostics_cancel`, data: `{ "job_id": "..." }`.
 
-Standart yanıt: `{ "status": "ok", "data": JOB }`. Geçersiz parametrelerde `status:error` ve Türkçe `data` mesajı. Dış dosya/klasör veya komut argümanı kabul edilmez. Yalnız çalışan Quartz'ın kendi uygulama klasörü incelenir. Başlatma anında iş kuyruğa alınır; inceleme IPC/UI iş parçacığında çalışmaz. İkinci aktif iş aynı işi döndürür; tekrar çalıştırmaz. İptal, yalnız ilgili işin kendi alt sürecini durdurabilir.
+Standart yanıt: `{ "status": "ok", "data": JOB }`. Geçersiz parametrelerde `status:error` ve Türkçe `data` mesajı. Dış dosya/klasör veya komut argümanı kabul edilmez. Yalnız çalışan SpeS'ın kendi uygulama klasörü incelenir. Başlatma anında iş kuyruğa alınır; inceleme IPC/UI iş parçacığında çalışmaz. İkinci aktif iş aynı işi döndürür; tekrar çalıştırmaz. İptal, yalnız ilgili işin kendi alt sürecini durdurabilir.
 
 JOB:
 
@@ -47,8 +47,8 @@ Kaynak modunda canlı paket yoksa paket kabulü NOT_TESTED kalır. REA kurulumu 
 
 ## İsteğe bağlı yerel REA hazırlığı
 
-`python -B scripts/prepare_rea_tool.py` REA 6.8.0'ı kullanıcıya özel `%LOCALAPPDATA%\Quartz\tools\rea` içine kurar. Uyumlu özel Node gerekirse resmî SHA-256 doğrulamalı taşınabilir Node kullanılır; sistem Node/PATH/agent yapılandırması değiştirilmez. npm kurulum scriptleri kapalı ve engine denetimi açıktır. Bu bakım işlemi normal teşhis başlatma eyleminin parçası değildir.
+`python -B scripts/prepare_rea_tool.py` REA 6.8.0'ı kullanıcıya özel `%LOCALAPPDATA%\SpeS\tools\rea` içine kurar. Uyumlu özel Node gerekirse resmî SHA-256 doğrulamalı taşınabilir Node kullanılır; sistem Node/PATH/agent yapılandırması değiştirilmez. npm kurulum scriptleri kapalı ve engine denetimi açıktır. Bu bakım işlemi normal teşhis başlatma eyleminin parçası değildir.
 
-Hazır geliştirici ortamında `--prefix` ve `--node` ile izole hazırlık yapılabilir. Test operatörü için `QUARTZ_REA_SCRIPT` / `QUARTZ_REA_NODE` süreç ortamı da desteklenir. Bu yollar sohbet/IPC girdisinden alınmaz.
+Hazır geliştirici ortamında `--prefix` ve `--node` ile izole hazırlık yapılabilir. Test operatörü için `SPES_REA_SCRIPT` / `SPES_REA_NODE` süreç ortamı da desteklenir. Bu yollar sohbet/IPC girdisinden alınmaz.
 
 REA özeti `inspect-artifact ... --detail summary --evidence_output <özel-geçici-dosya> --json` ile alınır. Tam kanıt dosyası geçici çalışma klasöründe kalır ve temizlenir; kalıcı rapor yalnız doğrulanmış sayısal alanları, hedef/çıktı/kanıt hash'lerini taşır. Ham program metni veya REA stderr/stdout'u sohbet raporuna aktarılmaz.

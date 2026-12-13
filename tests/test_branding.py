@@ -58,7 +58,7 @@ class BrandingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); (root/'assets/branding').mkdir(parents=True)
             with patch.object(branding,'asset_root',return_value=root):
-                self.assertEqual(branding.application_icon(),root/'quartz.ico')
+                self.assertEqual(branding.application_icon(),root/'spes.ico')
                 (root/'assets/branding/spes-mark.ico').touch()
                 self.assertEqual(branding.application_icon(),root/'assets/branding/spes-mark.ico')
     def test_import_preserves_provided_extra_sizes_and_refuses_overwrite(self):
@@ -67,7 +67,7 @@ class BrandingTests(unittest.TestCase):
             result=import_assets(ROOT/'715d52a3-0f49-49c1-9fe1-b6733ea89145.png',root,ROOT/'download.ico')
             self.assertTrue(result['supplied_ico_preserved']); self.assertEqual(len(result['sizes']),7)
             before=(root/'spes-mark.ico').read_bytes()
-            with self.assertRaises(FileExistsError): import_assets(ROOT/'quartz.png',root)
+            with self.assertRaises(FileExistsError): import_assets(ROOT/'spes.png',root)
             self.assertEqual((root/'spes-mark.ico').read_bytes(),before)
     def test_mismatched_ico_rejected_before_copy(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -87,7 +87,7 @@ class BrandingTests(unittest.TestCase):
         pythoncom.CoInitialize()
         try:
             with tempfile.TemporaryDirectory() as directory:
-                root=Path(directory); exe=root/'Quartz.exe';exe.touch()
+                root=Path(directory); exe=root/'SpeS.exe';exe.touch()
                 backup=root/'backup';backup.mkdir();path=root/'SpeS.lnk'
                 icon=(ROOT/'assets/branding/spes-mark.ico').resolve()
                 first=deliver_link(path,backup,exe,icon)
@@ -102,7 +102,7 @@ class BrandingTests(unittest.TestCase):
         pythoncom.CoInitialize()
         try:
             with tempfile.TemporaryDirectory() as directory:
-                root=Path(directory); exe=root/'Quartz.exe';exe.touch();other=root/'Other.exe';other.touch()
+                root=Path(directory); exe=root/'SpeS.exe';exe.touch();other=root/'Other.exe';other.touch()
                 backup=root/'backup';backup.mkdir();path=root/'SpeS.lnk';icon=(ROOT/'assets/branding/spes-mark.ico').resolve()
                 deliver_link(path,backup,other,icon);original=path.read_bytes()
                 result=deliver_link(path,backup,exe,icon)

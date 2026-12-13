@@ -140,26 +140,26 @@ class FinalLifecycleTests(unittest.TestCase):
             self.assertEqual(server.stop()['status'], 'confirmed')
 
     def test_entry_waits_for_pending_owners_and_actual_backend_join(self):
-        import quartz_entry
+        import spes_entry
         thread = Mock()
         thread.is_alive.side_effect = [True, False]
         app = SimpleNamespace(_api=SimpleNamespace(_services=Mock()))
         app._api._services.shutdown.return_value = {'status':'confirmed'}
         with patch('main.stop_backend', side_effect=[{'status':'pending'}, {'status':'confirmed'}]), \
-                patch('quartz_entry.log'), patch('quartz_entry.time.sleep'):
-            result = quartz_entry.finish_backend(thread, app)
+                patch('spes_entry.log'), patch('spes_entry.time.sleep'):
+            result = spes_entry.finish_backend(thread, app)
         self.assertEqual(result['status'], 'confirmed')
         self.assertEqual(thread.join.call_count, 2)
 
     def test_gui_cleanup_exception_cannot_skip_backend_shutdown(self):
-        import quartz_entry
+        import spes_entry
         thread = Mock()
         thread.is_alive.return_value = False
         app = SimpleNamespace(_api=SimpleNamespace(_services=Mock()))
         app._api._services.shutdown.side_effect = [OSError('private path'), {'status':'confirmed'}]
         with patch('main.stop_backend', return_value={'status':'confirmed'}) as backend, \
-                patch('quartz_entry.log'), patch('quartz_entry.time.sleep'):
-            result = quartz_entry.finish_backend(thread, app)
+                patch('spes_entry.log'), patch('spes_entry.time.sleep'):
+            result = spes_entry.finish_backend(thread, app)
         self.assertEqual(result['status'], 'confirmed')
         self.assertEqual(backend.call_count, 2)
 

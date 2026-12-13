@@ -29,7 +29,7 @@ def create_checkpoint(workspace: str | Path, *, backup_root=None,
         root = Path(workspace).resolve(strict=True)
         if not root.is_dir():
             raise NotADirectoryError(str(root))
-        destination = Path(backup_root or (Path.home() / ".quartz" / "checkpoints")).resolve()
+        destination = Path(backup_root or (Path.home() / ".spes" / "checkpoints")).resolve()
         if destination == root or root in destination.parents:
             raise ValueError("Checkpoint destination must be outside the project")
     except (OSError, ValueError) as exc:
@@ -57,7 +57,7 @@ def create_checkpoint(workspace: str | Path, *, backup_root=None,
                 if head.returncode != 0:
                     raise RuntimeError("Git HEAD bulunamadı.")
                 commit = head.stdout.strip()
-            ref = f"refs/quartz-checkpoints/agent-{int(time.time())}-{uuid.uuid4().hex[:8]}"
+            ref = f"refs/spes-checkpoints/agent-{int(time.time())}-{uuid.uuid4().hex[:8]}"
             saved = git("update-ref", ref, commit)
             if saved.returncode != 0:
                 raise RuntimeError(saved.stderr.strip() or "Git checkpoint kaydedilemedi.")
@@ -66,10 +66,12 @@ def create_checkpoint(workspace: str | Path, *, backup_root=None,
                 raise RuntimeError("Checkpoint file inventory failed")
             paths = sorted(set(p for p in listing.stdout.split("\0") if p))
         else:
-            skipped = {".git", ".squad", ".quartz", "node_modules", ".venv", "venv",
+            skipped = {".git", ".squad", ".spes", ".quartz", "node_modules", ".venv", "venv",
                        "__pycache__", ".pytest_cache", "dist", "build", "vision_captures"}
-            private = {"mobile_access.json", "chat_history.json", "quartz_conversations.json", "quartz_user_memory.json",
-                       "quartz_memory.json", "jarvis_memory.json", "quartz_operation.json"}
+            private = {"mobile_access.json", "chat_history.json", "spes_conversations.json", "spes_user_memory.json",
+                       "spes_memory.json", "jarvis_memory.json", "spes_operation.json"}
+            # 13 Ara: the same private files under the app's former name (Quartz).
+            private |= {name.replace("spes_", "quartz_", 1) for name in private if name.startswith("spes_")}
             for folder, dirs, names in os.walk(root):
                 dirs[:] = sorted(name for name in dirs if name not in skipped)
                 if any((Path(folder) / name).is_symlink() for name in dirs):

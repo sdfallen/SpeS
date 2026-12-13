@@ -93,9 +93,9 @@ class CodexRuntime:
     PROBE_TTL = 300.0
     _SHARED_PROBE_CACHE: dict[str, tuple[float, dict]] = {}
     _SCRATCH_WORKSPACE_PREFIXES = (
-        "quartz-chat-tool-",
-        "quartz-desktop-task-",
-        "quartz-rea-readonly-",
+        "spes-chat-tool-",
+        "spes-desktop-task-",
+        "spes-rea-readonly-",
     )
 
     def __init__(self, executable=None):
@@ -135,7 +135,7 @@ class CodexRuntime:
             except OSError:
                 bundled = []
         candidates = [
-            explicit, os.getenv("QUARTZ_CODEX_PATH"), shutil.which("codex.exe"),
+            explicit, os.getenv("SPES_CODEX_PATH"), shutil.which("codex.exe"),
             *bundled, shutil.which("codex.cmd"), shutil.which("codex"),
         ]
         for candidate in candidates:
@@ -303,11 +303,11 @@ class CodexRuntime:
     from core.codex_project_session import FEATURES_OFF as PROJECT_READ_FEATURES_OFF  # single source
 
     def _project_read_config(self, read_root, cwd, should_abort=None):
-        """Config flags that leave ONLY quartz_project enabled, proven with `codex mcp list`.
+        """Config flags that leave ONLY spes_project enabled, proven with `codex mcp list`.
 
         The effective MCP set also comes from plugins and other layers (a live
         probe found node_repl/cua_repl beside the user TOML), so the set is read
-        back with the same flags; anything still enabled besides quartz_project
+        back with the same flags; anything still enabled besides spes_project
         is disabled by name and re-checked, and the start is refused otherwise.
         """
         from core.project_read_mcp import codex_override
@@ -315,7 +315,7 @@ class CodexRuntime:
         for feature in self.PROJECT_READ_FEATURES_OFF:
             flags += ["-c", f"features.{feature}=false"]
         flags += ["-c", 'web_search="disabled"', "-c", codex_override(read_root)]
-        return self._verified_mcp_flags(flags, cwd, {"quartz_project"}, should_abort)
+        return self._verified_mcp_flags(flags, cwd, {"spes_project"}, should_abort)
 
     # Chat/observer and desktop runs: same capability cut as before (per run,
     # no user config change); the MCP set is now proven like project read.
@@ -328,7 +328,7 @@ class CodexRuntime:
 
         Disabling only the names in the user's config.toml left plugin servers
         (node_repl, which can run code) enabled; the set Codex itself reports
-        is the source of truth. Only quartz_desktop may stay, and only on the
+        is the source of truth. Only spes_desktop may stay, and only on the
         desktop path.
 
         Guarantee (precisely): every server enabled at the pre-start listing is
@@ -347,7 +347,7 @@ class CodexRuntime:
         if desktop_connection is not None:
             from core.desktop_agents import codex_mcp_override
             flags += ["-c", codex_mcp_override(desktop_connection)]
-            allowed = {"quartz_desktop"}
+            allowed = {"spes_desktop"}
         return self._verified_mcp_flags(flags, cwd, allowed, should_abort, env)
 
     def _verified_mcp_flags(self, flags, cwd, allowed, should_abort=None, env=None, executable=None):

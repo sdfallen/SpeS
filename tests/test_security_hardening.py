@@ -109,7 +109,9 @@ class PhoneStaysReadOnlyTests(unittest.TestCase):
         self.assertNotIn("textContent='Onayla'", page)
         self.assertNotIn("api('chat'", page)
         self.assertNotIn("localStorage.setItem", page)
-        self.assertIn("sessionStorage.setItem('quartz_mobile_token'", page)
+        self.assertIn("sessionStorage.setItem('spes_mobile_token'", page)
+        # 13 Dec: a key the phone kept under the app's former name (Quartz) is still cleared.
+        self.assertIn("localStorage.removeItem('quartz_mobile_token')", page)
         nonce = re.search(r'<script nonce="([^"]+)">', page).group(1)
         self.assertNotEqual(nonce, "@@NONCE@@")
         self.assertIn("script-src 'nonce-" + nonce + "'", policy)
@@ -151,12 +153,12 @@ class InputControlNeedsApprovalTests(unittest.TestCase):
 
     def test_model_typed_keys_wait_for_the_user_instead_of_running(self):
         provider = {"name": "test", "model": "fake", "api_key": "x", "base_url": "http://unused"}
-        quartz = assistant.GitHubAssistant(client=MagicMock(), provider=provider, history=[])
+        spes = assistant.GitHubAssistant(client=MagicMock(), provider=provider, history=[])
         with patch.object(assistant.GitHubAssistant, "_execute_tool") as execute:
-            reply = quartz._handle_text_tool_call('type_text("cmd /c whoami")')
+            reply = spes._handle_text_tool_call('type_text("cmd /c whoami")')
         execute.assert_not_called()
         self.assertIn("onayla", reply)
-        quartz._confirmations.cancel()
+        spes._confirmations.cancel()
 
 
 class ApprovalModesTests(unittest.TestCase):
@@ -167,39 +169,39 @@ class ApprovalModesTests(unittest.TestCase):
         return assistant.GitHubAssistant(client=MagicMock(), provider=provider, history=[])
 
     def test_every_launch_starts_in_approval_mode_and_the_choice_is_not_saved(self):
-        quartz = self.make()
-        self.assertFalse(quartz.health_status()["full_access"])
+        spes = self.make()
+        self.assertFalse(spes.health_status()["full_access"])
         with patch.object(assistant.memory, "set_preference") as save:
-            self.assertTrue(quartz.set_full_access(True))
+            self.assertTrue(spes.set_full_access(True))
         save.assert_not_called()
-        self.assertTrue(quartz.health_status()["full_access"])
+        self.assertTrue(spes.health_status()["full_access"])
         self.assertFalse(self.make().health_status()["full_access"])
 
     def test_full_access_runs_computer_use_without_asking_but_commands_still_ask(self):
-        quartz = self.make()
-        quartz.set_full_access(True)
+        spes = self.make()
+        spes.set_full_access(True)
         with patch.object(assistant.GitHubAssistant, "_execute_tool", return_value="ok") as execute:
-            reply = quartz._handle_text_tool_call('type_text("merhaba")')
+            reply = spes._handle_text_tool_call('type_text("merhaba")')
         execute.assert_called_once()
         self.assertNotIn("onayla", reply)
-        self.assertFalse(quartz._needs_approval("smart_open", {"app_name": r"C:\\Apps\\x.exe"}))
+        self.assertFalse(spes._needs_approval("smart_open", {"app_name": r"C:\\Apps\\x.exe"}))
         for name in ("run_command", "delete_file", "system_shutdown", "write_file"):
             with self.subTest(tool=name):
-                self.assertTrue(quartz._needs_approval(name, {}))
+                self.assertTrue(spes._needs_approval(name, {}))
         with patch.object(assistant.GitHubAssistant, "_execute_tool") as execute:
-            reply = quartz._handle_text_tool_call('run_command("dir")')
+            reply = spes._handle_text_tool_call('run_command("dir")')
         execute.assert_not_called()
         self.assertIn("onayla", reply)
-        quartz._confirmations.cancel()
-        quartz.set_full_access(False)
-        self.assertTrue(quartz._needs_approval("type_text", {}))
+        spes._confirmations.cancel()
+        spes.set_full_access(False)
+        self.assertTrue(spes._needs_approval("type_text", {}))
 
     def test_safe_mode_still_blocks_in_full_access(self):
-        quartz = self.make()
-        quartz.set_full_access(True)
-        quartz._safe_mode = True
+        spes = self.make()
+        spes.set_full_access(True)
+        spes._safe_mode = True
         with patch.object(assistant.GitHubAssistant, "_execute_tool") as execute:
-            reply = quartz._handle_text_tool_call('type_text("x")')
+            reply = spes._handle_text_tool_call('type_text("x")')
         execute.assert_not_called()
         self.assertIn("Güvenli Mod", reply)
 

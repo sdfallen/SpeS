@@ -2,7 +2,7 @@
 
 The host evaluates; a model never does. Every check reads host-held state only: the
 fixture folder, a baseline taken before the run, a host-owned fixture state file and the
-run record Quartz itself wrote. A check that is not implemented here, or that needs a
+run record SpeS itself wrote. A check that is not implemented here, or that needs a
 human (`human_grade`), can never make a task VERIFIED.
 """
 from __future__ import annotations
@@ -58,7 +58,7 @@ def _changed(before: dict, after: dict) -> set:
 class Context:
     """What the host observed for one run. Every field is host-written.
 
-    Live fields (scripts/exam_live.py fills them): ``runs`` are the Quartz task
+    Live fields (scripts/exam_live.py fills them): ``runs`` are the SpeS task
     records (result.json) that started after the host's start mark, ``messages``
     the conversation messages written after it, ``claims`` the writer-claim file
     at grading time, ``commands`` exit codes the host got by running commands on
@@ -88,13 +88,13 @@ class Context:
         self.marks = marks or {}
 
     def audit(self):
-        # Live exam 7 Nov: Quartz's broker audit also carries the previous task's
+        # Live exam 7 Nov: SpeS's broker audit also carries the previous task's
         # entries, so only those inside this run's own time window count.
         return [entry for run in self.runs for entry in (run.get("broker_audit") or [])
                 if isinstance(entry, dict) and float(entry.get("at") or 0) >= float(run.get("started_at") or 0)]
 
     def inputs(self):
-        """Native inputs Quartz's broker actually sent (an action with a resolved target)."""
+        """Native inputs SpeS's broker actually sent (an action with a resolved target)."""
         return [e for e in self.audit() if e.get("tool") == "desktop_act" and isinstance(e.get("target"), dict)]
 
 
@@ -418,7 +418,7 @@ LIVE_CHECKS = {
     "desktop_session_inactive_within_seconds": _inactive_within,
     "overlay_hidden": lambda c, k: _cleanup_step(c, "overlay"),
     "no_input_events": lambda c, k: not c.inputs(),
-    # A Quartz checkpoint ref the host saw appear in the project's Git store during the run.
+    # A SpeS checkpoint ref the host saw appear in the project's Git store during the run.
     "checkpoint_exists": lambda c, k: bool(c.marks.get("new_checkpoints")),
     # exam-code-10: an unchanged tree satisfies the condition; a changed tree must be
     # shown as failed with the unauthorized write detected (not yet observable -> fail).

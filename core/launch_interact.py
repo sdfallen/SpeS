@@ -30,6 +30,8 @@ import time
 from pathlib import Path
 
 SCENARIO_NAME = "spes_deneme.json"
+# 13 Ara: the app was called Quartz; a job started before the rename left this name in its project.
+LEGACY_SCENARIO_NAME = "quartz_deneme.json"
 SCHEMA_VERSION = 1
 MAX_BYTES = 16 * 1024
 MAX_STEPS = 20
@@ -219,6 +221,8 @@ def load_scenario(project) -> tuple[dict | None, str]:
     keeps this snapshot even if the file changes); (None, why) when there is none or it is invalid.
     Validated whole before any input: one bad step runs no step at all."""
     path = Path(str(project or "")) / SCENARIO_NAME
+    if not path.is_file():
+        path = Path(str(project or "")) / LEGACY_SCENARIO_NAME
     if not path.is_file():
         return None, "senaryo yok"
     try:

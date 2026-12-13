@@ -47,7 +47,7 @@ def main():
     source.write_text('''using System;
 using System.Runtime.InteropServices;
 [assembly:System.Reflection.AssemblyVersion("1.2.3.4")]
-namespace QuartzFixture {
+namespace SpeSFixture {
  public interface IValue { int Value { get; } }
  [Serializable] public class Counter : IValue {
   [DllImport("kernel32.dll")] public static extern uint GetTickCount();
@@ -87,7 +87,7 @@ namespace QuartzFixture {
     with zipfile.ZipFile(zipped, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.write(managed, 'bin/Fixture.dll')
         archive.write(settings, 'data/settings.json')
-        archive.writestr('package.json', json.dumps({'name': 'quartz-explicit-built-fixture', 'version': '1.2.3', 'dependencies': {}}))
+        archive.writestr('package.json', json.dumps({'name': 'spes-explicit-built-fixture', 'version': '1.2.3', 'dependencies': {}}))
     unknown = fixtures / 'unsupported.bin'
     unknown.write_bytes(b'UnityEngine UnrealEngine GodotSharp -- strings are not engine proof')
     source_paths = list((ROOT / 'core/rea_analysis').glob('*.py')) + [Path(__file__), Path(__file__).with_name('godot_experiment.py'), ROOT / 'core/investigation/gateway.py', ROOT / 'tests/test_rea_analysis_structure.py']
@@ -126,7 +126,7 @@ namespace QuartzFixture {
         gateway = InvestigationToolGateway(session, None, workspace=workspace,
             policy=InvestigationPolicy(effects=frozenset({'read_target', 'write_workspace'})), tool_specs={})
         request = {'investigation_id': session.evidence.id, 'step_id': name, 'operation': 'analyze',
-            'tool_id': 'quartz-builtin-analysis', 'target': session.target.as_dict(), 'options': {},
+            'tool_id': 'spes-builtin-analysis', 'target': session.target.as_dict(), 'options': {},
             'workspace': str(workspace), 'deadline_monotonic': deadline, 'max_output_bytes': 2 * 1024 * 1024}
         before = sha(path)
         started, cpu = time.perf_counter(), time.process_time()
@@ -159,7 +159,7 @@ namespace QuartzFixture {
     save(run / 'manifest.json', {'schema_version': 1, 'source_baseline': 'e476c2fbd42c19f050d1a1e896959fe2e3ccd19d',
         'environment': {'python': sys.version, 'platform': platform.platform()},
         'source_hashes': hashes, 'compiler': compiler, 'pyinstaller_version': PyInstaller.__version__, 'results': results,
-        'scope': 'Actual isolated static SOURCE analysis of native copies and BUILT fixtures; no analyzed target execution, no LIVE Quartz acceptance.',
+        'scope': 'Actual isolated static SOURCE analysis of native copies and BUILT fixtures; no analyzed target execution, no LIVE SpeS acceptance.',
         'analysis_identity': AnalysisService.runtime_identity(), 'engine_experiment': engine_experiment})
     print(str(run / 'manifest.json'))
 

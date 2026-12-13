@@ -54,7 +54,7 @@ class DocumentAssemblyTests(unittest.TestCase):
         workspace = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
         prefix = (document.DOCUMENT_HEAD + "<style>\n" + BASE_CSS + "</style>"
                   + "\n<style>" + workspace + "</style>"
-                  + '<style id="quartz-modern-theme">' + MODERN_CSS + "</style></head>")
+                  + '<style id="spes-modern-theme">' + MODERN_CSS + "</style></head>")
         self.assertTrue(gui._HTML.startswith(prefix))
         self.assertTrue(gui._HTML.rstrip().endswith("</html>"))
         self.assertEqual(gui._HTML.count(BASE_CSS), 1)
@@ -65,7 +65,7 @@ class DocumentAssemblyTests(unittest.TestCase):
             built = document.build_document(gui._HTML_BODY, assets)
         self.assertTrue(built.endswith(gui._HTML_BODY.replace(
             "</head>", "<style>.fake-workspace{color:red}</style>"
-            '<style id="quartz-modern-theme">' + MODERN_CSS + "</style></head>", 1)))
+            '<style id="spes-modern-theme">' + MODERN_CSS + "</style></head>", 1)))
 
     def test_frozen_bundle_root_is_used_for_assets(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -103,7 +103,7 @@ class DocumentAssemblyTests(unittest.TestCase):
 
 class PackagingContractTests(unittest.TestCase):
     def test_ui_package_contains_only_python_modules(self):
-        # Quartz.spec bundles data files from an explicit allow-list only.
+        # SpeS.spec bundles data files from an explicit allow-list only.
         files = [p for p in (ROOT / "ui").rglob("*") if p.is_file() and "__pycache__" not in p.parts]
         self.assertTrue(files)
         self.assertEqual([p.name for p in files if p.suffix != ".py"], [])

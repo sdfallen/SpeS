@@ -26,9 +26,9 @@ def main():
     try:
         squad=SquadAdapter(destination); squad.initialize()
         fixture=subprocess.Popen([sys.executable,str(ROOT/"scripts/coordination_fixture.py")],cwd=ROOT,
-            env={**os.environ,"QUARTZ_FIXTURE_DIR":str(destination)},creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            env={**os.environ,"SPES_FIXTURE_DIR":str(destination)},creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
         for _ in range(50):
-            matches=[w for w in desktop.windows() if w["pid"]==fixture.pid and w["title"]=="Quartz Disposable Coordination Test"]
+            matches=[w for w in desktop.windows() if w["pid"]==fixture.pid and w["title"]=="SpeS Disposable Coordination Test"]
             if matches: break
             if fixture.poll() is not None: raise RuntimeError("Owned fixture exited")
             time.sleep(.2)

@@ -172,7 +172,7 @@ def main() -> int:
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
-        print("=== Quartz Notion Tool Transport Probe ===")
+        print("=== SpeS Notion Tool Transport Probe ===")
         print(f"Mode: {report['mode']}")
         print(f"Direct cloud-to-stdio: {report['feasibility']['direct_cloud_to_stdio_mcp']}")
         print(f"Supported Architecture: {report['feasibility']['supported_path']}")

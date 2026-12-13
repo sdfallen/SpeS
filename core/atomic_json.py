@@ -30,7 +30,7 @@ def atomic_write_json(path, value: Any, *, indent: int = 2) -> None:
         # Keep the temporary basename bounded: knowledge keys can already be
         # long enough that repeating them exceeds Windows path/component limits.
         fd, temporary = tempfile.mkstemp(
-            prefix=".quartz-", suffix=".tmp", dir=str(target.parent)
+            prefix=".spes-", suffix=".tmp", dir=str(target.parent)
         )
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:

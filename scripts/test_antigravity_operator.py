@@ -11,7 +11,7 @@ from core.desktop_native import NativeDesktopBackend
 from core.natural_desktop import NaturalDesktopTask
 
 FIXTURE_DIR = ROOT / "labs/natural-desktop-20261022"
-FIXTURE_EXE = FIXTURE_DIR / "QuartzTestApp.exe"
+FIXTURE_EXE = FIXTURE_DIR / "SpeSTestApp.exe"
 
 backend = NativeDesktopBackend()
 backend.ensure_input_desktop()

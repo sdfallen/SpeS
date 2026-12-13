@@ -1,4 +1,4 @@
-"""Scoped local Quartz shortcut branding; never executes script hosts or installers.
+"""Scoped local SpeS shortcut branding; never executes script hosts or installers.
 
 Only this checkout's EXE is eligible. Existing links are backed up first. No
 registry, pinned-taskbar items, startup choice, or unrelated shortcut is changed.
@@ -54,9 +54,9 @@ def deliver_link(path,backup,exe,icon):
     link=shell_link(path if before else None)
     if not before:
         link.SetPath(str(exe));link.SetWorkingDirectory(str(exe.parent))
-        link.SetDescription('Quartz multi-agent workspace')
+        link.SetDescription('SpeS multi-agent workspace')
     link.SetIconLocation(str(icon),0)
-    temporary=path.with_name('.quartz-brand-'+uuid.uuid4().hex+'.lnk')
+    temporary=path.with_name('.spes-brand-'+uuid.uuid4().hex+'.lnk')
     try:
         link.QueryInterface(pythoncom.IID_IPersistFile).Save(str(temporary),0)
         # Commit properties on a writable TEMPORARY copy, never the original.
@@ -82,14 +82,14 @@ def main():
     from win32com.shell import shell,shellcon
     pythoncom.CoInitialize()
     try:
-        exe=(ROOT/'dist/Quartz/Quartz.exe').resolve(strict=True)
+        exe=(ROOT/'dist/SpeS/SpeS.exe').resolve(strict=True)
         icon=(ROOT/'assets/branding/spes-mark.ico').resolve(strict=True)
         desktop=Path(shell.SHGetFolderPath(0,shellcon.CSIDL_DESKTOPDIRECTORY,0,0))
         programs=Path(shell.SHGetFolderPath(0,shellcon.CSIDL_PROGRAMS,0,0))
         backup=args.backup_dir.resolve();backup.mkdir(parents=True,exist_ok=False)
-        matches=[p for p in desktop.glob('*Quartz*.lnk') if Path(read_link(p)['target']).resolve()==exe]
-        paths=matches or [desktop/'Quartz.lnk']
-        paths.append(programs/'Quartz/Quartz.lnk')
+        matches=[p for p in desktop.glob('*SpeS*.lnk') if Path(read_link(p)['target']).resolve()==exe]
+        paths=matches or [desktop/'SpeS.lnk']
+        paths.append(programs/'SpeS/SpeS.lnk')
         result=[deliver_link(path,backup,exe,icon) for path in paths]
         (backup/'shortcut-receipt.json').write_text(json.dumps(result,indent=2,ensure_ascii=False),encoding='utf-8')
         print(json.dumps(result,indent=2,ensure_ascii=True))

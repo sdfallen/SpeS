@@ -1,6 +1,6 @@
-# Quartz masaüstü yürütücüsü
+# SpeS masaüstü yürütücüsü
 
-Quartz artık Windows UI Automation üzerinden pencereleri ve arayüz öğelerini okuyabilir.
+SpeS artık Windows UI Automation üzerinden pencereleri ve arayüz öğelerini okuyabilir.
 Model `desktop_windows` ile pencereyi, `desktop_inspect` ile düğme/metin alanını seçer.
 `desktop_action` gözlenen öğeye işlem uygular ve işlemden sonraki yeni arayüzü döndürür.
 Bir sonraki eylem bu yeni gözlemi kullanır. Görev tamamlandı kararı, istenen sonuç ile
@@ -26,7 +26,7 @@ Bir mesajda en fazla 20 araç turu yürütülür; ardından devam mesajı verile
 Kapsam: normal kullanıcı oturumunda erişilebilirlik öğeleri sunan Windows
 uygulamaları. Her uygulama aynı düzeyde destek vermez: oyunların özel çizilen
 arayüzleri, kilit ekranı, UAC ve daha yüksek yetkide çalışan pencereler genel UIA
-yoluyla yönetilemeyebilir. Bu durumlarda Quartz somut engeli bildirmelidir.
+yoluyla yönetilemeyebilir. Bu durumlarda SpeS somut engeli bildirmelidir.
 Görsel analiz için mevcut pencere görüntüsü araçları, Steam ve dosya işlemleri
 için özel araçlar kullanılmaya devam eder. Ekran Rehberi yalnızca hedef pencere
 öndeyken görüntü alır; kendi başına pencere odağını değiştirmez.
@@ -37,7 +37,7 @@ kullanılmamalıdır.
 
 Doğrulama: `python -m unittest discover -s tests -q`.
 UIA bağımlılığı: pywinauto 0.6.9. Build betiği bu bağımlılığı paketler ve yerel
-dist/Quartz kullanıcı verilerini yeniden derlemeden önce yedekleyip geri yükler.
+dist/SpeS kullanıcı verilerini yeniden derlemeden önce yedekleyip geri yükler.
 
 12 Eylül 2026: 76 yerel test geçti; gerçek masaüstünde pencere ve kontrol okuma
 denendi. Canlı modelle eylem zinciri henüz doğrulanmadı: GitHub 410, eski NVIDIA
@@ -58,7 +58,7 @@ providers. This is still bounded-window control, not universal app support.
 21 October: [packaged acceptance and simpler chat](docs/QUARTZ_ACCEPTANCE_AND_CHAT_STYLE_20261021.md)
 records the blocked GUI observation, authenticated local IPC and the persistent
 Yanıt Ayrıntısı preference. Source development should start with
-`python quartz_entry.py` so GUI/backend share the same process-local capability.
+`python spes_entry.py` so GUI/backend share the same process-local capability.
 
 21 October multiwindow update: the CLI bridge now supports task-bound sets of
 approved HWNDs and narrow single-use EXE launches. Its broker uses **15-second**

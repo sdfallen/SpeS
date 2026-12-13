@@ -24,7 +24,7 @@ _LOCK = threading.Lock()
 
 
 def managed_root():
-    return Path(os.environ.get("QUARTZ_CLI_ROOT") or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Quartz" / "bin")
+    return Path(os.environ.get("SPES_CLI_ROOT") or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SpeS" / "bin")
 
 
 def app_root():
@@ -64,8 +64,8 @@ def claude_native(prefix):
 def resolve_cli(provider, explicit=None, *, root=None):
     if provider not in {*PACKAGES, "agy"}:
         raise ValueError("Bilinmeyen CLI")
-    env_name = {"codex": "QUARTZ_CODEX_PATH", "gemini": "QUARTZ_GEMINI_PATH", "agy": "QUARTZ_ANTIGRAVITY_PATH",
-                "claude": "QUARTZ_CLAUDE_PATH"}[provider]
+    env_name = {"codex": "SPES_CODEX_PATH", "gemini": "SPES_GEMINI_PATH", "agy": "SPES_ANTIGRAVITY_PATH",
+                "claude": "SPES_CLAUDE_PATH"}[provider]
     candidates = [explicit, os.getenv(env_name)]
     managed = Path(root) if root else managed_root()
     manifest = load_json(managed / "installed.json", {})

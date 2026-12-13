@@ -21,7 +21,7 @@ DENIED_EXES = {"cmd.exe", "powershell.exe", "pwsh.exe", "windowsterminal.exe",
                "conhost.exe", "regedit.exe", "taskmgr.exe", "systemsettings.exe",
                "sechealthui.exe", "consent.exe", "credentialuibroker.exe", "logonui.exe",
                "lockapp.exe", "keepass.exe", "1password.exe", "bitwarden.exe",
-               "codex.exe", "chatgpt.exe", "quartz.exe", "codex-computer-use.exe",
+               "codex.exe", "chatgpt.exe", "spes.exe", "codex-computer-use.exe",
                "antigravity.exe",
                # Live exam 7 Nov: under Tam Yetki the Claude desktop app was approved as a
                # target and observed. Other AI assistants' windows hold the user's private
@@ -234,7 +234,7 @@ class NativeDesktopBackend:
     def acquire_lease():
         # OS-released byte-range lock also excludes a second SpeS process.
         import msvcrt
-        root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Quartz"
+        root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "SpeS"
         root.mkdir(parents=True, exist_ok=True)
         stream = (root / "desktop-operator.lock").open("a+b")
         try:

@@ -9,7 +9,7 @@ from .evidence import EvidenceRepository
 from .memory import InvestigationMemory
 
 DEFAULT_QUESTION = 'Seçilen uygulamanın doğrulanabilir statik dosya envanteri nedir?'
-PIPELINE_REVISION = 'quartz-static-evidence-v1'
+PIPELINE_REVISION = 'spes-static-evidence-v1'
 
 
 class InvestigationSession:

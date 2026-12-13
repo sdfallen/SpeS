@@ -35,7 +35,7 @@ def install_webview2():
     from core.install_security import download, verify_publisher
     if webview2_status()["installed"]:
         return {"installed": True, "reused": True}
-    with tempfile.TemporaryDirectory(prefix="quartz-webview2-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="spes-webview2-") as temporary:
         binary = download(BOOTSTRAPPER, Path(temporary) / "MicrosoftEdgeWebview2Setup.exe",
                           allowed=[("go.microsoft.com", "/fwlink/"),
                                    ("msedge.sf.dl.delivery.mp.microsoft.com", "/filestreamingservice/")],
@@ -86,7 +86,7 @@ def ensure_webview2():
                 root.after(100, poll)
             else:
                 root.quit()
-        threading.Thread(target=work, daemon=True, name="quartz-webview-install").start()
+        threading.Thread(target=work, daemon=True, name="spes-webview-install").start()
         root.deiconify(); root.after(100, poll); root.mainloop()
         if not result.get("ok"):
             messagebox.showerror("SpeS — Kurulum tamamlanamadı",

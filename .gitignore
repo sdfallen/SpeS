@@ -5,15 +5,15 @@
 
 # User data and runtime state
 chat_history.json
-quartz_conversations.json
-quartz_user_memory.json
+spes_conversations.json
+spes_user_memory.json
 jarvis_memory.json
-quartz_memory.json
-quartz_operation.json
-quartz_tasks.json
-quartz_workflows.json
-quartz_agent_runs.json
-quartz_projects.json
+spes_memory.json
+spes_operation.json
+spes_tasks.json
+spes_workflows.json
+spes_agent_runs.json
+spes_projects.json
 mobile_access.json
 mcp_skills.json
 *.log
@@ -21,7 +21,7 @@ mcp_skills.json
 *.log-*
 vision_captures/
 labs/
-.quartz/
+.spes/
 *.db
 *.db-shm
 *.db-wal
@@ -38,7 +38,7 @@ auth-state.json
 oauth_creds.json
 cli_connections.json
 gemini-oauth-check.json
-quartz_deleted_chats/
+spes_deleted_chats/
 .gemini/
 .codex/
 .agy/
@@ -59,7 +59,7 @@ venv/
 # Build and installer output
 build/
 dist/
-Quartz 1.0.0 Setup/
+SpeS 1.0.0 Setup/
 *.exe
 *.msi
 
@@ -82,7 +82,7 @@ Thumbs.db
 Desktop.ini
 
 # Local source review / generated publication reports
-QUARTZ_KAPSAMLI_KAYNAK_KOD_INCELEME_RAPORU_*.txt
+SPES_KAPSAMLI_KAYNAK_KOD_INCELEME_RAPORU_*.txt
 
 # Small MIT-licensed coordination helper shipped with the Windows package.
 !assets/bin/squad.exe
@@ -97,3 +97,9 @@ android/local.properties
 *.aab
 *.jks
 *.keystore
+
+# 13 Ara: the app was called Quartz; its private data files keep being ignored under that name.
+quartz_*.json
+quartz_*.log
+.quartz/
+quartz_deleted_chats/

@@ -269,7 +269,7 @@ class TeamTurnTests(unittest.TestCase):
         calls, turn, bubbles = self._chat_with_failing((), text="Eos sen ne dersin?", full=("antigravity",))
         self.assertEqual(calls, [])
         self.assertEqual(len(bubbles), 1)
-        self.assertEqual(bubbles[0]["metadata"]["sender"], "quartz")
+        self.assertEqual(bubbles[0]["metadata"]["sender"], "spes")
         self.assertIn("Eos şu an kullanılamıyor", bubbles[0]["content"])
         self.assertEqual(turn["status"], "partial")
 

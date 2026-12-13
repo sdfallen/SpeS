@@ -84,7 +84,7 @@ class MotionContractTests(unittest.TestCase):
 
     def test_theme_is_the_last_stylesheet(self):
         head = gui._HTML[:gui._HTML.index("</head>")]
-        self.assertTrue(head.endswith('<style id="quartz-modern-theme">' + MODERN_CSS + "</style>"))
+        self.assertTrue(head.endswith('<style id="spes-modern-theme">' + MODERN_CSS + "</style>"))
 
 
 class AgentSurfaceTests(unittest.TestCase):

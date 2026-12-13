@@ -1,4 +1,4 @@
-# Quartz — Bağımsız Güvenilirlik Test Sonuçları (Test Results)
+# SpeS — Bağımsız Güvenilirlik Test Sonuçları (Test Results)
 
 **Test Tarihi:** 26 Ekim 2026 (Güncellendi)  
 **Test Ortamı:** Python 3.13.14 (Windows AMD64)  

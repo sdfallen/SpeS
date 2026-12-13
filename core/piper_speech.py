@@ -4,8 +4,8 @@ The phone's voice mode used to read every reply with Android's own voice. When P
 installed on this computer, the desktop turns the text into speech and the phone plays it.
 
 Piper runs as a separate program from its own environment (it is GPL; SpeS never imports it):
-  %LOCALAPPDATA%\\Quartz\\voice\\piper-venv   Python environment with the piper-tts package
-  %LOCALAPPDATA%\\Quartz\\voice\\models       the voice model (tr_TR-dfki-medium.onnx + .json)
+  %LOCALAPPDATA%\\SpeS\\voice\\piper-venv   Python environment with the piper-tts package
+  %LOCALAPPDATA%\\SpeS\\voice\\models       the voice model (tr_TR-dfki-medium.onnx + .json)
 
 One worker process keeps the model loaded (loading takes about 2 s, a sentence about 0.5 s).
 Nothing is sent anywhere: the text goes to the local worker and the audio comes back as WAV.
@@ -49,7 +49,7 @@ for line in sys.stdin:
 
 def voice_root() -> Path:
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(os.environ.get("SPES_PIPER_DIR") or Path(base) / "Quartz" / "voice")
+    return Path(os.environ.get("SPES_PIPER_DIR") or Path(base) / "SpeS" / "voice")
 
 
 def clean_for_speech(text: str) -> str:

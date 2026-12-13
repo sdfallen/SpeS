@@ -51,7 +51,7 @@ const ctx = {conversationId: 'c1', agent: 'notion'};
 
 
 def run_node(checks: str):
-    code = FAKE_DOM + NOTION_TOOLS_SCRIPT + "\nconst Q = window.QuartzNotionTools;\n" + checks
+    code = FAKE_DOM + NOTION_TOOLS_SCRIPT + "\nconst Q = window.SpeSNotionTools;\n" + checks
     result = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8", timeout=20)
     return result
 
@@ -223,7 +223,7 @@ class DocumentAndRegressionTests(unittest.TestCase):
         self.assertEqual(html.count(tag), 0)
         self.assertNotIn(tag, DOCUMENT_HEAD)
         self.assertTrue(html.startswith(DOCUMENT_HEAD))
-        self.assertNotIn("QuartzNotionTools", html)
+        self.assertNotIn("SpeSNotionTools", html)
         # The checker reads the same static composition shipped by the GUI.
         from ui.app_js import SCRIPT_DOCUMENT
         block = re.compile(r"<script>(.*?)</script>", re.S)

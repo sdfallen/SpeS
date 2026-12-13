@@ -35,8 +35,8 @@ def identifier(value):
 
 
 def profile_root():
-    return Path(os.environ.get("QUARTZ_NOTION_HOME") or
-                Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Quartz" / "notion")
+    return Path(os.environ.get("SPES_NOTION_HOME") or
+                Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SpeS" / "notion")
 
 
 def cli_environment(workspace_id=None):
@@ -78,7 +78,7 @@ def prepare_cli_environment(workspace_id=None):
 
 def resolve_ntn(root=None):
     root = Path(root) if root else managed_root()
-    for candidate in (os.environ.get("QUARTZ_NTN_PATH"),
+    for candidate in (os.environ.get("SPES_NTN_PATH"),
                       root / "notion" / VERSION / "ntn.exe", shutil.which("ntn.exe"),
                       shutil.which("ntn")):
         if candidate and Path(candidate).is_file():

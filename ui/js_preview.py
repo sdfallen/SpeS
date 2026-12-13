@@ -425,5 +425,5 @@ JAVASCRIPT = r"""
     previewPane.dataset.device = button.dataset.device;
     previewPane.querySelectorAll('.device-btn').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
   }));
-  window.QuartzPreview = Object.freeze({ open: openPreview, openWindow: openPreviewWindow, decorate: decoratePreviewLinks, links: localPreviewLinks });
+  window.SpeSPreview = Object.freeze({ open: openPreview, openWindow: openPreviewWindow, decorate: decoratePreviewLinks, links: localPreviewLinks });
 """

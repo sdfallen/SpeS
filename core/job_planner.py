@@ -116,8 +116,8 @@ class JobPlannerMixin:
         Fides 26 Nov (F5): never after SpeS began closing, never after the plan's turn was
         stopped, and never by waiting past a chat that stays busy."""
         def refuse(reason):
-            self.store.append_message(cid, "assistant", f"İş başlatılmadı: {reason}", sender="quartz", metadata={
-                "sender": "quartz", "recipient": "user", "status": "completed",
+            self.store.append_message(cid, "assistant", f"İş başlatılmadı: {reason}", sender="spes", metadata={
+                "sender": "spes", "recipient": "user", "status": "completed",
                 "sequence": self._next_sequence(self.store.get(cid))})
         for _ in range(tries):
             if self.__dict__.get("_closed") or not self._job_turn_busy():
@@ -141,8 +141,8 @@ class JobPlannerMixin:
             self.job_start({**spec, "conversation_id": cid, "plan_generation": request.get("generation"),
                             "permission_level": "full" if request.get("full_access") else "project"})
         except (JobError, ValueError) as exc:
-            self.store.append_message(cid, "assistant", f"İş başlatılamadı: {exc}", sender="quartz", metadata={
-                "sender": "quartz", "recipient": "user", "status": "completed",
+            self.store.append_message(cid, "assistant", f"İş başlatılamadı: {exc}", sender="spes", metadata={
+                "sender": "spes", "recipient": "user", "status": "completed",
                 "sequence": self._next_sequence(self.store.get(cid))})
 
     # -- a conversation whose job is running: plain words, no commands -------------

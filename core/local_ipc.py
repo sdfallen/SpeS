@@ -1,7 +1,7 @@
 """Same-process GUI/backend IPC capability. Never written to disk or UI logs.
 
 SpeS's entrypoint loads both components in one process. Independently started
-legacy clients have no capability; use quartz_entry.py rather than separate
+legacy clients have no capability; use spes_entry.py rather than separate
 main.py/gui.py processes. This is not isolation from a compromised same-user OS.
 
 The GUI sends its capability only to a listener that this same process owns:

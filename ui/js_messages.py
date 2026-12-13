@@ -129,7 +129,7 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       const agent = (m.sender || m.metadata.sender).toLowerCase();
       return `${TEAM_PERSONA[agent]} · ${agent === 'antigravity' ? 'ANTIGRAVITY' : agent.toUpperCase()}`;
     }
-    const sender = (m.sender || (m.role === 'user' ? 'user' : 'quartz')).toLowerCase();
+    const sender = (m.sender || (m.role === 'user' ? 'user' : 'spes')).toLowerCase();
     const recipient = (m.recipient || (m.metadata && m.metadata.recipient) || '').toLowerCase();
     if (sender === 'user' || m.role === 'user') {
       if (recipient && recipient !== 'all' && recipient !== 'user') {
@@ -669,7 +669,7 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       bubble.append(open);
     }
     if (!isUserMessage && view.summary !== '...' && typeof revealMessage === 'function') revealMessage(bubble, body, msg?.id);
-    if (!isUserMessage && view.summary !== '...' && window.QuartzPreview) window.QuartzPreview.decorate(bubble, view.summary + '\n' + (view.details || ''));
+    if (!isUserMessage && view.summary !== '...' && window.SpeSPreview) window.SpeSPreview.decorate(bubble, view.summary + '\n' + (view.details || ''));
     if (msg?.status === 'interrupted' && msg.id) {
       const resume = document.createElement('button'); resume.className = 'control-btn';
       resume.textContent = 'Yeni görev taslağı hazırla';

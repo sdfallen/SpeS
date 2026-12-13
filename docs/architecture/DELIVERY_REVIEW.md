@@ -47,7 +47,7 @@ Bunlar gerçek model/masaüstü görevinin uçtan uca kabulü değildir.
 ## Ölçüm ve rapor düzeltmeleri
 
 Antigravity benchmark'ında boş sahte codex.exe ve sentetik Python parent/child
-kullanılmış. Ölçülen OS sayıları gerçek olsa da Quartz GUI veya gerçek CLI
+kullanılmış. Ölçülen OS sayıları gerçek olsa da SpeS GUI veya gerçek CLI
 ajan performansı değildir. Betik etiketi SYNTHETIC_PROCESS_MEASURED yapıldı;
 ürün FPS/RAM/CPU iyileşmesi iddia edilmiyor. Orijinal rapor tarihsel kanıttır.
 Orijinal rollback bölümündeki branch silme komutu, birleşmiş kodu geri almaz.
@@ -61,7 +61,7 @@ eklendiğinde hedefli grup 73 test OK. Son süreç retry regresyonuyla inceleme
 modülü 7 test OK. Önceki full-suite 866 case / 12 skip, son eklerden önceydi;
 nihai build koşusunun sonucu ayrıca kaydedilecek. JS OK; Python syntax 239.
 
-Yerel kanıt klasörü Codex backups/quartz-pyramid-review-20261101:
+Yerel kanıt klasörü Codex backups/spes-pyramid-review-20261101:
 before.log, late-output-before.log, runtime-after.log, targeted-final.log,
 review-final.log, frontend-equivalence.json, full-suite.log, build.log.
 
@@ -87,8 +87,8 @@ Notion'sız kurulum veya kullanıcı verisi bu kaynak incelemesinde değiştiril
   process_exit_confirmed=true. Codex errors listesinde 4, Google tarafında
   1 tanı kaydı vardı; bunlar sınıflandırılmadı, tamamen uyarısız koşu
   iddiası yok. GUI/proje yazma/masaüstü kontrolü kabulü değildir.
-- Quartz'ın kapalı olduğu doğrulandı. Önceki Notion'sız paket korundu:
-  Codex backups/quartz-before-pyramid-integration-20261101T174713Z.
+- SpeS'ın kapalı olduğu doğrulandı. Önceki Notion'sız paket korundu:
+  Codex backups/spes-before-pyramid-integration-20261101T174713Z.
   Yeni EXE hash: 2462ad3d4728bdc43f0bf963019ee754a59b54bcb9e04a58bc8070b8d7044fce.
 - 43 kullanıcı dosyası kopyalama sonrası hash eşitliğini korudu. Açılıştan
   sonra .env, memory, conversations, projects, mobile_access 5/5 aynı.

@@ -3,7 +3,7 @@
 Tarih: 2026-11-02. Sahip: Claude.
 
 - Ortak başlangıç: `2c57a49c5e0db7cfe1174b68a1508690d97035e6`
-  (`codex/final-claude-services-20261102`, worktree `quartz-final-claude`).
+  (`codex/final-claude-services-20261102`, worktree `spes-final-claude`).
   Tree `5bda0ae`, kullanıcının worktree index'iyle `git write-tree` üzerinden
   eşleşti.
 - Bu teslim: `claude/final-services` dalında tek commit (SHA teslim mesajında).
@@ -162,7 +162,7 @@ Yeni testlerin kanıtladıkları:
 - Test: `test_backend_receipt_is_respected` GUI tarafını zaten kapsıyor.
   Antigravity tarafında `tests/test_cooperative_shutdown.py` ile eşlenmeli.
 
-**IR-B — Codex (paket):** `Quartz.spec` hiddenimports ve
+**IR-B — Codex (paket):** `SpeS.spec` hiddenimports ve
 `scripts/verify_desktop_package.py` modül listesine `core.application_services`
 eklenmeli. Modül `gui`'nin üst seviye statik import'u olduğu için PyInstaller
 analizi bulur, ama verifier listesi açıkça kontrol etmeli. Ardından build ve

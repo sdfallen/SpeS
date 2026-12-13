@@ -1,4 +1,4 @@
-"""Live pywebview UI and packaging acceptance for Quartz.exe.
+"""Live pywebview UI and packaging acceptance for SpeS.exe.
 
 Launches the packaged executable, inspects its accessibility tree and live window,
 captures a verified screenshot into the artifact directory, and performs a graceful shutdown.
@@ -19,7 +19,7 @@ import time
 from PIL import ImageGrab
 
 ROOT = Path(__file__).resolve().parents[1]
-EXE = ROOT / "dist/Quartz/Quartz.exe"
+EXE = ROOT / "dist/SpeS/SpeS.exe"
 ARTIFACT_IMG = Path(r"C:\Users\LENAVO\.gemini\antigravity\brain\a06b86c8-af32-42ef-9738-c1257b1c3dac\quartz_live_verified.png")
 
 
@@ -43,16 +43,16 @@ def main():
     user32 = ctypes.windll.user32
     kernel32 = ctypes.windll.kernel32
 
-    # Launch the packaged Quartz.exe
+    # Launch the packaged SpeS.exe
     proc = subprocess.Popen([str(EXE)], cwd=str(EXE.parent))
-    print(f"Launched Quartz PID: {proc.pid}")
+    print(f"Launched SpeS PID: {proc.pid}")
 
     found_hwnd = None
     deadline = time.monotonic() + 30
     try:
         while time.monotonic() < deadline:
             if proc.poll() is not None:
-                raise RuntimeError(f"Quartz exited prematurely with code {proc.returncode}")
+                raise RuntimeError(f"SpeS exited prematurely with code {proc.returncode}")
 
             # Enumerate top-level windows for this process
             hwnds = []
@@ -63,7 +63,7 @@ def main():
                     buf = ctypes.create_unicode_buffer(512)
                     user32.GetWindowTextW(hwnd, buf, 512)
                     title = buf.value
-                    if "Quartz" in title or "Assistant" in title:
+                    if "SpeS" in title or "Assistant" in title:
                         hwnds.append((hwnd, title))
                 return True
 
@@ -72,12 +72,12 @@ def main():
 
             if hwnds:
                 found_hwnd, found_title = hwnds[0]
-                print(f"Found visible Quartz window: HWND {found_hwnd} ('{found_title}')")
+                print(f"Found visible SpeS window: HWND {found_hwnd} ('{found_title}')")
                 break
             time.sleep(0.5)
 
         if not found_hwnd:
-            raise TimeoutError("Quartz GUI window did not appear within 30 seconds")
+            raise TimeoutError("SpeS GUI window did not appear within 30 seconds")
 
         # Allow pywebview to finish initial HTML/DOM rendering
         time.sleep(3.0)
@@ -133,7 +133,7 @@ def main():
 
         # Wait for clean exit
         proc.wait(timeout=10)
-        print("Quartz process exited cleanly.")
+        print("SpeS process exited cleanly.")
 
     finally:
         if proc.poll() is None:

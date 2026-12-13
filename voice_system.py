@@ -1,5 +1,5 @@
 """
-voice_system.py  —  Quartz Voice I/O
+voice_system.py  —  SpeS Voice I/O
 Push-to-talk speech-to-text, always-on wake-word
 listening ("hey spes"), and text-to-speech.
 Used by gui.py — the backend (main.py/assistant.py)
@@ -13,7 +13,7 @@ Notes / trade-offs (worth knowing):
     over the internet — not fully offline/private.
   - Wake-word detection works by continuously
     transcribing short phrases and checking for
-    "quartz" in the text. This is simple and free, but
+    "spes" in the text. This is simple and free, but
     has a noticeable delay (roughly 1-2s) compared to a
     dedicated offline wake-word engine like Picovoice
     Porcupine. Good enough for personal use; can be
@@ -47,8 +47,8 @@ except ImportError:
         "pyttsx3 not installed — "
         "voice output disabled. pip install pyttsx3")
 
-# "spes" first; "quartz" stays accepted so the old wake word keeps working.
-WAKE_WORDS = ("hey spes", "hi spes", "hello spes", "spes", "hey quartz", "hi quartz", "hello quartz", "quartz")
+# "spes" first; "spes" stays accepted so the old wake word keeps working.
+WAKE_WORDS = ("hey spes", "hi spes", "hello spes", "spes", "hey spes", "hi spes", "hello spes", "spes")
 _MAX_SPEAK_CHARS = 600  # keep TTS replies from droning on
 
 

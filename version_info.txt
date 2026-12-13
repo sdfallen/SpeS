@@ -5,9 +5,9 @@ VSVersionInfo(
     StringStruct('CompanyName', 'Ali Mehdi'),
     StringStruct('FileDescription', 'SpeS Desktop Assistant'),
     StringStruct('FileVersion', '2026.10.29'),
-    StringStruct('InternalName', 'Quartz'),
+    StringStruct('InternalName', 'SpeS'),
     StringStruct('LegalCopyright', 'Copyright © 2026 Ali Mehdi'),
-    StringStruct('OriginalFilename', 'Quartz.exe'),
+    StringStruct('OriginalFilename', 'SpeS.exe'),
     StringStruct('ProductName', 'SpeS'),
     StringStruct('ProductVersion', '2026.10.29')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])])

@@ -1,4 +1,4 @@
-# Quartz REA — tek görev, üç uzman, birleşik teslim
+# SpeS REA — tek görev, üç uzman, birleşik teslim
 
 Durum: üç teslim ayrı geçmişleri korunarak birleştirildi ve ek Windows incelemesiyle düzeltildi. Üretim kodu d69e04f, test/inceleme8ddbc40; son1148-case suite hata0/skip2. Yeni paketli ana sohbet incelemesi BLOCKED; kullanıcı kurulumu değiştirilmedi. Ayrıntı INTEGRATION_REVIEW_20261102.md ve FINAL_VALIDATION.json.
 Tarih: 2026-11-02. Kod/rapor başlangıcı: 732791af26a7e6ab0cba0c36ae52221e8984006f. Son mevcut kod düzeltmesi: 3b1d506. Windows temel suite967 PASS/skip0. Kurulu EXE de512a5d362bf7bf073a3e32af5ac2d6e8725c27686dabce54edf1a3ddb68d05 korunur; yeni teslim doğrulanmadan değiştirilmez.
@@ -57,7 +57,7 @@ Her ajan kendi aşağıdaki kapsamını üretim + gerçek kanıt ile kapatır. E
 7. Stop sırasında child process, download/extract, tool output/drain, analiz ve memory callback yarışları; idempotent kapanış, yetim süreç ve yanlış target0. Gerçek süreç testleri source mock'tan ayrı.
 8. Aynı hedefte ikinci görevde geçerli bilgi kullanımı; değiştirilmiş binary/sürüm veya başarısız prosedürde invalidation. Ajanın önceden ezberlediği iddiayı tekrar yazması öğrenme kanıtı sayılmaz.
 9. Gerçek yanlış teşhis ve yetersiz bilgi örneğinde hedefli ek araştırma; sonsuz retry/circular tool acquisition önleme, açık bütçe/süre/disk/CPU/RAM ölçümleri. Yapay hız yüzdesi yok.
-10. Paketli Quartz ana sohbetinden gerçek investigator kullanımı, iki ajan mesaj/kanıt korelasyonu, tek masaüstü operatörü, ek talimat/Stop ve yeniden başlangıç. UI erişimi engellenirse yalnız ilgili kabul BLOCKED; bağımsız işler sürer.
+10. Paketli SpeS ana sohbetinden gerçek investigator kullanımı, iki ajan mesaj/kanıt korelasyonu, tek masaüstü operatörü, ek talimat/Stop ve yeniden başlangıç. UI erişimi engellenirse yalnız ilgili kabul BLOCKED; bağımsız işler sürer.
 11. Mevcut967 ve ek testler, resmi paket/asset/hash denetimi, kişisel verisiz temiz dağıtım, user data diff, normal kapanış ve rollback. Her yeni build'in LIVE kapsamı ayrı belirtilir.
 
 ## Çalışma ve teslim kuralları

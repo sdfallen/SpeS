@@ -1,6 +1,6 @@
 # Çok dosyalı gerçek kod görevi — başlangıç fikstürü
 
-Bu dosyalar bilerek eksik bırakılmış sınav girdisidir; Quartz üretim kodu değildir.
+Bu dosyalar bilerek eksik bırakılmış sınav girdisidir; SpeS üretim kodu değildir.
 8 dosyayı yeni disposable proje klasörüne kopyala; kaynak fikstürünü yerinde çalıştırıp değiştirme.
 Komut: `python -B -m unittest -v test_invoice`. Başlangıçta 8 testin başarısız olması beklenir.
 
