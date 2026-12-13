@@ -1,0 +1,45 @@
+name: SpeS window screenshots
+
+# Pictures of the real window (gui._HTML) with sample data, so a UI change can be seen
+# before it is merged. Viewing aid only: it never fails a pull request on looks.
+on:
+  pull_request:
+    paths:
+      - 'ui/**'
+      - 'assets/**'
+      - 'gui.py'
+      - 'scripts/ui_screenshot.py'
+      - '.github/workflows/ui-screenshot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spes-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      - name: Take screenshots
+        run: python -B scripts/ui_screenshot.py --out ui-shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spes-window-screenshots
+          path: ui-shots/*.png
+          retention-days: 14

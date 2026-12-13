@@ -466,7 +466,12 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       msg?.metadata?.long_job ? 'job:' + String(msg.metadata.long_job) : '',
     ].filter(Boolean);
     const savedNotes = noteKeys.map(k => cardActionNotes.get(k) || '');
-    const key = JSON.stringify([text, view.details, view.state, level, cards.length, savedNotes]);
+    const secAlert = msg?.metadata?.security_alert;
+    const alertExpired = Boolean(secAlert) && Number(secAlert.expires) > 0 && Number(secAlert.expires) * 1000 < Date.now();
+    // Expired alerts can no longer be acted on: they fold into one line above the chat (Ali, 13 Dec).
+    const wrapEl = bubble.closest?.('.msg');
+    if (wrapEl) { if (alertExpired) wrapEl.dataset.oldAlert = '1'; else delete wrapEl.dataset.oldAlert; }
+    const key = JSON.stringify([text, view.details, view.state, level, cards.length, savedNotes, alertExpired]);
     if (bubble.dataset.renderKey === key) return false;
     bubble.dataset.renderKey = key;
     bubble.classList?.toggle('pending', view.summary === '...');
@@ -688,7 +693,8 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       bubble.append(resume);
     }
     if (view.details) {
-      const details = document.createElement('details'); details.className = 'technical-details'; details.open = view.open;
+      // Hidden unless "Yanıt ayrıntısı" is Teknik (body.detail-technical; Ali, 13 Dec).
+      const details = document.createElement('details'); details.className = 'technical-details msg-technical'; details.open = view.open;
       const title = document.createElement('summary'); title.textContent = 'Teknik ayrıntılar';
       const full = document.createElement('pre'); full.textContent = view.details;
       full.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;font:inherit';
@@ -969,7 +975,7 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
         const move = document.createElement('button');
         move.type = 'button';
         move.className = 'space-hint-btn';
-        move.textContent = "Workspace'te görev olarak aç";
+        move.textContent = 'İş alanında görev olarak aç';
         move.title = 'Yeni bir Workspace görevi açar ve bu mesajı yazma kutusuna koyar; göndermeden önce bakabilirsin.';
         move.onclick = () => window.spesOpenInWorkspace(text);
         hint.append(move);
@@ -1104,6 +1110,7 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
 
     revealSuppressed = false;
     liveRevealArmed = true;
+    syncOldAlertsBar();
     if (replaceAll || userPinnedToBottom) {
       scrollToBottom(true);
     } else {
@@ -1113,6 +1120,26 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
         updateJumpBottomBtn();
       }
     }
+  }
+
+  // One quiet line instead of a wall of expired security warnings (Ali, 13 Dec 2026).
+  function syncOldAlertsBar() {
+    const count = chatEl.querySelectorAll('.msg[data-old-alert="1"]').length;
+    let bar = chatEl.querySelector('.old-alerts-bar');
+    if (!count) { if (bar) bar.remove(); chatEl.classList?.remove('show-old-alerts'); return; }
+    if (!bar) {
+      bar = document.createElement('div'); bar.className = 'old-alerts-bar';
+      const label = document.createElement('span'); label.className = 'old-alerts-text';
+      const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'old-alerts-toggle';
+      toggle.onclick = () => { chatEl.classList.toggle('show-old-alerts'); syncOldAlertsBar(); };
+      bar.append(label, toggle);
+    }
+    if (chatEl.firstChild !== bar) chatEl.prepend(bar);
+    const shown = chatEl.classList.contains('show-old-alerts');
+    bar.querySelector('.old-alerts-text').textContent = `${count} eski güvenlik uyarısı ${shown ? 'gösteriliyor' : 'gizlendi'}. Süreleri dolduğu için artık işlem yapılamaz.`;
+    const toggle = bar.querySelector('.old-alerts-toggle');
+    toggle.textContent = shown ? 'Gizle' : 'Göster';
+    toggle.setAttribute('aria-expanded', String(shown));
   }
 
   function setThinking(v) {

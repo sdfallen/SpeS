@@ -103,3 +103,4 @@ quartz_*.json
 quartz_*.log
 .quartz/
 quartz_deleted_chats/
+ui-shots/

@@ -94,19 +94,13 @@ SHELL_MARKUP = r"""
     <div class="side-section grow">
       <div class="workspace-nav-title" id="conversationListTitle">Görevler</div>
       <div id="conversationList" class="conversation-list"></div>
-      <button type="button" class="project-chats-delete" id="btnDeleteProjectChats">Bu projenin sohbetlerini temizle</button>
-    </div>
-    <div class="side-section">
-      <div class="workspace-nav-title" id="agentConnectionsTitle">Ajanlar</div>
-      <div id="agentConnections" class="agent-connections" role="list" aria-labelledby="agentConnectionsTitle"></div>
     </div>
     <nav class="side-foot" aria-label="Araçlar">
       <button type="button" class="side-link" id="btnCommand" title="Ara ve komutlar (Ctrl+K)" aria-label="Ara ve komutlar" aria-keyshortcuts="Control+K">@@i:search@@<span>Ara</span><kbd>Ctrl K</kbd></button>
       <button type="button" class="side-link" id="btnSelfDiagnostics" title="SpeS öz teşhisini bu sohbette başlat" aria-label="Öz teşhis">@@i:pulse@@<span>Sorun var mı? Kontrol et</span></button>
-      <button type="button" class="side-link" id="btnPreview" title="İş panelini aç/kapat: önizleme, değişiklikler, kontroller (Ctrl+Shift+P)" aria-label="İş paneli" aria-controls="previewPane" aria-keyshortcuts="Control+Shift+P">@@i:globe@@<span>İş paneli</span></button>
-      <button type="button" class="side-link" id="btnPanels" title="Durum, ayarlar ve araçlar (Ctrl+I)" aria-label="Durum ve araçlar" aria-keyshortcuts="Control+I">@@i:gear@@<span>Ayarlar ve durum</span></button>
+      <button type="button" class="side-link" id="btnPanels" title="Durum, ayarlar ve araçlar (Ctrl+I)" aria-label="Durum ve araçlar" aria-keyshortcuts="Control+I">@@i:gear@@<span>Ayarlar</span></button>
     </nav>
-    <div class="signature-main"><span class="signature-mark" title="Ali Mehdi" aria-hidden="true">AM</span><span>DESIGNED &amp; ENGINEERED BY</span><strong>ALI MEHDI</strong></div>
+    <div class="signature-main" title="Designed &amp; engineered by Ali Mehdi"><span class="signature-mark" aria-hidden="true">AM</span><span class="signature-credit">DESIGNED &amp; ENGINEERED BY</span><strong>Ali Mehdi</strong></div>
   </aside>
 
   <main class="main chat-col">
@@ -116,7 +110,7 @@ SHELL_MARKUP = r"""
       <div class="space-switch" id="spaceSwitch" role="tablist" aria-label="Alan">
         <span class="space-thumb" aria-hidden="true"></span>
         <button type="button" class="space-tab" role="tab" data-space="chat" id="spaceTabChat" aria-selected="false" title="Sohbet: ekiple sohbet, iş yapılmaz">Sohbet</button>
-        <button type="button" class="space-tab" role="tab" data-space="work" id="spaceTabWork" aria-selected="true" title="Workspace: görevler, dosyalar ve bilgisayar kontrolü">Workspace</button>
+        <button type="button" class="space-tab" role="tab" data-space="work" id="spaceTabWork" aria-selected="true" title="İş: görevler, dosyalar ve bilgisayar kontrolü">İş</button>
       </div>
       <div class="chat-title-group">
         <span class="chat-conv-title" id="chatConvTitle">Yeni Sohbet</span>
@@ -157,7 +151,6 @@ SHELL_MARKUP = r"""
       <div class="stage crew" id="crew" data-focus="antigravity" data-flow="" data-control="false">
         <div class="team-head" id="teamHead">
           <span class="team-title">Ekip</span>
-          <span class="team-sub">Kime yazarsan o cevaplar. Ekip seçilirse üçü birlikte çalışır.</span>
         </div>
         <aside class="lane-col lane-codex" id="laneColCodex" data-state="idle" aria-label="Codex">
           <button type="button" class="lane-card" id="laneCodex" data-agent="codex" data-state="idle" aria-pressed="false" aria-describedby="laneCodexState">
@@ -189,7 +182,7 @@ SHELL_MARKUP = r"""
               </select>
             </div>
           <button type="button" class="lane-gear" data-lane-settings="codex" aria-expanded="false" aria-controls="codexModelPill" title="Model ayarları" aria-label="Model ayarları">@@i:gear:sm@@</button>
-          <div class="lane-limits" id="laneCodexLimits" data-agent="codex" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div></div>
+          <div class="lane-limits" id="laneCodexLimits" data-agent="codex" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><small class="lane-limits-none">Limit bilgisi yok</small></div>
           <dl class="lane-status" id="laneCodexStatus" aria-label="Görev durumu" aria-live="polite" hidden></dl>
           <div class="lane-title">Son adımlar</div>
           <ol class="lane-trail" id="laneCodexTrail"></ol>
@@ -221,7 +214,7 @@ SHELL_MARKUP = r"""
               </select>
             </div>
           <button type="button" class="lane-gear" data-lane-settings="claude" aria-expanded="false" aria-controls="claudeModelPill" title="Model ayarları" aria-label="Model ayarları">@@i:gear:sm@@</button>
-          <div class="lane-limits" id="laneClaudeLimits" data-agent="claude" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div></div>
+          <div class="lane-limits" id="laneClaudeLimits" data-agent="claude" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><small class="lane-limits-none">Limit bilgisi yok</small></div>
           <dl class="lane-status" id="laneClaudeStatus" aria-label="Görev durumu" aria-live="polite" hidden></dl>
           <div class="lane-title">Son adımlar</div>
           <ol class="lane-trail" id="laneClaudeTrail"></ol>
@@ -371,7 +364,6 @@ SHELL_MARKUP = r"""
                   <label class="chat-model" data-agent="claude"><span>Fatum</span><select data-mirror="claudeModelSelect" aria-label="Fatum modeli"></select></label>
                 </div>
                 <div class="composer-spacer"></div>
-                <button type="button" class="chat-tool-btn" id="btnRepairPlan" aria-expanded="false" aria-controls="repairPlan" title="Testler başarısız olursa ajanın yeniden denemesi için plan kur">Onarım planı</button>
                 <button type="button" class="chat-tool-btn" id="btnContinueCollab" style="display:none" title="Birlikte modunda ajanlar arası tartışmayı 1 tur daha sürdür">@@i:loop:sm@@ 1 tur daha</button>
           <button type="button" class="icon-btn attach" id="btnAttach" title="Dosya, fotoğraf veya zip ekle (sürükleyip bırakabilir ya da yapıştırabilirsiniz)" aria-label="Dosya ekle">@@i:clip@@</button>
           <button type="button" class="icon-btn mic" id="btnMic" title="Konuş (bas-konuş)" aria-label="Sesle yaz">@@i:mic@@</button>
@@ -413,7 +405,7 @@ SHELL_MARKUP = r"""
               </select>
             </div>
           <button type="button" class="lane-gear" data-lane-settings="antigravity" aria-expanded="false" aria-controls="agyModelPill" title="Model ayarları" aria-label="Model ayarları">@@i:gear:sm@@</button>
-          <div class="lane-limits" id="laneAgyLimits" data-agent="antigravity" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div></div>
+          <div class="lane-limits" id="laneAgyLimits" data-agent="antigravity" role="group" aria-label="Kullanım hakları"><div class="lane-limit" data-window="five_hour" data-state="unknown"><span class="lane-limit-top"><span>5 saatlik hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><div class="lane-limit" data-window="week" data-state="unknown"><span class="lane-limit-top"><span>Haftalık hak</span><b class="lane-limit-val">—</b></span><span class="lane-limit-bar" aria-hidden="true"><i></i></span><small class="lane-limit-note">Henüz ölçülmedi</small></div><small class="lane-limits-none">Limit bilgisi yok</small></div>
           <dl class="lane-status" id="laneAgyStatus" aria-label="Görev durumu" aria-live="polite" hidden></dl>
           <div class="lane-title">Son adımlar</div>
           <ol class="lane-trail" id="laneAgyTrail"></ol>
@@ -446,6 +438,10 @@ SHELL_MARKUP = r"""
     </div>
 
     <div class="tab-panel" id="tabStatus" role="tabpanel">
+      <section class="card">
+        <div class="card-label" id="agentConnectionsTitle">Ajan bağlantıları</div>
+        <div id="agentConnections" class="agent-connections" role="list" aria-labelledby="agentConnectionsTitle"></div>
+      </section>
       <section class="card">
         <div class="card-label">Sistem</div>
         <div class="stat-row"><div class="stat-top"><span>CPU</span><span class="val" id="cpuVal">--%</span></div><div class="stat-bar"><div class="stat-fill" id="cpuFill"></div></div></div>
@@ -482,6 +478,11 @@ SHELL_MARKUP = r"""
     </div>
 
     <div class="tab-panel" id="tabTools" role="tabpanel" hidden>
+      <section class="card">
+        <div class="card-label">Çalışma araçları</div>
+        <button type="button" class="qa-btn" id="btnPreview" data-close-panels title="İş panelini aç/kapat: önizleme, değişiklikler, kontroller (Ctrl+Shift+P)" aria-controls="previewPane" aria-keyshortcuts="Control+Shift+P">@@i:globe@@ İş paneli</button>
+        <button type="button" class="qa-btn chat-tool-btn" id="btnRepairPlan" data-close-panels aria-expanded="false" aria-controls="repairPlan" title="Testler başarısız olursa ajanın yeniden denemesi için plan kur">@@i:loop@@ Onarım planı</button>
+      </section>
       <section class="card">
         <div class="card-label">Görünüm</div>
         <div class="pref-row">
@@ -546,6 +547,7 @@ SHELL_MARKUP = r"""
       <section class="card danger-zone">
         <div class="card-label">Sohbet</div>
         <button type="button" class="qa-btn danger" id="btnClear">@@i:trash@@ Sohbeti temizle</button>
+        <button type="button" class="qa-btn danger" id="btnDeleteProjectChats">Bu projenin sohbetlerini temizle</button>
       </section>
     </div>
 
