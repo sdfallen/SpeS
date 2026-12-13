@@ -86,6 +86,20 @@ class CalmSecondPassTests(unittest.TestCase):
         self.assertIn('.crew[data-focus="collaboration"] .lane-col[data-settings="open"] .team-toggle { display: inline-flex; }', second)
 
 
+class SoftGlassTests(unittest.TestCase):
+    """Ali, 13 Dec: corners too heavy, add a little transparency."""
+
+    def test_light_corners_and_frosted_panels_with_solid_fallbacks(self):
+        css = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
+        glass = css[css.index("Softer corners and frosted glass"):]
+        self.assertIn("--r-md: 8px;", glass)
+        self.assertIn("--r-xl: 12px;", glass)
+        self.assertNotIn("999px", glass)
+        self.assertIn("backdrop-filter: blur(18px)", glass)
+        self.assertIn("body.low-spec .sidebar, body.low-spec .inspector, body.low-spec .composer { background: var(--surface-1); }", glass)
+        self.assertIn("@media (prefers-reduced-transparency: reduce)", glass)
+
+
 @unittest.skipUnless(shutil.which("node"), "node")
 class CalmBehaviourTests(unittest.TestCase):
     def test_limit_panel_shows_each_window_with_its_own_reset(self):

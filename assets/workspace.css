@@ -1277,3 +1277,53 @@ body:not(.detail-technical) .msg-technical { display: none; }
   .lane-limit-bar { height: 4px; }
   .lane-limit-note { font-size: 10.5px; }
 }
+
+/* ── Softer corners and frosted glass (13 Dec 2026, Ali) ──────────────────────
+   "Köşeler çok kaba duruyor" and "biraz şeffaflık katabiliriz". Corners settle on
+   one light radius (about 8px) instead of pill shapes; the composer's coloured
+   frame goes quiet. The sidebar, the team panel and the composer become slightly
+   see-through over a faint colour wash, with a blur behind them. The chat area
+   stays nearly solid so text reads easily. Low-spec machines and "reduce
+   transparency" keep solid panels. */
+:root, :root[data-theme] { --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-xl: 12px; --glass: color-mix(in oklab, var(--surface-1) 62%, transparent); --glass-edge: color-mix(in oklab, var(--text) 7%, transparent); }
+body {
+  background:
+    radial-gradient(900px 640px at 96% 8%, color-mix(in oklab, var(--amethyst) 16%, transparent), transparent 64%),
+    radial-gradient(760px 560px at 4% 96%, color-mix(in oklab, var(--accent) 11%, transparent), transparent 62%),
+    radial-gradient(620px 420px at 2% 18%, color-mix(in oklab, var(--amethyst) 9%, transparent), transparent 60%),
+    var(--bg);
+}
+
+/* One light radius everywhere instead of pills. */
+.space-switch { border-radius: 9px; }
+.space-thumb { border-radius: 7px; }
+.recipient-btn, .old-alerts-toggle, .security-actions button, .space-hint-btn, .result-open,
+.attach-chip, .free-start, .team-toggle, .msg-badge, .result-tag { border-radius: var(--r-md); }
+.composer, body.compact .composer { border-radius: var(--r-xl); }
+.send-btn { border-radius: var(--r-md); }
+.msg.user .bubble { border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg); }
+.old-alerts-bar { border-radius: var(--r-lg); }
+
+/* Quiet composer frame: a thin neutral line, a soft glow only while typing. */
+.composer { border: 1px solid var(--glass-edge); box-shadow: var(--shadow-1); }
+.composer:focus-within { border-color: color-mix(in oklab, var(--accent) 28%, var(--glass-edge)); box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 12%, transparent), var(--shadow-1); }
+
+/* Frosted panels. */
+.sidebar, body.sidebar-open .sidebar { background: var(--glass); border-right-color: var(--glass-edge); }
+.inspector { background: color-mix(in oklab, var(--surface-1) 72%, transparent); }
+.composer { background: color-mix(in oklab, var(--surface-1) 74%, transparent); }
+.sidebar, .inspector, .composer, .recipient-menu {
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+}
+.chat { background: color-mix(in oklab, var(--bg) 55%, transparent); }
+@container (min-width: 820px) {
+  .stage { background: linear-gradient(to left, var(--glass) 288px, var(--glass-edge) 288px, var(--glass-edge) 289px, transparent 289px); }
+}
+.topbar { border-bottom-color: var(--glass-edge); }
+.side-foot { border-top-color: var(--glass-edge); }
+
+body.low-spec .sidebar, body.low-spec .inspector, body.low-spec .composer, body.low-spec .recipient-menu { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.low-spec .sidebar, body.low-spec .inspector, body.low-spec .composer { background: var(--surface-1); }
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar, .inspector, .composer, .recipient-menu { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
+}
