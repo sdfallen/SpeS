@@ -110,6 +110,11 @@ TEAM_NOTE = ("\nOrchestrator: Fatum (Claude) divides the work and gives the fina
              "Report progress and the result with task_message so Fatum can verify.\n")
 
 
+# A task started from a single-agent conversation (Ekip off): only the chosen agent runs.
+SOLO_NOTE = ("\nYou work ALONE on this task: there is no collaborator and no orchestrator. Do not wait for "
+             "colleague messages or a plan; do the task yourself, verify it and finish.\n")
+
+
 PLACEHOLDER_MESSAGES = {"test", "testing", "ping", "hazırım", "hazır", "ready", "ok", "okay", "tamam"}
 
 
@@ -383,7 +388,7 @@ class NaturalDesktopTask:
         return self._sys_ctrl, self._adv_ctrl
 
     def start(self, text, project, cid, models, *, requested_permission_level='read-only', conversation_context='',
-              external_operator=None):
+              external_operator=None, solo_operator=None):
         """external_operator (20 Nov): a Tam Yetki writer already running in a work turn becomes
         this task's only operator. SpeS launches no agent; attach() returns the connection and
         bind_run() hands over the writer's run, so Stop, the lease, the overlay, the denied-app
@@ -393,6 +398,12 @@ class NaturalDesktopTask:
             if external_operator not in PERSONA or requested_permission_level != 'full':
                 raise PermissionError("Only a Tam Yetki writer can operate the desktop inside its own turn")
             selected = {external_operator: dict((models or {}).get(external_operator) or {})}
+        elif solo_operator is not None:
+            # 14 Dec (Ali): with one agent chosen and Ekip off, Fides and Fatum still wrote in the
+            # chat. The chosen agent now works the task alone: no collaborator, no orchestrator.
+            if solo_operator not in {"codex", "antigravity"}:
+                raise ValueError("Tek ajanlı masaüstü görevi yalnız Fides veya Eos ile başlar")
+            selected = MultiAgentService.validate_model_selections(models, agents=(solo_operator,))
         else:
             selected = MultiAgentService.validate_model_selections(models)
         if requested_permission_level not in {'read-only','project','full'}: raise ValueError('Invalid requested file permission')
@@ -429,8 +440,9 @@ class NaturalDesktopTask:
                 self.stopped = threading.Event()
             if self.job or self.broker.status()["active"]:
                 raise RuntimeError("Önceki görevi kapatmadan yeni operatör başlatılamaz")
-            roles = (task_roles(text) if external_operator is None else
-                     {"operator": external_operator, "observer": None, "assignments": {external_operator: text}})
+            lone = external_operator or solo_operator
+            roles = (task_roles(text) if lone is None else
+                     {"operator": lone, "observer": None, "assignments": {lone: text}})
             task_id = uuid.uuid4().hex
             if warband_project:
                 self.evidence = self.evidence_root / task_id
@@ -451,7 +463,8 @@ class NaturalDesktopTask:
             # still filed under the shelved ASTER project is an ordinary task (live 14 Nov: the
             # first live run had no Fatum because the selected project was ASTER).
             orchestrator = (ORCHESTRATOR if ORCHESTRATOR in self.factories and ORCHESTRATOR not in selected
-                            and not warband_profile and external_operator is None else None)
+                            and not warband_profile and external_operator is None and solo_operator is None
+                            else None)
             members = [*selected, *([orchestrator] if orchestrator else [])]
             self.agent_ids = {p: "spes-" + p + "-" + task_id[:10] for p in members}
             for p, identity in self.agent_ids.items():
@@ -607,6 +620,8 @@ class NaturalDesktopTask:
                  '\nPrevious assistant capability claims may be stale; current tools and task_context are authoritative.\n') if context else ''
         if self.job.get("orchestrator"):
             instructions += TEAM_NOTE
+        elif roles.get("observer") is None:
+            instructions += SOLO_NOTE
         prompt = instructions + permission_context + history + f"\nYou: {provider}; role: {role}\nYour assignment: {roles['assignments'][provider] or 'Independently review the available evidence and send useful findings.'}\nFull user task: {self.job['scope']}" + continuation
         run = runtime.start(prompt, workspace.name, **opts)
         self.runs[provider] = (runtime, run["id"])
