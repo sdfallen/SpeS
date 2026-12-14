@@ -1512,7 +1512,10 @@ class SpeSUI:
     def __init__(self):
         from core.branding import set_windows_app_id
         set_windows_app_id()
+        from core.window_glass import desktop_glass_wanted
         self._api = Api()
+        # 14 Dec (Ali): the glass should show the desktop, not only SpeS's own colours.
+        self._desktop_glass = desktop_glass_wanted()
         self._window = webview.create_window(
             "SpeS",
             html=apply_to_document(_HTML),
@@ -1521,13 +1524,27 @@ class SpeSUI:
             frameless=True,
             easy_drag=False,
             background_color=window_background(),
+            transparent=self._desktop_glass,
             **initial_geometry(),
         )
+        if self._desktop_glass:
+            self._window.events.loaded += self._turn_on_desktop_glass
         # Fires on ANY close path (our button, Alt+F4,
         # taskbar "Close window", etc.) — not just the
         # custom close button's JS call.
         self._window.events.closing += (
             self._api.cleanup_before_exit)
+
+    def _turn_on_desktop_glass(self, *_):
+        """Windows blurs the desktop behind the window; only then does the page thin its background."""
+        from core.window_glass import MARK_PAGE_JS, enable_on_form
+        try:
+            dark = load_ui_preferences()["theme"] != "light"
+            if enable_on_form(self._window.native, dark):
+                self._window.evaluate_js(MARK_PAGE_JS)
+        except Exception as exc:  # looks only: the window simply stays as it was
+            import logging
+            logging.getLogger(__name__).warning("Desktop glass unavailable: %s", exc)
 
     def run(self):
         from core.branding import application_icon

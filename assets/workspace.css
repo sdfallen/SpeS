@@ -1480,3 +1480,20 @@ body:not(.detail-technical) .msg-state-note { display: none; }
 .notice-empty { margin: 4px 2px; font-size: var(--text-sm); color: var(--text-3); }
 .notice-empty[hidden] { display: none; }
 body.low-spec .notice-tray { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
+
+/* ── Desktop glass (14 Dec 2026, Ali: "şeffaflık masaüstüne girmiyor") ───────
+   The window asks Windows to blur the desktop behind it (acrylic on Windows 11
+   22H2+, blur-behind on Windows 10; core/window_glass.py) and only after a yes
+   marks the page. The page's own ground
+   thins out so that blurred desktop shows through; panels and text keep their
+   glass and contrast. Without the mark nothing here applies. */
+:root[data-desktop-glass="on"] { background: transparent; }
+:root[data-desktop-glass="on"] body {
+  background:
+    radial-gradient(820px 620px at 100% 0%, color-mix(in oklab, var(--amethyst) 18%, transparent), transparent 66%),
+    radial-gradient(720px 560px at 0% 100%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 64%),
+    color-mix(in oklab, var(--bg) 58%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-desktop-glass="on"] body { background: var(--bg); }
+}
