@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional
 import uuid
 
 from core.process_tree import stop_process_tree
+from core.path_identity import is_system_alias
 from core.tool_workbench.contracts import Target, ToolManifest, ToolReceipt, ToolRequest
 from core.tool_workbench.errors import (
     CancellationError,
@@ -215,6 +216,8 @@ class ToolExecutor:
         """Reject links/junctions before resolving; resolve alone loses that evidence."""
         absolute = path.absolute()
         for component in (absolute, *absolute.parents):
+            if is_system_alias(component):
+                continue
             try:
                 info = component.lstat()
             except FileNotFoundError:

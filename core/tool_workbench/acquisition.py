@@ -25,6 +25,7 @@ import uuid
 import zipfile
 
 from core.tool_workbench.contracts import AcquisitionPolicy, ToolManifest
+from core.path_identity import is_system_alias
 from core.tool_workbench.errors import (CancellationError, CorruptedArchiveError,
     DigestMismatchError, DownloadError, SecurityViolationError)
 
@@ -43,6 +44,8 @@ def _no_links(path: Path) -> Path:
     """Inspect lexical components before resolve (including Windows junctions)."""
     absolute = Path(os.path.abspath(path))
     for component in (absolute, *absolute.parents):
+        if is_system_alias(component):
+            continue
         try:
             info = component.lstat()
         except FileNotFoundError:

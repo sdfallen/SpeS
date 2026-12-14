@@ -39,6 +39,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
+from core.path_identity import is_system_alias
 
 TURN_SECONDS = 120
 POLL_SECONDS = 0.4
@@ -124,7 +125,7 @@ def _ancestors_problem(path: Path, label: str, *, allow_leaf_file: bool = False)
             exists = os.path.lexists(node)
         except OSError:
             return f"okunamayan yol: {label}"
-        if not exists:
+        if not exists or is_system_alias(node):
             continue
         if not is_root and _is_link(node):
             return f"bağlantı: {label}"

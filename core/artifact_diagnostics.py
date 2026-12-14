@@ -5,11 +5,14 @@ import tempfile
 import shutil
 
 from core.self_diagnostics import SelfDiagnosticsService
+from core.path_identity import is_system_alias
 
 
 def selected_executable(value):
     path = Path(value).absolute()
     for part in (path, *path.parents):
+        if is_system_alias(part):
+            continue
         if part.is_symlink() or getattr(part, 'is_junction', lambda: False)():
             raise ValueError('Bağlantılı hedefler incelenmez')
     path = path.resolve(strict=True)
