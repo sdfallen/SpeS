@@ -399,8 +399,13 @@ class Api:
                 selected_agent = (data.get('active_conversation') or {}).get('agent')
                 if selected_agent in {'codex', 'antigravity'} and not re.search(r'\b(codex|gemini|antigravity)\b', text, re.I):
                     task_text = ('Codex, ' if selected_agent == 'codex' else 'Gemini, ') + text
+                # Ekip off (one agent chosen): that agent works alone, unless the message itself
+                # names another agent ("Codex bilgisayarı al, Gemini logları izle").
+                from core.desktop_task_ui import solo_desktop_agent
+                solo = solo_desktop_agent(selected_agent, text)
                 result = natural.start(task_text, project, conversation_id, models,
-                    requested_permission_level=permission_level, conversation_context=context)
+                    requested_permission_level=permission_level, conversation_context=context,
+                    **({'solo_operator': solo} if solo else {}))
                 return {"status":"ok", "data":{"handled":True, "natural_started":True, "task":result}}
         except Exception as exc: return {"status":"error", "data":str(exc)}
 

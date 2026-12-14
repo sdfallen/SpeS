@@ -11,6 +11,21 @@ NORMAL_CHAT_DESKTOP_NOTICE = (
 )
 
 
+_OTHER_AGENT = {"codex": r"\b(?:gemini|antigravity|eos|claude|fatum)\b",
+                "antigravity": r"\b(?:codex|fides|claude|fatum)\b"}
+
+
+def solo_desktop_agent(selected_agent, text):
+    """The one agent that runs a desktop task, or None when the team (Ekip) takes part.
+
+    Ekip off means one agent was chosen; a message that names another agent asks for it too."""
+    pattern = _OTHER_AGENT.get(selected_agent)
+    if pattern is None:
+        return None
+    from core.message_intent import instruction_text
+    return None if re.search(pattern, instruction_text(text)) else selected_agent
+
+
 def desktop_intent(text):
     from core.message_intent import instruction_text, message_intent, tools_disallowed, request_withdrawn, turkish_fold
     value = instruction_text(text).strip()
