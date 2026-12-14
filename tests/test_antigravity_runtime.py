@@ -80,6 +80,15 @@ class AntigravityRuntimeTests(unittest.TestCase):
         self.assertNotIn("--dangerously-skip-permissions", command)
         self.assertEqual(run["model"], "gemini-3.8-flash-low")
 
+    def test_a_prompt_too_long_for_the_windows_command_line_fails_plainly(self):
+        """14 Dec debug: the prompt goes in -p; Windows caps a command line at 32,767 characters."""
+        runtime = AntigravityRuntime(self.exe)
+        with patch("core.antigravity_runtime.subprocess.Popen") as popen, \
+                patch("core.antigravity_runtime.os.name", "nt"):
+            with self.assertRaisesRegex(ValueError, "Windows command line"):
+                runtime.start("x" * 33_000, self.root)
+            popen.assert_not_called()
+
     def test_encoded_effort_mismatch_fails_before_process(self):
         runtime=AntigravityRuntime(self.exe)
         with patch("core.antigravity_runtime.subprocess.Popen") as popen:

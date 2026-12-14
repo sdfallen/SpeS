@@ -311,6 +311,10 @@ class AntigravityRuntime:
             raise ValueError("Antigravity prompt cannot be empty")
         if len(text) > 100_000:
             raise ValueError("Antigravity prompt is too long")
+        if os.name == "nt" and len(text) > 32_000:
+            # The prompt goes on the command line (-p), which Windows caps at 32,767 characters;
+            # say so plainly instead of a bare WinError 206 (debug 14 Dec).
+            raise ValueError("Antigravity prompt is too long for the Windows command line")
         project = Path(project_path).resolve(strict=True)
         if not project.is_dir():
             raise NotADirectoryError(str(project))

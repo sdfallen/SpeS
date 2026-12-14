@@ -213,6 +213,16 @@ class PlanningTurnTests(unittest.TestCase):
         _chat, _run, turn, _started = self.run_turn(text, write=True, confirm_write=True, origin="long_job")
         self.assertNotIn("skill_install", turn)
 
+    def test_a_milestone_never_loads_a_shelf_skill_by_a_word_in_it(self):
+        # Debug 14 Dec: a milestone carries ~18 KB of game notes; a shelf skill named like a common
+        # word there ("audio-design", "testler") loaded itself into the job.
+        from core.skill_shelf import SkillShelf
+        text = "UZUN İŞ — TAŞ 1: Oyunun sesini ekle. Notlar: audio-design"
+        with patch.object(SkillShelf, "list", return_value=[{"name": "audio-design"}]), \
+                patch.object(SkillShelf, "load", return_value=None) as load:
+            self.run_turn(text, write=True, confirm_write=True, origin="long_job")
+        load.assert_not_called()
+
     def test_the_chat_folds_speS_instructions(self):
         from ui.js_messages import JAVASCRIPT as source
         self.assertIn("job_internal", source)

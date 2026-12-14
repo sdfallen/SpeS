@@ -157,9 +157,14 @@ HEADER = (
 )
 
 
-def prompt_block(engine: str | None, goal: str, root: Path | None = None) -> str:
+# Eos (Antigravity) takes the whole prompt on its command line, which Windows caps at 32,767
+# characters with everything else of the turn; its notes stay well under that (debug 14 Dec).
+ARGV_WRITER_CHARS = 6_000
+
+
+def prompt_block(engine: str | None, goal: str, root: Path | None = None, *, max_chars: int = MAX_TOTAL_CHARS) -> str:
     """The labelled block for a game milestone, or "" when nothing is shipped."""
-    parts, budget = [], MAX_TOTAL_CHARS
+    parts, budget = [], min(MAX_TOTAL_CHARS, max_chars)
     for name in select(engine, goal):
         text = load(name, root)
         if not text or budget < 1_000:

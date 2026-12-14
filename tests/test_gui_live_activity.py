@@ -120,6 +120,11 @@ const codeFirst='```\nx=1\n```\n\nDosyayı düzelttim ve testler geçti, artık 
 const [m2,r2]=splitPlainReply(codeFirst);
 assert.equal(m2,'Dosyayı düzelttim ve testler geçti, artık açılıyor.');assert.ok(r2.startsWith('```'));
 assert.deepEqual(splitPlainReply('- a\n- b'),['- a\n- b','']);   // no prose at all: shown as it is
+// 14 Dec debug: a dot inside "hesap.py" or "2.1.3" is not the end of a sentence.
+const dotted='hesap.py dosyasını yazdım ve sürümü 2.1.3 yaptım. Testler geçti. Program açılıyor. '
+  +'Bir sonraki adımda menüyü ekleyeceğim ve renkleri ayarlayacağım, sonra kayıt kısmına geçeceğim.\n\n- a\n- b';
+const [m3]=splitPlainReply(dotted);
+assert.equal(m3,'hesap.py dosyasını yazdım ve sürümü 2.1.3 yaptım. Testler geçti. Program açılıyor.');
 """)
 
     def test_unknown_agents_bad_ids_and_missing_activity_show_nothing(self):

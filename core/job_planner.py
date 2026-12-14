@@ -13,6 +13,9 @@ import time
 from core.job_intent import job_spec, parse_plan, plan_rule
 from core.long_job import JobError
 
+# Job states in which the conversation's words go to the job (see _job_owns_chat).
+CHAT_OWNED_STATUSES = frozenset({"running", "waiting_limit", "paused"})
+
 
 def plan_text(milestones) -> str:
     lines = [f"{i}. {m['title']} — {m['acceptance']}" for i, m in enumerate(milestones, 1)]
@@ -249,13 +252,35 @@ class JobPlannerMixin:
             f"Zaman kapsülü: proje {where} geri sarıldı (önceki hali yedekte korundu).{note_part} "
             f"Ekip {info['next_step']}. adımdan ({info['next_title']}) yeniden devam ediyor."))
 
+    @staticmethod
+    def _job_owns_chat(job) -> bool:
+        """True when the conversation's words ("dur", "devam", a note) belong to this job.
+        "created": the job is still taking its first backup (minutes for a big project); a typed
+        "durdur" then must reach the job, not start an ordinary chat turn (14 Dec)."""
+        d = job.ledger.data
+        if d.get("stopped"):
+            return False
+        return d["status"] in CHAT_OWNED_STATUSES or (
+            d["status"] == "created" and job.thread is not None and job.thread.is_alive())
+
     def _active_job_in(self, cid):
-        # "created": the job is still taking its first backup (minutes for a big project); a typed
-        # "durdur" then must reach the job, not start an ordinary chat turn (14 Dec).
-        return next((j for j in self._jobs().values() if j.ledger.data.get("conversation_id") == cid
-                     and (j.ledger.data["status"] in {"running", "waiting_limit", "paused"}
-                          or (j.ledger.data["status"] == "created" and j.thread is not None
-                              and j.thread.is_alive()))), None)
+        found = next((j for j in self._jobs().values()
+                      if j.ledger.data.get("conversation_id") == cid and self._job_owns_chat(j)), None)
+        if found is not None:
+            return found
+        # A job paused before a restart lives on disk only (startup loads only jobs that were
+        # running). "devam" or "dur" next to it must still reach it, not start an ordinary
+        # agent turn on the bare word (debug 14 Dec).
+        from core.long_job import JobLedger
+        with self._lock:
+            for ledger in JobLedger.all():
+                d = ledger.data
+                if (d.get("conversation_id") == cid and d.get("status") == "paused" and not d.get("stopped")
+                        and d.get("id") not in self._jobs()):
+                    job = self._make_job(ledger)
+                    self._jobs()[d["id"]] = job
+                    return job
+        return None
 
     def _job_conversation_message(self, conv, text, job) -> dict:
         from core.job_intent import job_message_kind

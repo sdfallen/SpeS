@@ -289,6 +289,26 @@ class TalkingToAJobTests(LongJobChatTests):
         self.assertTrue(JobLedger.load(ledger.path).data["stopped"])
         self.assertIsNone(chat._active_job_in("c1"))
 
+    def test_a_job_paused_before_a_restart_still_owns_devam(self):
+        # Debug 14 Dec: startup loads only jobs that were running; a paused one stayed on disk and
+        # "devam" started an ordinary agent turn on the bare word.
+        writer = FakeChat(self.project, replies=[])
+        ledger = JobLedger.create({**self.spec(), "project_path": str(self.project), "conversation_id": "c1"})
+        ledger.data["status"] = "paused"
+        ledger.save()
+        chat = FakeChat(self.project, replies=[])   # after the restart: nothing in memory
+        self.assertEqual(chat._jobs(), {})
+        listed = [j for j in chat.job_list() if j["id"] == ledger.data["id"]]
+        self.assertTrue(listed[0]["chat_owned"])
+        job = chat._active_job_in("c1")
+        self.assertIsNotNone(job)
+        self.assertEqual(job.ledger.data["id"], ledger.data["id"])
+        self.assertIs(chat._active_job_in("c1"), job)   # loaded once, then found in memory
+        stopped = chat._job_conversation_message(chat.store.conv, "dur", job)
+        self.assertIn("durduruldu", stopped["assistant_message"]["content"])
+        self.assertIsNone(chat._active_job_in("c1"))
+        del writer
+
 
 class UnreachableWriterTests(LongJobChatTests):
     def test_a_lost_connection_is_not_a_failed_attempt(self):

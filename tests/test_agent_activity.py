@@ -56,6 +56,14 @@ class DescribeActivityTests(unittest.TestCase):
         self.assertEqual(describe_activity("claude", use("Task", description="Sahneleri incele")),
                          "Yardımcı ajan çalıştırıyor: Sahneleri incele")
         self.assertEqual(describe_activity("claude", use("mcp__spes_desktop__desktop_observe")), "Ekranı inceliyor")
+
+    def test_claude_bash_shows_the_command_not_its_description(self):
+        """14 Dec debug: Claude sends a description with every Bash call; it hid the command."""
+        event = {"events": [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": "Bash",
+                 "input": {"command": "python -m pytest -q", "description": "Run tests"}}]}}]}
+        line = describe_activity("claude", event)
+        self.assertEqual(line, "Komut çalıştırıyor: python -m pytest -q")
+        self.assertEqual(plain_step(line)["now"], "Testleri çalıştırıyor")
         self.assertEqual(describe_activity("claude", {"events": [{"type": "system", "subtype": "init"}]}), "Düşünüyor…")
         self.assertEqual(describe_activity("claude", {"events": [{"type": "assistant", "message": {"content": [
             {"type": "thinking", "thinking": "..."}]}}]}), "Düşünüyor…")
@@ -101,6 +109,20 @@ class PlainStepTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(plain_step(text), {"now": now, "done": done})
 
+    def test_only_a_game_engine_program_counts_as_trying_the_game(self):
+        """14 Dec debug: `go run`, `cargo run` or a word like "love" made any command look like a game."""
+        games = ("godot --headless", r"C:\Godot\Godot_v4.3.exe --headless", "cd game && godot4 --quit",
+                 '"C:/Program Files/Unity/Editor/Unity.exe" -batchmode', "love .")
+        plain = ("go run main.go", "cargo run", "dotnet run", "echo i love unity", "python make_godot_level.py")
+        for cmd in games:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(kind_of("Komut çalıştırıyor: " + cmd), "game")
+                self.assertEqual(plain_step("Komut çalıştırıyor: " + cmd)["now"], "Oyunu deniyor")
+        for cmd in plain:
+            with self.subTest(cmd=cmd):
+                self.assertNotEqual(kind_of("Komut çalıştırıyor: " + cmd), "game")
+                self.assertNotEqual(plain_step("Komut çalıştırıyor: " + cmd)["now"], "Oyunu deniyor")
+
     def test_commands_never_reach_the_step_text(self):
         step = plain_step("Komut çalıştırıyor: Remove-Item -Recurse C:\\x")
         self.assertNotIn("Remove-Item", step["now"] + step["done"])
@@ -144,6 +166,17 @@ class NoteActivityTests(unittest.TestCase):
         self.assertFalse(entry["activity_step_live"])
         self.assertEqual(entry["activity_now"], "Düşünüyor…")
         self.assertEqual(len(entry["activity_steps"]), 2)
+
+    def test_a_new_stage_of_the_same_reply_keeps_its_steps(self):
+        """14 Dec debug: a retry replaced the progress entry and the step card lost its first steps."""
+        self.chat._active_turn.update(turn_id="t1", status="running")
+        self.chat._note_activity("m1", "codex", codex({"type": "item.started", "item": {"type": "command_execution", "command": "python -m pytest"}}))
+        self.assertTrue(self.chat._set_turn_progress("Tekrar deniyor", "m1", agent="codex"))
+        entry = self.chat._active_turn["agent_progress"]["codex"]
+        self.assertEqual([s["now"] for s in entry["activity_steps"]], ["Testleri çalıştırıyor"])
+        self.chat._active_turn["message_ids"].append("m2")
+        self.chat._set_turn_progress("Yeni yanıt", "m2", agent="codex")
+        self.assertNotIn("activity_steps", self.chat._active_turn["agent_progress"]["codex"])
 
     def test_step_card_keeps_only_the_last_eight(self):
         for i in range(12):

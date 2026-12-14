@@ -1363,9 +1363,11 @@ def milestone_prompt(ledger: JobLedger, milestone: dict, writer: str) -> str:
         from core.game_engines import detect, writer_rule
         parts.append(writer_rule(d.get("project_path")))
         # 14 Dec: up to three shipped gamedev notes (Apache-2.0, reference only) for this engine and goal.
-        from core.gamedev_skills import prompt_block as gamedev_notes
+        from core.gamedev_skills import ARGV_WRITER_CHARS, MAX_TOTAL_CHARS, prompt_block as gamedev_notes
         notes = gamedev_notes(detect(d.get("project_path"))[0],
-                              " ".join((str(d.get("goal") or ""), milestone.get("title", ""), milestone.get("acceptance", ""))))
+                              # The goal and title only: acceptance text ("kontrol et", "kayıt") is about checking, not topics.
+                              " ".join((str(d.get("goal") or ""), milestone.get("title", ""))),
+                              max_chars=ARGV_WRITER_CHARS if writer == "antigravity" else MAX_TOTAL_CHARS)
         if notes:
             parts.append(notes)
     if d.get("kind") != "data" and d.get("permission_level") == "full":

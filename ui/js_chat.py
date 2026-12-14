@@ -1511,7 +1511,8 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
     if (noticeEmpty) noticeEmpty.hidden = Boolean(count) || Boolean(noticeList.querySelector('.old-alerts-bar'));
     // Something new since the tray was last opened: the bell glows once, the chat stays clear.
     noticeBtn.classList.toggle('has-new', count > noticeSeen && noticeTray?.hidden !== false);
-    if (count < noticeSeen) noticeSeen = count;
+    // Read while the tray is open counts as seen, so closing it never lights the bell for nothing.
+    if (count < noticeSeen || noticeTray?.hidden === false) noticeSeen = count;
   }
   function setNoticesOpen(open) {
     if (!noticeTray || !noticeBtn) return;
