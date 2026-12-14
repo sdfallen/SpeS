@@ -473,8 +473,12 @@ class ClaudeRuntime(CodexRuntime):
         servers = [s.get("name") if isinstance(s, dict) else str(s) for s in (event.get("mcp_servers") or [])]
         required = set(record["_expected_tools"])
         optional = set(record.get("_optional_tools") or ())
+        # With its helper-agent tool on, Claude Code leaves WebFetch out of the list ("Read,WebFetch,
+        # Task" loads ["Task", "Read"], probed on 2.1.323 on 14 Dec): every Tam Yetki writer turn
+        # was refused here, so the game job never wrote a file. Asked for, never demanded then.
+        needed = required - {"WebFetch"} if "Task" in tools else required
         # Every required tool, plus only those optional ones the CLI knows (14 Dec); nothing else.
-        if not required <= set(tools) or not set(tools) <= required | optional or len(set(tools)) != len(tools):
+        if not needed <= set(tools) or not set(tools) <= required | optional or len(set(tools)) != len(tools):
             return f"Claude araç listesi beklenenden farklı: {tools}"
         if sorted(servers) != sorted(record.get("_expected_servers") or []):
             return f"Claude beklenmeyen MCP sunucusu yükledi: {servers}"

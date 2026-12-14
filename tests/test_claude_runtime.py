@@ -129,6 +129,20 @@ class CommandTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rt.optional_tools_for("anything")
 
+    def test_full_access_init_without_webfetch_is_accepted_only_beside_the_helper_tool(self):
+        # Live 14 Dec: Claude Code drops WebFetch when Task is loaded; each writer turn was refused.
+        base = ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash", "PowerShell", "WebSearch"]
+        for tools, ok in ((base + ["Task", "Monitor"], True),
+                          (base + ["WebFetch", "Task"], True),
+                          (base, False),
+                          ([t for t in base if t != "WebSearch"] + ["Task"], False)):
+            with self.subTest(tools=tools):
+                rt = runtime()
+                rec = record_for(rt, "danger-full-access")
+                stop = feed(rt, init(rt, "danger-full-access", tools=tools))
+                self.assertEqual(rec["tools_verified"], ok)
+                self.assertEqual(stop.called, not ok)
+
     def test_init_accepts_any_known_subset_of_optional_tools_and_nothing_else(self):
         # Claude Code 2.1.346 reported "Task" for "Agent" and dropped retired names (probed 14 Dec).
         for tools, ok in ((["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Task", "TaskCreate"], True),
