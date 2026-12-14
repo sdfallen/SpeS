@@ -211,3 +211,77 @@ def describe_activity(provider, run):
             if text:
                 return text
     return None
+
+
+# 14 Dec (Ali): "ajanlar çok uzun yazıyor ve karışık görünüyor". The chat shows what an agent
+# did as a step card in plain words a non-programmer reads: present tense while the step runs,
+# past tense once it is done ("hesap.py dosyasını yazdı"). Commands are never shown; only what
+# they are for. Thinking and writing the reply are not steps. Display only, like the line above.
+_PLAIN_FIXED = {
+    "Plan çıkarıyor": ("Plan çıkarıyor", "Planı çıkardı"),
+    "Görsel üretiyor": ("Görsel üretiyor", "Görsel üretti"),
+    "Görsele bakıyor": ("Görsele bakıyor", "Görsele baktı"),
+    "Yardımcı ajan çalıştırıyor": ("Yardımcı ajan çalıştırıyor", "Yardımcı ajan çalıştırdı"),
+    "Dosya arıyor": ("Projede arıyor", "Projede aradı"),
+    "Kodda arıyor": ("Projede arıyor", "Projede aradı"),
+    "Pencere erişimi istiyor": ("Pencere erişimi istiyor", "Pencere erişimi istedi"),
+    "Pencereyi öne alıyor": ("Pencereyi öne alıyor", "Pencereyi öne aldı"),
+    "Ekranı inceliyor": ("Ekranı inceliyor", "Ekranı inceledi"),
+    "Pencerede işlem yapıyor": ("Pencerede işlem yapıyor", "Pencerede işlem yaptı"),
+    "Sonucu doğruluyor": ("Sonucu doğruluyor", "Sonucu doğruladı"),
+    "Açık pencerelere bakıyor": ("Açık pencerelere bakıyor", "Açık pencerelere baktı"),
+    "Uygulama açıyor": ("Uygulama açıyor", "Uygulama açtı"),
+    "Klavyeyle yazıyor": ("Klavyeyle yazıyor", "Klavyeyle yazdı"),
+    "Web/medya işlemi yapıyor": ("Web/medya işlemi yapıyor", "Web/medya işlemi yaptı"),
+    "Sistem bilgisine bakıyor": ("Sistem bilgisine bakıyor", "Sistem bilgisine baktı"),
+    "Görev durumunu okuyor": ("Görev durumuna bakıyor", "Görev durumuna baktı"),
+    "Ekip arkadaşını bekliyor": ("Ekip arkadaşını bekliyor", "Ekip arkadaşını bekledi"),
+    "Ekibe not yazıyor": ("Ekibe not yazıyor", "Ekibe not yazdı"),
+    "Günlüğü okuyor": ("Günlüğü okuyor", "Günlüğü okudu"),
+    "Arka planı izliyor": ("Arka planı izliyor", "Arka planı izledi"),
+}
+_PLAIN_FILE = {
+    "Dosya okuyor": ("dosyasını okuyor", "dosyasını okudu", "Dosya okuyor", "Dosya okudu"),
+    "Dosya yazıyor": ("dosyasını yazıyor", "dosyasını yazdı", "Dosya yazıyor", "Dosya yazdı"),
+    "Dosya düzenliyor": ("dosyasını düzenliyor", "dosyasını düzenledi", "Dosya düzenliyor", "Dosya düzenledi"),
+    "Klasörü inceliyor": ("klasörüne bakıyor", "klasörüne baktı", "Klasöre bakıyor", "Klasöre baktı"),
+    "Web sayfası okuyor": ("sayfasını okuyor", "sayfasını okudu", "Web sayfası okuyor", "Web sayfası okudu"),
+}
+_TEST_COMMAND = re.compile(r"\b(pytest|unittest|run_safe_tests|jest|vitest|mocha|(npm|pnpm|yarn)\s+(run\s+)?test|"
+                           r"(go|cargo|dotnet)\s+test|tests?[\\/.]|test_\w+)", re.I)
+_INSTALL_COMMAND = re.compile(r"\b(pip3?\s+install|npm\s+(i|install|ci)\b|yarn\s+add|pnpm\s+(add|install)|winget|choco)", re.I)
+_RUN_COMMAND = re.compile(r"\b(python3?|py|node|deno|java|\.exe)\b", re.I)
+
+
+def plain_step(text):
+    """{"now", "done"} in everyday Turkish for one activity line, or None when it is not a step."""
+    text = str(text or "").strip()
+    if not text or text.startswith(("Düşünüyor", "Yanıt yazıyor", "Komut bitti")):
+        return None
+    label, _, detail = text.partition(":")
+    label, detail = label.strip(), detail.strip()
+    if label in _PLAIN_FIXED:
+        now, done = _PLAIN_FIXED[label]
+    elif label in _PLAIN_FILE:
+        now_tail, done_tail, now_bare, done_bare = _PLAIN_FILE[label]
+        name = _short(detail, 36)
+        now, done = (f"{name} {now_tail}", f"{name} {done_tail}") if name else (now_bare, done_bare)
+    elif label == "Web'de arıyor":
+        query = _short(detail, 36)
+        now, done = (f"Web'de arıyor: {query}", f"Web'de aradı: {query}") if query else ("Web'de arıyor", "Web'de aradı")
+    elif label == "Komut çalıştırıyor":
+        if _GAME_COMMAND.search(detail):
+            now, done = "Oyunu deniyor", "Oyunu denedi"
+        elif _TEST_COMMAND.search(detail):
+            now, done = "Testleri çalıştırıyor", "Testleri çalıştırdı"
+        elif _INSTALL_COMMAND.search(detail):
+            now, done = "Gerekli paketleri kuruyor", "Gerekli paketleri kurdu"
+        elif re.match(r"\s*git\b", detail, re.I):
+            now, done = "Değişiklik kaydına bakıyor", "Değişiklik kaydına baktı"
+        elif _RUN_COMMAND.search(detail):
+            now, done = "Programı çalıştırıyor", "Programı çalıştırdı"
+        else:
+            now, done = "Bir komut çalıştırıyor", "Bir komut çalıştırdı"
+    else:
+        now, done = "Bir araç kullanıyor", "Bir araç kullandı"
+    return {"now": now, "done": done}

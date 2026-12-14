@@ -448,9 +448,13 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
     const next = {};
     for (const [agent, entry] of Object.entries(progress || {})) {
       if (!CREW_LANES[agent] || !entry || typeof entry !== 'object') continue;
-      next[agent] = {status: String(entry.status || ''), activity: String(entry.activity || '')};
-      const steps = (Array.isArray(entry.activity_trail) ? entry.activity_trail : [])
-        .concat(entry.activity ? [entry.activity] : []).map(s => String(s).slice(0, 140))
+      next[agent] = {status: String(entry.status || ''), activity: String(entry.activity_now || entry.activity || '')};
+      // Plain timed steps when the backend sends them; the raw tool trail otherwise.
+      const plain = Array.isArray(entry.activity_steps) && entry.activity_steps.length
+        ? entry.activity_steps.map((s, i, all) => (i === all.length - 1 && entry.activity_step_live) ? s?.now : s?.done)
+        : null;
+      const steps = (plain || (Array.isArray(entry.activity_trail) ? entry.activity_trail : [])
+        .concat(entry.activity ? [entry.activity] : [])).map(s => String(s || '').slice(0, 140))
         .filter((s, i, all) => s && s !== all[i - 1]);
       if (steps.length) crewTrail[agent] = steps.slice(-6);
     }
@@ -758,10 +762,11 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
   }
 
   function agentProgressText(progress) {
-    const names={codex:'Codex',antigravity:'Antigravity'};
+    // Agent names as the chat shows them; the plain step (activity_now) before the raw tool label (14 Dec).
+    const names={codex:'Fides',antigravity:'Eos',claude:'Fatum'};
     const states={running:'çalışıyor',completed:'tamamlandı',failed:'başarısız',cancelling:'durduruluyor',cancelled:'durduruldu'};
     return Object.entries(progress || {}).filter(([key])=>key in names)
-      .map(([key,value])=>`${names[key]}: ${states[value.status] || 'hazırlanıyor'}${value.status==='running' && (value.activity || value.step) ? ' — '+(value.activity || value.step) : ''}`).join(' | ');
+      .map(([key,value])=>`${names[key]}: ${states[value.status] || 'hazırlanıyor'}${value.status==='running' && (value.activity_now || value.activity || value.step) ? ' — '+(value.activity_now || value.activity || value.step) : ''}`).join(' | ');
   }
 
   async function loadActiveConversation() {
@@ -1477,4 +1482,58 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
   }
 
 
+
+  // Notice tray (14 Dec 2026, Ali: "chat kısmının üzerindeki bildirimleri ayrı bi yere alalım").
+  // The environment warning (the yellow box above the composer), resume card, security banner,
+  // writer review and repair chip wait under the bell; a new one only raises its count.
+  // Notice tray (14 Dec): the bell counts what is waiting; the tray opens on a click.
+  const noticeBtn = document.getElementById('btnNotices');
+  const noticeTray = document.getElementById('noticeTray');
+  const noticeList = document.getElementById('noticeTrayList');
+  const noticeCount = document.getElementById('noticeCount');
+  const noticeEmpty = document.getElementById('noticeEmpty');
+  let noticeSeen = 0;
+  function noticeShown(el) {
+    if (!el || el.hidden || el.dataset?.quiet === '1') return false;
+    const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+    return !style || style.display !== 'none';
+  }
+  function syncNotices() {
+    if (!noticeBtn || !noticeList) return;
+    const shown = Array.from(noticeList.children).filter(noticeShown);
+    const count = shown.length;
+    const tones = shown.map(el => el.querySelector?.('.msg-badge')?.dataset?.tone || '');
+    const tone = tones.includes('fail') ? 'fail' : tones.includes('warn') ? 'warn' : count ? 'info' : '';
+    noticeBtn.dataset.count = String(count);
+    noticeBtn.dataset.tone = tone;
+    noticeBtn.title = count ? `Bildirimler (${count})` : 'Bildirimler';
+    if (noticeCount) { noticeCount.hidden = !count; noticeCount.textContent = count > 9 ? '9+' : String(count); }
+    if (noticeEmpty) noticeEmpty.hidden = Boolean(count) || Boolean(noticeList.querySelector('.old-alerts-bar'));
+    // Something new since the tray was last opened: the bell glows once, the chat stays clear.
+    noticeBtn.classList.toggle('has-new', count > noticeSeen && noticeTray?.hidden !== false);
+    if (count < noticeSeen) noticeSeen = count;
+  }
+  function setNoticesOpen(open) {
+    if (!noticeTray || !noticeBtn) return;
+    noticeTray.hidden = !open;
+    noticeBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) { noticeSeen = Number(noticeBtn.dataset.count || 0); noticeBtn.classList.remove('has-new'); }
+  }
+  noticeBtn?.addEventListener('click', (event) => { event.stopPropagation(); setNoticesOpen(noticeTray.hidden); });
+  document.getElementById('btnNoticesClose')?.addEventListener('click', () => { setNoticesOpen(false); noticeBtn?.focus(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && noticeTray && !noticeTray.hidden) { setNoticesOpen(false); noticeBtn?.focus(); }
+  });
+  document.addEventListener('click', (event) => {
+    if (!noticeTray || noticeTray.hidden) return;
+    if (noticeTray.contains(event.target) || noticeBtn?.contains(event.target)) return;
+    setNoticesOpen(false);
+  });
+  if (noticeList && typeof MutationObserver === 'function') {
+    new MutationObserver(syncNotices).observe(noticeList, {subtree: true, childList: true, attributes: true,
+      attributeFilter: ['hidden', 'data-status', 'data-tone', 'class']});
+    // The space switch can show or hide a card by CSS alone (resume card is İş only).
+    new MutationObserver(syncNotices).observe(document.documentElement, {attributes: true, attributeFilter: ['data-space']});
+  }
+  syncNotices();
 """

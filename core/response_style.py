@@ -16,7 +16,11 @@ def communication_instruction(level="short", user_request=""):
     if level not in DETAIL_LEVELS:
         raise ValueError("Geçersiz yanıt ayrıntısı")
     detail = {
-        "short": "Ana yanıtı 1-3 kısa cümle ve yaklaşık 60 sözcük içinde tut. Kısa soruya kısa yanıt ver; gereksiz liste ve rapor üretme. Uzun teknik açıklamayı gerekiyorsa ayrıntı alanına taşı.",
+        "short": ("Ana yanıtı 1-3 kısa cümle ve yaklaşık 60 sözcük içinde tut. Kısa soruya kısa yanıt ver; gereksiz liste ve rapor üretme. "
+                  "Uzun teknik açıklamayı gerekiyorsa ayrıntı alanına taşı. Ana yanıtı programcı olmayan biri okuyacak: "
+                  "başlık, madde listesi, tablo, kod bloğu, komut, dosya yolu ve test çıktısı ana yanıta girmez. "
+                  "Attığın adımları ('dosyayı okudum, testi çalıştırdım') metinde sıralama; SpeS onları sohbette saatli adım kartında zaten gösteriyor. "
+                  "Yalnız sonucu ve kullanıcının bilmesi ya da yapması gerekeni söyle."),
         "normal": "Önce kısa sonuç, sonra gerektiği kadar anlaşılır açıklama ver.",
         "technical": "İstenen teknik kapsamı, kaynakları ve test ayrıntılarını açıkça sun; gereksiz tekrardan kaçın.",
     }[level]
@@ -47,3 +51,11 @@ def communication_instruction(level="short", user_request=""):
         "Teknik modda veya kapsamlı rapor istendiğinde asıl raporu bu alanın arkasına saklama. "
         "Squad üzerinden gerekli tam teknik veriyi paylaş; kısa kullanıcı özeti teknik kanıtın yerine geçmez.\n"
     )
+
+
+def closing_reminder(level="short", user_request=""):
+    """One line at the very end of the prompt: long tasks drift away from the opening rule."""
+    if level != "short" or wants_full_report(user_request):
+        return ""
+    return ("\n[SPES HATIRLATMA] Kullanıcıya yazdığın ana yanıt 1-3 kısa, sade cümle olsun; kod, liste, komut ve dosya yolu "
+            "yazacaksan önce ayrı satıra " + DETAIL_MARKER + " yaz ve onları altına koy.\n")

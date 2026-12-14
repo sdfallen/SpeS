@@ -70,6 +70,58 @@ assert.equal(live.dataset.kind,'tool');
 assert.deepEqual(live.querySelector('.agent-live-trail').children.map(c=>c.dataset.kind),['tool']);
 ''')
 
+    def test_plain_steps_become_a_timed_step_card(self):
+        """14 Dec (Ali, design picture): done rows with a check and a time, the current row last."""
+        self.run_js(r"""
+const b=bubbleFor('m4');
+const at=(h,m)=>new Date(2026,11,14,h,m).getTime()/1000;
+const steps=[{now:'Plan çıkarıyor',done:'Planı çıkardı',kind:'plan',at:at(12,4)},
+  {now:'hesap.py dosyasını yazıyor',done:'hesap.py dosyasını yazdı',kind:'write',at:at(12,5)},
+  {now:'Testleri çalıştırıyor',done:'Testleri çalıştırdı',kind:'command',at:at(12,6)}];
+renderAgentLive({antigravity:{message_id:'m4',status:'running',activity:'Komut çalıştırıyor: python -m pytest',activity_kind:'command',
+  activity_now:'Testleri çalıştırıyor',activity_step_live:true,activity_steps:steps}});
+const live=b.parentNode.querySelector('.agent-live');
+assert.ok(live.className.split(' ').includes('step-card'));
+const rows=live.querySelector('.agent-live-trail').children;
+assert.deepEqual(rows.map(r=>[r.dataset.state,r.children[1].textContent,r.children[2].textContent]),
+  [['done','Planı çıkardı','12:04'],['done','hesap.py dosyasını yazdı','12:05']]);
+assert.ok(rows[0].querySelector('.agent-step-ck'));
+const now=live.querySelector('.agent-live-now');
+assert.equal(now.dataset.state,'now');assert.equal(now.children[1].textContent,'Testleri çalıştırıyor');
+assert.equal(now.title,'Komut çalıştırıyor: python -m pytest');   // the raw command only as a tooltip
+assert.equal(live.children[live.children.length-1],now);           // current row last, like the design
+// The agent goes back to thinking: the step is done and the current line says so.
+renderAgentLive({antigravity:{message_id:'m4',status:'running',activity:'Düşünüyor…',activity_kind:'think',
+  activity_now:'Düşünüyor…',activity_step_live:false,activity_steps:steps}});
+const rows2=live.querySelector('.agent-live-trail').children;
+assert.deepEqual(rows2.map(r=>r.children[1].textContent),['Planı çıkardı','hesap.py dosyasını yazdı','Testleri çalıştırdı']);
+assert.ok(rows2[2].classList.contains('is-new'));assert.ok(!rows2[0].classList.contains('is-new'));
+assert.equal(now.children[1].textContent,'Düşünüyor…');
+""")
+
+    def test_finished_reply_keeps_its_step_card(self):
+        self.run_js(r"""
+const card=renderStepCard([{text:'Planı çıkardı',kind:'plan',at:new Date(2026,11,14,12,4).getTime()/1000},{text:'Testleri çalıştırdı',kind:'command'}]);
+assert.equal(card.className,'step-card');
+assert.deepEqual(card.children.map(r=>r.children.map(c=>c.textContent)),[['','Planı çıkardı','12:04'],['','Testleri çalıştırdı']]);
+assert.deepEqual(card.children.map(r=>r.dataset.kind),['plan','command']);
+""")
+
+    def test_long_replies_show_a_few_plain_sentences_and_fold_the_rest(self):
+        """14 Dec (Ali): "ajanlar çok uzun yazıyor ve karışık görünüyor"."""
+        self.run_js(r"""
+assert.deepEqual(splitPlainReply('Hesap makinesi hazır. Dört işlemi yapıyor.'),['Hesap makinesi hazır. Dört işlemi yapıyor.','']);
+const long='Hesap makinesi hazır ve testleri geçti. Programı açmak için masaüstündeki dosyaya çift tıkla. '
+  +'Toplama, çıkarma, çarpma ve bölme var. Sıfıra bölünce uyarı veriyor.\n\n## Dosyalar\n- hesap.py\n- test_hesap.py\n\n```python\nprint(1)\n```';
+const [main,rest]=splitPlainReply(long);
+assert.equal(main,'Hesap makinesi hazır ve testleri geçti. Programı açmak için masaüstündeki dosyaya çift tıkla. Toplama, çıkarma, çarpma ve bölme var.');
+assert.ok(rest.startsWith('Sıfıra bölünce uyarı veriyor.'));assert.ok(rest.includes('```python'));assert.ok(rest.includes('- hesap.py'));
+const codeFirst='```\nx=1\n```\n\nDosyayı düzelttim ve testler geçti, artık açılıyor.';
+const [m2,r2]=splitPlainReply(codeFirst);
+assert.equal(m2,'Dosyayı düzelttim ve testler geçti, artık açılıyor.');assert.ok(r2.startsWith('```'));
+assert.deepEqual(splitPlainReply('- a\n- b'),['- a\n- b','']);   // no prose at all: shown as it is
+""")
+
     def test_unknown_agents_bad_ids_and_missing_activity_show_nothing(self):
         self.run_js(r'''
 const b=bubbleFor('m2');
@@ -109,8 +161,9 @@ setTimeout(()=>{assert.equal(visible._node.nodeValue,'x'.repeat(300));assert.equ
     def test_status_line_prefers_the_live_activity(self):
         result = _node("function agentProgressText(" + PROGRESS + r'''
 const assert=require('node:assert/strict');
-assert.equal(agentProgressText({codex:{status:'running',activity:'Komut çalıştırıyor: ls',step:'CODEX yanıtlıyor'}}),'Codex: çalışıyor — Komut çalıştırıyor: ls');
-assert.equal(agentProgressText({codex:{status:'running',step:'CODEX yanıtlıyor'}}),'Codex: çalışıyor — CODEX yanıtlıyor');
+assert.equal(agentProgressText({codex:{status:'running',activity:'Komut çalıştırıyor: ls',step:'CODEX yanıtlıyor'}}),'Fides: çalışıyor — Komut çalıştırıyor: ls');
+assert.equal(agentProgressText({codex:{status:'running',step:'CODEX yanıtlıyor'}}),'Fides: çalışıyor — CODEX yanıtlıyor');
+assert.equal(agentProgressText({antigravity:{status:'running',activity:'Komut çalıştırıyor: pytest',activity_now:'Testleri çalıştırıyor'}}),'Eos: çalışıyor — Testleri çalıştırıyor');
 ''')
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -176,6 +229,11 @@ assert.equal(els.crewCoreLabel.textContent,'Yönlendiriyor');
 setCrewProgress({codex:{status:'running',activity:'Komut çalıştırıyor: ls',activity_trail:['Düşünüyor…','Dosya okuyor: app.py','Komut çalıştırıyor: ls']}});
 assert.deepEqual(els.laneCodexTrail.children.map(c=>c.textContent),['Düşünüyor…','Dosya okuyor: app.py','Komut çalıştırıyor: ls']);
 assert.equal(els.laneCodexTrail.children[2].className,'now');assert.equal(els.laneColCodex.dataset.state,'working');
+setCrewProgress({codex:{status:'running',activity:'Komut çalıştırıyor: python -m pytest -q',activity_now:'Testleri çalıştırıyor',activity_step_live:true,
+  activity_steps:[{now:'Plan çıkarıyor',done:'Planı çıkardı'},{now:'Testleri çalıştırıyor',done:'Testleri çalıştırdı'}]}});
+assert.equal(els.laneCodexState.textContent,'Testleri çalıştırıyor');  // Plain words, not the raw command.
+assert.deepEqual(els.laneCodexTrail.children.map(c=>c.textContent),['Planı çıkardı','Testleri çalıştırıyor']);
+setCrewProgress({codex:{status:'running',activity:'Komut çalıştırıyor: ls',activity_trail:['Düşünüyor…','Dosya okuyor: app.py','Komut çalıştırıyor: ls']}});
 setCrewProgress(null);
 assert.equal(els.laneCodexTrail.children.length,3);  // The last run's steps stay visible...
 assert.equal(els.laneCodexTrail.children[2].className,'');  // ...but nothing is marked as happening now.

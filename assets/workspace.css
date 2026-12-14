@@ -1241,6 +1241,8 @@ body.compact .team-panel-btn { display: none; }
 /* At 820px and below the topbar has no room for this button (the window
    controls were clipped at 780px), and the team panel only docks above 820px. */
 @container (max-width: 820px) { .team-panel-btn { display: none; } }
+/* The notice bell (14 Dec) needs room: slightly narrower window buttons keep Close inside a 780px window. */
+@container (min-width: 601px) and (max-width: 820px) { .win-btn { width: 40px; } }
 
 /* ── Calm main screen, second pass (13 Dec 2026, Ali) ─────────────────────────
    "Hâlâ öncekine benziyor, çok karmaşık." The first pass added the new parts on
@@ -1410,3 +1412,71 @@ body:not(.low-spec) .agent-live[data-kind] .agent-live-icon { display: block; }
 [data-kind="desktop"] { --act-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3l14 7-6 2-2 6z'/%3E%3C/svg%3E"); }
 [data-kind="team"] { --act-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3Cpath d='M9 10.5h.01M12 10.5h.01M15 10.5h.01'/%3E%3C/svg%3E"); }
 [data-kind="tool"] { --act-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1'/%3E%3C/svg%3E"); }
+
+/* ── Work screen as designed (14 Dec 2026, Ali, with the design picture) ───
+   The reply is signed "● Eos" with the agent's own colour; what the agent
+   does is a bordered step card (done rows with a check and their time, the
+   current row highlighted with a spinning ring holding the capability icon
+   from #56); the reply shows its first plain sentences and folds the rest;
+   notices wait in a tray under the bell instead of over the chat. */
+.msg:not(.user) .msg-sender-tag { font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); }
+.msg:not(.user) .msg-sender-tag::before { width: 8px; height: 8px; transform: none; border-radius: 50%; background: var(--agent-agy); box-shadow: none; }
+.msg-sender-tag.tag-codex::before { background: var(--agent-codex) !important; }
+.msg-sender-tag.tag-claude::before { background: var(--agent-claude) !important; }
+.msg-sender-tag.tag-claude, .msg-sender-tag.tag-codex { color: var(--text); }
+
+/* Step card: live (.agent-live) and kept on the finished reply (.step-card in the bubble). */
+.step-card { display: flex; flex-direction: column; gap: 2px; width: min(520px, 100%); max-width: 100%; margin: 10px 0 4px; padding: 6px 6px 4px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in oklab, var(--surface-1) 42%, transparent); font-size: var(--text-sm); color: var(--text); }
+.agent-live.step-card { margin-top: 8px; }
+.step-card .agent-live-trail { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; padding: 0; margin: 0; font-size: var(--text-sm); color: var(--text); }
+.step-card .agent-live-trail:empty { display: none; }
+.agent-step { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 10px; border-radius: 10px; }
+.agent-step > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-step > time { flex: none; color: var(--text-3); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.step-card .agent-live-trail span { display: block; max-width: none; padding: 0; border: 0; background: none; border-radius: 0; }
+.step-card .agent-live-trail span::before { content: none !important; }
+.agent-step-ck { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--ok) 16%, transparent); }
+.agent-step-ck::after { content: ""; width: 11px; height: 11px; background: var(--ok); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* The current row: highlighted, a ring that turns, the capability icon inside it. */
+.agent-step[data-state="now"] { background: color-mix(in oklab, var(--text) 6%, transparent); font-weight: 500; }
+.agent-step[data-state="now"] > span { animation: none; }
+.step-card .agent-live-gem, body:not(.low-spec) .step-card[data-kind] .agent-live-gem { position: relative; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; transform: none; background: none; box-shadow: none; color: var(--act-color); }
+.step-card .agent-live-gem::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--act-color); animation: spes-step-spin 1s linear infinite; }
+.step-card .agent-live-icon { width: 10px; height: 10px; }
+body.low-spec .step-card .agent-live-gem::before { animation: none; border-top-color: var(--line-strong); }
+.agent-step.is-new { animation: spes-step-rise .22s var(--ease, ease-out) both; }
+@keyframes spes-step-spin { to { transform: rotate(360deg); } }
+@keyframes spes-step-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .step-card .agent-live-gem::before { animation-duration: 2.4s; }
+  .agent-step.is-new { animation: none; }
+}
+
+/* Short replies: the rest one tap away. The long state sentence only in Teknik. */
+.msg-more { margin-top: 8px; }
+.msg-more > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font-size: var(--text-xs); font-weight: 600; color: var(--text-2); padding: 3px 10px; border-radius: var(--r-sm, 6px); border: 1px solid var(--line); background: color-mix(in oklab, var(--surface-1) 50%, transparent); }
+.msg-more > summary::-webkit-details-marker { display: none; }
+.msg-more > summary:hover { color: var(--text); }
+.msg-more[open] > summary { margin-bottom: 8px; }
+.msg-more[open] > summary::after { content: " · gizle"; font-weight: 500; color: var(--text-3); }
+.msg-more-body { color: var(--text-2); }
+body:not(.detail-technical) .msg-state-note { display: none; }
+
+/* Notice tray under the bell: nothing covers the chat; a small count says something waits. */
+.notice-btn { position: relative; }
+.notice-count { position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center; font-size: 10px; font-weight: 700; line-height: 1; color: var(--on-accent); background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
+.notice-count[hidden] { display: none; }
+.notice-btn[data-tone="warn"] .notice-count { background: var(--warn); color: var(--bg); }
+.notice-btn[data-tone="fail"] .notice-count { background: var(--danger); }
+.notice-btn.has-new .notice-count { animation: spes-notice-pop .5s var(--ease, ease-out) 2; }
+@keyframes spes-notice-pop { 50% { transform: scale(1.25); } }
+.main { position: relative; }
+.notice-tray { position: absolute; top: 58px; right: 14px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(440px, calc(100% - 28px)); max-height: min(70vh, 560px); overflow: auto; padding: 12px; border-radius: var(--panel-r, 16px); border: 1px solid var(--glass-edge, var(--line)); background: var(--glass-sheen, none), color-mix(in oklab, var(--surface-1) 92%, transparent); box-shadow: 0 22px 60px rgba(0,0,0,.42); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); animation: spes-step-rise .18s var(--ease, ease-out) both; }
+.notice-tray[hidden] { display: none; }
+.notice-tray-head { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-sm); }
+.notice-tray-list { display: flex; flex-direction: column; gap: 8px; }
+.notice-tray-list > * { width: 100% !important; max-width: none !important; margin: 0 !important; }
+.notice-tray-list .env-health-head { flex-wrap: wrap; }
+.notice-empty { margin: 4px 2px; font-size: var(--text-sm); color: var(--text-3); }
+.notice-empty[hidden] { display: none; }
+body.low-spec .notice-tray { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-1); }
