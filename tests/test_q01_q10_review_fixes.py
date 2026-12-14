@@ -187,6 +187,7 @@ class Q01ToQ10ReviewFixesTests(unittest.TestCase):
         self.assertTrue(forbidden_path("assets/bin/squad.exe", b"tampered-binary"))
         self.assertTrue(forbidden_path("dist/SpeS.exe"))
 
+    @unittest.skipUnless(os.name == "nt", "Windows npm .cmd shim")
     def test_codex_resolve_cli_prefers_native_exe_and_unwraps_npm_cmd_without_cmd_shell(self):
         from core.cli_installer import resolve_cli
         from core.codex_runtime import CodexRuntime

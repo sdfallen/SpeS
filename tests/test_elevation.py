@@ -1,3 +1,4 @@
+import os
 import unittest
 from unittest.mock import Mock,patch
 from core.elevation import launch_normal,ElevationRequired,request_uac,require_input_integrity
@@ -8,6 +9,7 @@ def windows_error(number):
     error=OSError('fixture Windows error');error.winerror=number;return error
 
 
+@unittest.skipUnless(os.name == "nt", "UAC and elevation are Windows-only")
 class ElevationTests(unittest.TestCase):
     def setUp(self):
         self.fixture=fixtures.NaturalTaskTests('test_metadata_and_model_request_never_grant_input')

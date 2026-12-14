@@ -30,6 +30,7 @@ class WarbandWorkspaceTests(unittest.TestCase):
         self.assertEqual(row["untrusted_source_lines"],[(1,"value = 1")])
         with self.assertRaises(PermissionError): self.workspace.launch()
 
+    @unittest.skipUnless(os.name == "nt", "Warband workspace locks files with msvcrt (Windows game)")
     def test_paths_and_protected_file_edit_are_rejected(self):
         self.workspace.grant(["develop"])
         (self.project/"build.ps1").write_text("protected")
@@ -38,6 +39,7 @@ class WarbandWorkspaceTests(unittest.TestCase):
         with self.assertRaises(PermissionError): self.workspace.source("replace","build.ps1",old="protected",new="changed")
         self.assertEqual((self.project/"build.ps1").read_text(),"protected")
 
+    @unittest.skipUnless(os.name == "nt", "Warband workspace locks files with msvcrt (Windows game)")
     def test_write_checkpoint_hash_and_official_syntax_gate(self):
         self.workspace.grant(["develop"])
         path=self.project/"parley_guide.py"; sha=digest(path)
@@ -53,6 +55,7 @@ class WarbandWorkspaceTests(unittest.TestCase):
             diff=self.workspace.source("changes")["changes"][0]["untrusted_diff"]
             self.assertIn("-value = 1",diff);self.assertIn("+value = 2",diff)
 
+    @unittest.skipUnless(os.name == "nt", "Warband workspace locks files with msvcrt (Windows game)")
     def test_failed_checkpoint_never_writes(self):
         self.workspace.grant(["develop"]); self.workspace.prepared={}
         self.workspace.prepared={"at":1}

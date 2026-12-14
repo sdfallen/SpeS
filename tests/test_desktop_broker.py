@@ -528,6 +528,7 @@ class NativePolicyTests(unittest.TestCase):
                 self.assertIsInstance(error, PermissionError)
                 mouse.click.assert_not_called()
 
+    @unittest.skipUnless(os.name == "nt", "Windows desktop control (COM apartment, WindowsApps paths)")
     def test_pixel_click_rejects_mismatched_capture_geometry(self):
         backend = NativeDesktopBackend()
         mouse = MagicMock()
@@ -568,6 +569,7 @@ class NativePolicyTests(unittest.TestCase):
             backend.focus({"handle": 1})
         window.set_focus.assert_called_once()
         self.assertEqual(sleep.call_count, 2)
+    @unittest.skipUnless(os.name == "nt", "Windows desktop control (COM apartment, WindowsApps paths)")
     def test_protected_apps_and_warband_are_not_generic_targets(self):
         for exe in ("powershell.exe", "cmd.exe", "regedit.exe", "consent.exe", "mb_warband.exe", "SpeS.exe", "codex-computer-use.exe",
                     r"C:\Program Files\WindowsApps\Claude_4.23118.0.0_x64__pzs8sxrjxfjjc\app\claude.exe", "Copilot.exe"):
