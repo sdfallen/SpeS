@@ -36,6 +36,7 @@ from pathlib import Path
 from core.atomic_json import atomic_write_json, load_json
 from core.security_manifest import SIGNATURE_LABEL, Signals, classify
 from core.security_signals import SignatureChecker, command_target, parent_name
+from core.app_paths import local_home
 
 RISKY_EXT = {".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".hta", ".scr",
              ".lnk", ".jar", ".com", ".pif", ".wsf", ".reg", ".dll"}
@@ -180,7 +181,7 @@ class SecurityWatch:
         self.collectors = {"processes": collect_processes, "autoruns": collect_autoruns,
                            "downloads": collect_downloads, "defender": collect_defender, **(collectors or {})}
         self.every = {"processes": 10, "autoruns": 60, "downloads": 30, "defender": 120}
-        self.quarantine = Path(quarantine_root or Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "quarantine")
+        self.quarantine = Path(quarantine_root or local_home() / "quarantine")
         # Signature verdicts: `paths -> {path: {"verdict", "publisher"}}` (core.security_signals).
         self.signatures = signatures or SignatureChecker().check
         # Remembered across restarts: autostart entries, Downloads and what was said (25 Nov).

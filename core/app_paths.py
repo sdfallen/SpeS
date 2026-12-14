@@ -22,6 +22,7 @@ Uygulamanın eski adı Quartz'dı; veriler şu yerlerde o adla duruyor olabilir:
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 APP_NAME = "SpeS"
@@ -40,13 +41,27 @@ class MigrationError(RuntimeError):
     pass
 
 
-def _local_root() -> Path:
-    return Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+def local_root(platform=None) -> Path:
+    """Kullanıcının uygulama verisi kökü (oluşturmaz).
+
+    Windows: ``%LOCALAPPDATA%``. macOS: ``~/Library/Application Support`` (Apple'ın uygulama verisi
+    yeri). ``LOCALAPPDATA`` ortam değişkeni verilmişse her sistemde o kazanır (testler ve elle
+    yönlendirme için). SpeS'in her veri klasörü bunun altındaki ``SpeS`` klasöründen çözülür.
+    """
+    configured = os.environ.get("LOCALAPPDATA")
+    if configured:
+        return Path(configured)
+    if (platform or sys.platform) == "darwin":
+        return Path.home() / "Library" / "Application Support"
+    return Path.home() / "AppData" / "Local"
+
+
+_local_root = local_root
 
 
 def local_home() -> Path:
-    """%LOCALAPPDATA%\\SpeS (oluşturmaz)."""
-    return _local_root() / APP_NAME
+    """SpeS'in veri klasörü: Windows'ta %LOCALAPPDATA%\\SpeS, Mac'te ~/Library/Application Support/SpeS (oluşturmaz)."""
+    return local_root() / APP_NAME
 
 
 def user_dot_dir() -> Path:

@@ -17,6 +17,7 @@ import zipfile
 from pathlib import Path
 
 from core.atomic_json import atomic_write_json, load_json
+from core.app_paths import local_home
 
 # 27 Nov: Claude Code joins, so SpeS sets up every agent tool itself (core.auto_setup).
 PACKAGES = {"codex": "@openai/codex", "gemini": "@google/gemini-cli", "claude": "@anthropic-ai/claude-code"}
@@ -24,7 +25,7 @@ _LOCK = threading.Lock()
 
 
 def managed_root():
-    return Path(os.environ.get("SPES_CLI_ROOT") or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SpeS" / "bin")
+    return Path(os.environ.get("SPES_CLI_ROOT") or local_home() / "bin")
 
 
 def app_root():

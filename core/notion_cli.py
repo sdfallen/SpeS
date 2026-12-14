@@ -18,6 +18,7 @@ from pathlib import Path
 
 from core.atomic_json import atomic_write_json, load_json
 from core.cli_installer import managed_root
+from core.app_paths import local_home
 
 # Official npm package listed in Notion's CLI installation documentation.
 # Deliberately pinned; updating this requires reviewing package + checksum.
@@ -36,7 +37,7 @@ def identifier(value):
 
 def profile_root():
     return Path(os.environ.get("SPES_NOTION_HOME") or
-                Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SpeS" / "notion")
+                local_home() / "notion")
 
 
 def cli_environment(workspace_id=None):

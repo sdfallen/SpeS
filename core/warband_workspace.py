@@ -18,6 +18,7 @@ import time
 import uuid
 import zipfile
 from contextlib import contextmanager
+from core.app_paths import local_home
 
 PROJECT = Path(r"C:\WarbandIsland")
 UM = Path(r"C:\WarbandMC\universal-modder")
@@ -184,7 +185,7 @@ class WarbandWorkspace:
     @contextmanager
     def _project_lock(self):
         import msvcrt
-        folder=Path(os.environ.get("LOCALAPPDATA",str(Path.home())))/"SpeS"
+        folder=local_home()
         folder.mkdir(parents=True,exist_ok=True)
         key=hashlib.sha256(str(self.root.resolve()).casefold().encode()).hexdigest()[:12]
         stream=(folder/("warband-workspace-"+key+".lock")).open("a+b")

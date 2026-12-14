@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from core.app_paths import local_home
 
 
 _AGENT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -58,7 +59,7 @@ def squad_home(project_path) -> Path:
     if (project / ".squad").is_dir():
         return project
     base = Path(os.getenv("SPES_SQUAD_HOME") or
-                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "squad-workspaces")
+                local_home() / "squad-workspaces")
     key = hashlib.sha256(os.path.normcase(str(project)).encode("utf-8")).hexdigest()[:16]
     name = re.sub(r"[^A-Za-z0-9._-]+", "-", project.name)[:40].strip("-.") or "project"
     home = base / f"{name}-{key}"

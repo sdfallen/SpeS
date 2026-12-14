@@ -13,6 +13,7 @@ from core.artifact_diagnostics import selected_executable, ArtifactDiagnosticsSe
 from core.investigation.contracts import InvestigationError, Target
 from core.investigation.memory import InvestigationMemory
 from core.path_identity import canonical_key
+from core.app_paths import local_home
 
 
 class ApplicationKnowledge:
@@ -32,7 +33,7 @@ class ApplicationKnowledge:
     ALLOWED_OUTCOMES = {'completed', 'partial', 'blocked', 'failed', 'cancelled'}
 
     def __init__(self, root=None):
-        self.root = Path(root or Path(os.getenv('LOCALAPPDATA', str(Path.home()))) / 'SpeS/application-knowledge')
+        self.root = Path(root or local_home() / 'application-knowledge')
         self.lock = threading.RLock()
 
     def location(self, path):

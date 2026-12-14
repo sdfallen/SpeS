@@ -25,6 +25,7 @@ import urllib.request
 from pathlib import Path
 
 from core.safe_archive import ArchiveError, extract_zip
+from core.app_paths import local_home
 
 MAX_ZIP_BYTES = 30 * 1024 * 1024
 MAX_SKILL_TEXT = 30_000
@@ -44,7 +45,7 @@ class SkillError(ValueError):
 
 def default_root() -> Path:
     return Path(os.getenv("SPES_SKILLS_HOME") or
-                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "skills")
+                local_home() / "skills")
 
 
 def install_request(text: str) -> dict | None:

@@ -13,6 +13,7 @@ import uuid
 
 from core.atomic_json import atomic_write_json
 from core.cli_installer import app_root
+from core.app_paths import local_home
 
 
 class InspectionCancelled(Exception):
@@ -51,8 +52,7 @@ class SelfDiagnosticsService:
 
     def __init__(self, base=None, reports=None, rea=None):
         self.base = (Path(base) if base is not None else app_root()).resolve()
-        self.reports = Path(reports) if reports is not None else Path(
-            os.environ.get('LOCALAPPDATA') or Path.home()) / 'SpeS/diagnostics'
+        self.reports = Path(reports) if reports is not None else local_home() / 'diagnostics'
         self.rea = rea
         self.lock = threading.RLock()
         self.jobs = {}
