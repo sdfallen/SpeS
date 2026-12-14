@@ -45,6 +45,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 4
         run: |
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          Write-Host "Transparency effects before: $((Get-ItemProperty -Path $key -ErrorAction SilentlyContinue).EnableTransparency)"
+          if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+          Set-ItemProperty -Path $key -Name EnableTransparency -Value 1 -Type DWord
+          Start-Sleep -Seconds 3
           python -B scripts/desktop_glass_shot.py --out ui-shots --mode off
           python -B scripts/desktop_glass_shot.py --out ui-shots --mode blur
           python -B scripts/desktop_glass_shot.py --out ui-shots --mode acrylic

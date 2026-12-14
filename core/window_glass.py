@@ -32,10 +32,29 @@ def windows_build() -> int:
         return 0
 
 
-def glass_mode(environ=None, build=None) -> str | None:
+def transparency_effects_on() -> bool:
+    """Windows' own Settings > Personalisation > Colours > Transparency effects (missing counts as on).
+
+    With it off Windows draws the glass as a flat colour, so SpeS keeps its own look instead.
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+            value, _ = winreg.QueryValueEx(key, "EnableTransparency")
+        return int(value) != 0
+    except (OSError, ValueError, TypeError):
+        return True
+
+
+def glass_mode(environ=None, build=None, transparency=None) -> str | None:
     """"acrylic" (Windows 11 22H2+), "blur" (Windows 10 and Windows 11 21H2) or None (off)."""
     environ = os.environ if environ is None else environ
     if str(environ.get("SPES_DESKTOP_GLASS", "")).strip().casefold() in OFF_VALUES:
+        return None
+    if not (transparency_effects_on() if transparency is None else transparency):
         return None
     build = windows_build() if build is None else build
     forced = str(environ.get("SPES_DESKTOP_GLASS", "")).strip().casefold()
@@ -46,9 +65,9 @@ def glass_mode(environ=None, build=None) -> str | None:
     return "blur" if build >= MIN_BUILD else None
 
 
-def desktop_glass_wanted(environ=None, build=None) -> bool:
+def desktop_glass_wanted(environ=None, build=None, transparency=None) -> bool:
     """True when this Windows can blur the desktop behind the window and nobody turned it off."""
-    return glass_mode(environ, build) is not None
+    return glass_mode(environ, build, transparency) is not None
 
 
 class _Margins(ctypes.Structure):

@@ -39,19 +39,24 @@ class FakeUser32:
 
 class WantedTests(unittest.TestCase):
     def test_windows_11_gets_acrylic_and_windows_10_the_blur_glass(self):
-        self.assertEqual(wg.glass_mode({}, build=22621), "acrylic")
-        self.assertEqual(wg.glass_mode({}, build=26100), "acrylic")
-        self.assertEqual(wg.glass_mode({}, build=22000), "blur")
-        self.assertEqual(wg.glass_mode({}, build=19045), "blur")
-        self.assertIsNone(wg.glass_mode({}, build=9600))
-        self.assertIsNone(wg.glass_mode({}, build=0))
-        self.assertTrue(wg.desktop_glass_wanted({}, build=19045))
-        self.assertEqual(wg.glass_mode({"SPES_DESKTOP_GLASS": "blur"}, build=26100), "blur")
+        self.assertEqual(wg.glass_mode({}, transparency=True, build=22621), "acrylic")
+        self.assertEqual(wg.glass_mode({}, transparency=True, build=26100), "acrylic")
+        self.assertEqual(wg.glass_mode({}, transparency=True, build=22000), "blur")
+        self.assertEqual(wg.glass_mode({}, transparency=True, build=19045), "blur")
+        self.assertIsNone(wg.glass_mode({}, transparency=True, build=9600))
+        self.assertIsNone(wg.glass_mode({}, transparency=True, build=0))
+        self.assertTrue(wg.desktop_glass_wanted({}, build=19045, transparency=True))
+        self.assertEqual(wg.glass_mode({"SPES_DESKTOP_GLASS": "blur"}, build=26100, transparency=True), "blur")
+
+    def test_windows_transparency_effects_off_keeps_the_solid_window(self):
+        """CI 14 Dec: with that setting off Windows drew the glass as flat grey or black."""
+        self.assertIsNone(wg.glass_mode({}, build=26100, transparency=False))
+        self.assertIsNone(wg.glass_mode({}, build=19045, transparency=False))
 
     def test_can_be_turned_off(self):
         for value in ("0", "off", "KAPALI", "false"):
             with self.subTest(value=value):
-                self.assertFalse(wg.desktop_glass_wanted({"SPES_DESKTOP_GLASS": value}, build=26100))
+                self.assertFalse(wg.desktop_glass_wanted({"SPES_DESKTOP_GLASS": value}, build=26100, transparency=True))
 
 
 class BackdropTests(unittest.TestCase):

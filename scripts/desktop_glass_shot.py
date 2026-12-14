@@ -48,11 +48,12 @@ def main(argv: list[str] | None = None) -> int:
 
     import webview
     import gui
-    from core.window_glass import MARK_PAGE_JS, enable_on_form, glass_mode, windows_build
+    from core.window_glass import MARK_PAGE_JS, enable_on_form, glass_mode, transparency_effects_on, windows_build
     from scripts.ui_screenshot import build_page, sample_data
 
     mode = glass_mode()
-    print(f"Windows build {windows_build()}, asked {args.mode}, glass mode {mode}")
+    print(f"Windows build {windows_build()}, transparency effects {transparency_effects_on()}, "
+          f"asked {args.mode}, glass mode {mode}")
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     page = out / "desktop-glass.html"
