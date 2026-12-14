@@ -64,7 +64,7 @@ class BrandingTests(unittest.TestCase):
     def test_import_preserves_provided_extra_sizes_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); source=root/'source.png'; supplied=root/'source.ico'
-            # 14 Ara: the retired Quartz files are gone; an exact PNG/ICO pair is made from the SpeS mark.
+            # 14 Ara: the retired source icons are gone; an exact PNG/ICO pair is made from the SpeS mark.
             Image.open(ROOT/'assets/branding/spes-mark.png').convert('RGBA').resize((256,256)).save(source)
             Image.open(source).save(supplied,sizes=[(s,s) for s in (16,24,32,48,64,128,256)])
             root=root/'out'
