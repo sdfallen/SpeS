@@ -1360,8 +1360,14 @@ def milestone_prompt(ledger: JobLedger, milestone: dict, writer: str) -> str:
             "kendin yaz; Excel CSV'yi açar."))
     if d.get("kind") != "data" and _is_game(d):
         # 14 Dec: every engine, not only pygame. The note says which engine SpeS sees and how it checks it.
-        from core.game_engines import writer_rule
+        from core.game_engines import detect, writer_rule
         parts.append(writer_rule(d.get("project_path")))
+        # 14 Dec: up to three shipped gamedev notes (Apache-2.0, reference only) for this engine and goal.
+        from core.gamedev_skills import prompt_block as gamedev_notes
+        notes = gamedev_notes(detect(d.get("project_path"))[0],
+                              " ".join((str(d.get("goal") or ""), milestone.get("title", ""), milestone.get("acceptance", ""))))
+        if notes:
+            parts.append(notes)
     if d.get("kind") != "data" and d.get("permission_level") == "full":
         from core.launch_check import wants_look
         if wants_look(milestone):
