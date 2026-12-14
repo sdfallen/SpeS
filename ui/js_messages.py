@@ -303,6 +303,17 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
 
   // What each agent is doing right now, under its own working bubble. The
   // line comes from chat_poll agent_progress (memory only, never evidence).
+  // 14 Dec (Ali): each capability has its own icon and motion (data-kind, see
+  // core.agent_activity.KINDS); finished steps sit under it as small cards.
+  const ACTIVITY_KINDS = {think: 'Düşünüyor', reply: 'Yanıt yazıyor', read: 'Dosya okuyor', search: 'Arıyor',
+    edit: 'Dosya düzenliyor', write: 'Dosya yazıyor', command: 'Komut çalıştırıyor', game: 'Oyunu deniyor',
+    web_search: "Web'de arıyor", web_fetch: 'Web sayfası okuyor', plan: 'Plan çıkarıyor',
+    subagent: 'Yardımcı ajan çalıştırıyor', image_gen: 'Görsel üretiyor', image_view: 'Görsele bakıyor',
+    desktop: 'Masaüstünde çalışıyor', team: 'Ekiple konuşuyor', tool: 'Araç kullanıyor'};
+  function activityKind(kind) {
+    const key = String(kind || '');
+    return Object.prototype.hasOwnProperty.call(ACTIVITY_KINDS, key) ? key : 'tool';
+  }
   function renderAgentLive(progress) {
     const keep = new Set();
     for (const [agent, entry] of Object.entries(progress || {})) {
@@ -316,11 +327,17 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
         live.className = 'agent-live';
         const now = document.createElement('div'); now.className = 'agent-live-now';
         const gem = document.createElement('i'); gem.className = 'agent-live-gem'; gem.setAttribute('aria-hidden', 'true');
+        const icon = document.createElement('i'); icon.className = 'agent-live-icon'; gem.append(icon);
         const trail = document.createElement('div'); trail.className = 'agent-live-trail';
         now.append(gem); live.append(now, trail);
         bubble.after(live);
       }
       live.dataset.agent = agent;
+      const kind = activityKind(entry.activity_kind);
+      if (live.dataset.kind !== kind) {
+        live.dataset.kind = kind;
+        live.setAttribute('title', ACTIVITY_KINDS[kind]);
+      }
       keep.add(live);
       const now = live.querySelector('.agent-live-now');
       const current = now.querySelector('span');
@@ -328,12 +345,17 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
         const text = document.createElement('span'); text.textContent = String(entry.activity).slice(0, 160);
         if (current) current.replaceWith(text); else now.append(text);
       }
-      const history = (Array.isArray(entry.activity_trail) ? entry.activity_trail : [])
-        .filter(t => t !== entry.activity).slice(-3).map(t => String(t).slice(0, 160));
+      const texts = Array.isArray(entry.activity_trail) ? entry.activity_trail : [];
+      const kinds = Array.isArray(entry.activity_trail_kinds) && entry.activity_trail_kinds.length === texts.length
+        ? entry.activity_trail_kinds : texts.map(() => 'tool');
+      const history = texts.map((t, i) => [String(t).slice(0, 160), activityKind(kinds[i])])
+        .filter(([t]) => t !== entry.activity).slice(-3);
       const trail = live.querySelector('.agent-live-trail');
       if (trail.dataset.key !== JSON.stringify(history)) {
         trail.dataset.key = JSON.stringify(history);
-        trail.replaceChildren(...history.map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
+        trail.replaceChildren(...history.map(([t, k]) => {
+          const s = document.createElement('span'); s.textContent = t; s.dataset.kind = k; return s;
+        }));
       }
     }
     chatEl.querySelectorAll('.agent-live').forEach(el => { if (!keep.has(el)) el.remove(); });

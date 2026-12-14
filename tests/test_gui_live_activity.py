@@ -55,6 +55,21 @@ renderAgentLive({antigravity:{message_id:'m1',status:'completed',activity:'Kodda
 assert.equal(b.parentNode.querySelectorAll('.agent-live').length,0);
 ''')
 
+    def test_each_capability_gets_its_kind_icon_and_step_cards(self):
+        """14 Dec (Ali): a separate animation for every capability an agent runs."""
+        self.run_js(r'''
+const b=bubbleFor('m3');
+renderAgentLive({claude:{message_id:'m3',status:'running',activity:'Komut çalıştırıyor: godot --headless',activity_kind:'game',
+  activity_trail:['Düşünüyor…','Dosya okuyor: main.gd','Komut çalıştırıyor: godot --headless'],activity_trail_kinds:['think','read','game']}});
+const live=b.parentNode.querySelector('.agent-live');
+assert.equal(live.dataset.agent,'claude');assert.equal(live.dataset.kind,'game');assert.equal(live.attrs.title,'Oyunu deniyor');
+assert.ok(live.querySelector('.agent-live-gem').querySelector('.agent-live-icon'));
+assert.deepEqual(live.querySelector('.agent-live-trail').children.map(c=>[c.textContent,c.dataset.kind]),[['Düşünüyor…','think'],['Dosya okuyor: main.gd','read']]);
+renderAgentLive({claude:{message_id:'m3',status:'running',activity:'x',activity_kind:'constructor',activity_trail:['a','x'],activity_trail_kinds:['evil"]']}});
+assert.equal(live.dataset.kind,'tool');
+assert.deepEqual(live.querySelector('.agent-live-trail').children.map(c=>c.dataset.kind),['tool']);
+''')
+
     def test_unknown_agents_bad_ids_and_missing_activity_show_nothing(self):
         self.run_js(r'''
 const b=bubbleFor('m2');
