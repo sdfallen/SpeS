@@ -575,6 +575,12 @@ class Api:
                 data=state.get('data') or {}
                 if (data.get('active_conversation') or {}).get('id')!=conversation_id:
                     raise PermissionError('Sohbet değişti; güncel sohbetten gönderin')
+                # A long job of this conversation owns "dur"/"devam": between two milestones no
+                # turn runs, and this reply ate the user's stop (live 14 Dec: the job went on).
+                jobs=ipc_send('job_list')
+                if any(j.get('conversation_id')==conversation_id and j.get('status') in {'running','waiting_limit','paused'}
+                       for j in (jobs.get('data') or []) if jobs.get('status')=='ok' and isinstance(j,dict)):
+                    return {'status':'ok','data':{'handled':False,'intent':'long_job'}}
                 running=(data.get('active_turn') or {}).get('status') in {'running','cancelling'}
                 if running:
                     reply='Dosya/sohbet ajanı hâlâ çalışıyor. Bu mesaj yeni bir görev başlatmadı; ilerlemeyi sohbetten izleyebilirsiniz.'
