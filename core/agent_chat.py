@@ -18,7 +18,7 @@ from core.multi_agent_service import MultiAgentService, WriterDispatchError
 from core.response_style import communication_instruction, DETAIL_MARKER
 from core.agent_character import CHARACTERS, character_instruction
 from core.team_turn import TEAM, TeamTurnMixin
-from core.agent_activity import describe_activity
+from core.agent_activity import describe_activity, kind_of
 from core.async_snapshot import AsyncSnapshot
 from core.task_outcome import execution_outcome, group_execution_status
 
@@ -1858,8 +1858,10 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
             entry = turn.setdefault('agent_progress', {}).get(agent)
             if not entry or entry.get('message_id') != msg_id or entry.get('activity') == text:
                 return
-            trail = [t for t in entry.get('activity_trail', []) if t != text][-3:]
-            entry.update(activity=text, activity_trail=trail + [text], activity_at=time.time())
+            trail = [t for t in entry.get('activity_trail', []) if t != text][-3:] + [text]
+            # 14 Dec: the kind picks each capability's own icon and motion in the chat.
+            entry.update(activity=text, activity_trail=trail, activity_at=time.time(),
+                         activity_kind=kind_of(text), activity_trail_kinds=[kind_of(t) for t in trail])
 
     def _launch_worker(self, target, args, task_id, name):
         worker = threading.Thread(target=target, args=args, name=name, daemon=True)

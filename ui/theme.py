@@ -43,6 +43,25 @@ MODERN_CSS = r"""
 @keyframes q-flow { from { transform:translateY(-100%); } to { transform:translateY(340%); } }
 @keyframes q-beam { from { transform:translateX(-100%); } to { transform:translateX(230%); } }
 @keyframes q-halo { 0%,100% { opacity:.55; transform:scale(.9); } 50% { opacity:1; transform:scale(1.1); } }
+/* 14 Dec (Ali): one motion per capability, small and quick; the icon says what, the motion says "now". */
+@keyframes q-act-think { 0%,100% { opacity:.6; transform:scale(.92); } 50% { opacity:1; transform:scale(1.08); } }
+@keyframes q-act-reply { 0%,100% { transform:none; } 50% { transform:translateX(1.5px); } }
+@keyframes q-act-read { 0%,100% { transform:none; } 50% { transform:scaleX(.72); } }
+@keyframes q-act-search { 0% { transform:translate(0,0); } 25% { transform:translate(1.5px,-1px); } 50% { transform:translate(0,-2px); } 75% { transform:translate(-1.5px,-1px); } 100% { transform:translate(0,0); } }
+@keyframes q-act-edit { from { transform:rotate(-12deg); } to { transform:rotate(10deg); } }
+@keyframes q-act-write { from { transform:translateY(-1.5px); } to { transform:translateY(1px); } }
+@keyframes q-act-command { 0%,49% { opacity:1; } 50%,100% { opacity:.4; } }
+@keyframes q-act-game { from { transform:none; } to { transform:translateY(-2.5px) scale(1.06); } }
+@keyframes q-act-web-search { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+@keyframes q-act-web-fetch { 0% { opacity:0; transform:translateY(-4px); } 30%,70% { opacity:1; transform:none; } 100% { opacity:0; transform:translateY(3px); } }
+@keyframes q-act-plan { 0%,100% { transform:scale(.9); } 40% { transform:scale(1.08); } }
+@keyframes q-act-subagent { from { transform:translateX(-1.5px); } to { transform:translateX(1.5px); } }
+@keyframes q-act-image-gen { 0%,100% { opacity:1; transform:rotate(0deg) scale(1); } 50% { opacity:.7; transform:rotate(18deg) scale(1.14); } }
+@keyframes q-act-image-view { 0%,44%,56%,100% { transform:none; } 50% { transform:scaleY(.12); } }
+@keyframes q-act-desktop { 0%,100% { transform:none; } 50% { transform:translate(1.5px,1.5px) scale(.88); } }
+@keyframes q-act-team { from { transform:none; } to { transform:translateY(-2px); } }
+@keyframes q-act-tool { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+@keyframes q-card-in { from { opacity:0; transform:translateX(-8px) scale(.96); } to { opacity:1; transform:none; } }
 
 @media (prefers-reduced-motion: no-preference) {
   body:not(.low-spec) .chat > .msg:nth-last-child(-n+8),
@@ -97,6 +116,25 @@ MODERN_CSS = r"""
   body:not(.ui-idle) .rail-flow { animation:q-flow 2600ms linear infinite paused; }
   body:not(.ui-idle) .beam-flow { animation:q-beam 1300ms linear infinite paused; }
   body:not(.ui-idle) .core-halo { animation:q-halo 2400ms ease-in-out infinite paused; }
+  /* 14 Dec (Ali): each capability's own motion; finished steps slide in as small cards. */
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="think"] .agent-live-icon { animation:q-act-think 1400ms ease-in-out infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="reply"] .agent-live-icon { animation:q-act-reply 700ms steps(2,end) infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="read"] .agent-live-icon { animation:q-act-read 1200ms ease-in-out infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="search"] .agent-live-icon { animation:q-act-search 1300ms linear infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="edit"] .agent-live-icon { animation:q-act-edit 650ms ease-in-out infinite alternate; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="write"] .agent-live-icon { animation:q-act-write 520ms ease-in-out infinite alternate; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="command"] .agent-live-icon { animation:q-act-command 900ms linear infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="game"] .agent-live-icon { animation:q-act-game 480ms ease-in-out infinite alternate; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="web_search"] .agent-live-icon { animation:q-act-web-search 2400ms linear infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="web_fetch"] .agent-live-icon { animation:q-act-web-fetch 1100ms ease-in-out infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="plan"] .agent-live-icon { animation:q-act-plan 900ms ease-in-out infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="subagent"] .agent-live-icon { animation:q-act-subagent 700ms ease-in-out infinite alternate; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="image_gen"] .agent-live-icon { animation:q-act-image-gen 1300ms ease-in-out infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="image_view"] .agent-live-icon { animation:q-act-image-view 2600ms ease-in-out infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="desktop"] .agent-live-icon { animation:q-act-desktop 900ms ease-in-out infinite; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="team"] .agent-live-icon { animation:q-act-team 1000ms ease-in-out infinite alternate; }
+  body:not(.low-spec):not(.ui-idle) .agent-live[data-kind="tool"] .agent-live-icon { animation:q-act-tool 2000ms linear infinite; }
+  body:not(.low-spec) .agent-live-trail > span:last-child { animation:q-card-in var(--t-med) var(--ease) both; }
 }
 /* Orb state still reads without motion. */
 #orbCore[data-state="error"] .f { fill:var(--danger); }

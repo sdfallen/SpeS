@@ -96,6 +96,8 @@ class NoteActivityTests(unittest.TestCase):
         self.assertEqual(entry["activity"], "Komut çalıştırıyor: python b.py")
         self.assertEqual(len(entry["activity_trail"]), 4)
         self.assertEqual(entry["activity_trail"][-1], entry["activity"])
+        self.assertEqual(entry["activity_kind"], "command")
+        self.assertEqual(entry["activity_trail_kinds"], ["command"] * 4)
 
     def test_other_message_stopped_turn_or_unknown_agent_change_nothing(self):
         run = codex({"type": "turn.started"})

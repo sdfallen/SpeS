@@ -76,6 +76,21 @@ class MotionContractTests(unittest.TestCase):
             if any(i in sel for i in stop_ids):
                 self.assertNotRegex(body, r"pointer-events\s*:\s*none", sel)
 
+    def test_every_capability_kind_has_an_icon_and_its_own_motion(self):
+        """14 Dec (Ali): one animation per capability, low-spec and reduced motion stay calm."""
+        from pathlib import Path
+        from core.agent_activity import KINDS
+        css = (Path(__file__).resolve().parents[1] / "assets" / "workspace.css").read_text(encoding="utf-8")
+        motions = set()
+        for kind in KINDS:
+            self.assertIn(f'[data-kind="{kind}"] {{ --act-icon: url("data:image/svg+xml,', css, kind)
+            match = re.search(r'\.agent-live\[data-kind="' + kind + r'"\] \.agent-live-icon \{ animation:(q-act-[\w-]+) ', MODERN_CSS)
+            self.assertIsNotNone(match, kind)
+            motions.add(match.group(1))
+        self.assertEqual(len(motions), len(KINDS))  # each kind moves differently
+        self.assertIn("body:not(.low-spec) .agent-live[data-kind] .agent-live-icon { display: block; }", css)
+        self.assertNotRegex(css[css.index("Capability animations"):], r"https?://(?!www\.w3\.org/2000/svg)")
+
     def test_motion_never_disables_pointer_input(self):
         self.assertNotRegex(MODERN_CSS, r"pointer-events\s*:\s*none")
 
