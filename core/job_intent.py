@@ -364,7 +364,12 @@ def detected_check(project_path) -> list[str] | None:
             return ["npm.cmd", "test", "--silent"]
     if (root / "Cargo.toml").is_file():
         return ["cargo", "test", "--quiet"]
-    return None
+    # 14 Dec: a game engine project (Godot, Unity, Unreal, LÖVE, Go, .NET ...) gets the engine's own
+    # headless check from SpeS's fixed table (core.game_engines); logs stay outside the project.
+    import tempfile
+    from core.game_engines import check_argv
+    argv, _why = check_argv(root, results_dir=Path(tempfile.gettempdir()))
+    return argv
 
 
 def job_branch(project_path, goal: str, clock_text: str) -> str | None:

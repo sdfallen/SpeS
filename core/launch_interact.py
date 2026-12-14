@@ -23,6 +23,7 @@ defect) and "cancelled" (Stop).
 from __future__ import annotations
 
 import base64
+import re
 import hashlib
 import json
 import math
@@ -290,9 +291,88 @@ def validate(steps) -> list:
                 raise ScenarioError(f"adım {n}: '{field}' kısa bir metin olmalı")
             # Fides Q2: exact by default ("Sayı: 1" never passes on "Sayı: 10"); containment is explicit.
             clean.append({"do": "expect", "text": " ".join(value.split()), "contains": field == "beklenen_icerir"})
+        elif set(step) == {"durum"}:
+            # 14 Dec: a game's own state file (spes_durum.json), for engines with no widget texts.
+            clean.append({"do": "state", "checks": _state_checks(step["durum"], n)})
         else:
             raise ScenarioError(f"adım {n}: bilinmeyen ya da birden çok eylem ({', '.join(map(str, step))[:40]})")
     return clean
+
+
+STATE_FILE = "spes_durum.json"
+STATE_MAX_BYTES = 64 * 1024
+_STATE_OPS = (">=", "<=", "!=", ">", "<", "=")
+
+
+def _state_checks(value, n) -> list:
+    """{"puan": ">=1", "sahne": "oyun"} -> [(key, op, expected)]; at most 8 short checks."""
+    if not isinstance(value, dict) or not 0 < len(value) <= 8:
+        raise ScenarioError(f"adım {n}: 'durum' 1-8 alanlı bir nesne olmalı")
+    checks = []
+    for key, raw in value.items():
+        if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_çğıöşüÇĞİÖŞÜ.-]{1,40}", key):
+            raise ScenarioError(f"adım {n}: durum alanı adı geçersiz")
+        if isinstance(raw, bool) or not isinstance(raw, (str, int, float)):
+            raise ScenarioError(f"adım {n}: '{key}' için metin ya da sayı olmalı")
+        text = str(raw).strip()
+        op = next((o for o in _STATE_OPS if text.startswith(o)), "=")
+        expected = text[len(op):].strip() if text.startswith(op) else text
+        if not 0 < len(expected) <= 60:
+            raise ScenarioError(f"adım {n}: '{key}' beklenen değeri boş ya da çok uzun")
+        if op != "=" and op != "!=" and not _numeric(expected):
+            raise ScenarioError(f"adım {n}: '{key}' için {op} yalnız sayıyla kullanılır")
+        checks.append((key, op, expected))
+    return checks
+
+
+def _numeric(text) -> bool:
+    try:
+        float(str(text))
+        return True
+    except ValueError:
+        return False
+
+
+def read_state(path, since=None) -> dict | None:
+    """The game's own report (instrumented data, never independent proof); None when unreadable.
+    A file older than `since` is a previous run's, so it is not read."""
+    try:
+        target = Path(path)
+        if not target.is_file() or target.stat().st_size > STATE_MAX_BYTES:
+            return None
+        if since is not None and target.stat().st_mtime < since:
+            return None
+        data = json.loads(target.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def state_matches(state: dict, checks) -> tuple[bool, list]:
+    """(all held, [failed key ...]). Keys may be dotted ("oyuncu.can")."""
+    failed = []
+    for key, op, expected in checks:
+        value = state
+        for part in key.split("."):
+            value = value.get(part) if isinstance(value, dict) else None
+        if value is None or isinstance(value, (dict, list)):
+            failed.append(key)
+            continue
+        if op in {"=", "!="} and not (_numeric(expected) and _numeric(value)):
+            same = str(value).strip() == expected
+        else:
+            if not _numeric(value):
+                failed.append(key)
+                continue
+            a, b = float(value), float(expected)
+            same = {"=": a == b, "!=": a != b, ">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}[op]
+            if op in {">", "<", ">=", "<="}:
+                if not same:
+                    failed.append(key)
+                continue
+        if (op == "=" and not same) or (op == "!=" and same):
+            failed.append(key)
+    return not failed, failed
 
 
 def write_probe(evidence_dir) -> Path:
@@ -397,7 +477,8 @@ class _GaveUp(Exception):
 
 
 def run(backend, hwnd, steps, stop, *, report_path, review_dir, alive, pid=None, max_seconds=MAX_SECONDS,
-        settle=SETTLE_SECONDS, client_area=None, cursor=None, workers=None, call_seconds=CALL_SECONDS) -> dict:
+        settle=SETTLE_SECONDS, client_area=None, cursor=None, workers=None, call_seconds=CALL_SECONDS,
+        state_path=None) -> dict:
     """Run validated steps in the proved window; always returns a receipt, never raises."""
     import threading
     client_area = client_area or _client_area
@@ -406,6 +487,7 @@ def run(backend, hwnd, steps, stop, *, report_path, review_dir, alive, pid=None,
     review = Path(review_dir)
     review.mkdir(parents=True, exist_ok=True)
     results, began = [], time.monotonic()
+    wall_began = time.time() - 1.0  # mtime granularity on FAT/NTFS; older files are a past run's
     out = {"state": "passed", "steps": results, "reason": "", "instrumented": True,
            "actions": 0, "asserted": 0, "unmeasured": 0}
     abandoned = threading.Event()
@@ -528,6 +610,28 @@ def run(backend, hwnd, steps, stop, *, report_path, review_dir, alive, pid=None,
                 if program_error(report()):
                     return end("failed", "program beklerken hata verdi", item)
                 item["ok"] = True
+                continue
+            if step["do"] == "state":
+                deadline = min(time.monotonic() + EXPECT_SECONDS, began + max_seconds)
+                while True:
+                    current = read_state(state_path, since=wall_began) if state_path else None
+                    if current is None:
+                        if time.monotonic() > deadline:
+                            item.update(ok=None, note=f"ölçülemedi ({STATE_FILE} yok ya da okunamadı)")
+                            out["unmeasured"] += 1
+                            break
+                    else:
+                        held, failed = state_matches(current, step["checks"])
+                        if held:
+                            item["ok"] = True
+                            out["asserted"] += 1
+                            break
+                        if time.monotonic() > deadline:
+                            item["seen"] = {k: current.get(k.split(".")[0]) for k in failed[:6]}
+                            out["asserted"] += 1
+                            return end("failed", "oyun durumu tutmadı: " + ", ".join(failed[:6]), item)
+                    if stop.wait(0.2):
+                        return end("cancelled", "durduruldu", item)
                 continue
             if step["do"] == "expect":
                 deadline = min(time.monotonic() + EXPECT_SECONDS, began + max_seconds)

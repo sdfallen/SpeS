@@ -1283,7 +1283,8 @@ INTERACTION_RULE = (
     "pygame ekranı), {\"tus\": \"left left space\"} (harf, rakam, ok, enter, space, esc…), "
     "{\"bas\": \"right\", \"sure\": 0.5} (basılı tut, 1 sn'ye kadar), {\"bekle\": 1} (3 sn'ye kadar), "
     "{\"beklenen\": \"Puan: 1\"} (tkinter: bir öğenin metni tam olarak bu), {\"beklenen_icerir\": \"Puan\"} "
-    "(metnin içinde geçer). Beklenen olmayan senaryo yalnız duman testi sayılır. Kaydet/Sil/Gönder gibi "
+    "(metnin içinde geçer), {\"durum\": {\"puan\": \">=1\", \"sahne\": \"oyun\"}} (oyunun proje kökündeki "
+    "spes_durum.json dosyası; >=, <=, >, <, =, != kullanılabilir). Beklenen olmayan senaryo yalnız duman testi sayılır. Kaydet/Sil/Gönder gibi "
     "düğmelere SpeS basmaz; Ctrl/Alt/Win/F tuşları yoktur. Senaryo geçersizse, beklenen tutmazsa ya da "
     "program hata verirse taş geçmez."
 )
@@ -1318,6 +1319,18 @@ def report_excerpt(text, limit: int = 2400) -> str:
     return head + "\n…\n" + proof
 
 
+_GAME_WORDS = re.compile(r"\b(?:oyun\w*|game\w*|platformer|sprite\w*)\b", re.I)
+
+
+def _is_game(data: dict) -> bool:
+    """A game job: the project already uses an engine, or the goal asks for a game (14 Dec)."""
+    from core.game_engines import detect
+    if detect(data.get("project_path"))[0]:
+        return True
+    from core.message_intent import turkish_fold
+    return bool(_GAME_WORDS.search(turkish_fold(str(data.get("goal") or ""))))
+
+
 def milestone_prompt(ledger: JobLedger, milestone: dict, writer: str) -> str:
     """The writer's instruction for one milestone: ledger first, chat history never."""
     d = ledger.data
@@ -1345,6 +1358,10 @@ def milestone_prompt(ledger: JobLedger, milestone: dict, writer: str) -> str:
             "" if d.get("permission_level") == "full" else
             " Bu işte komut çalıştıramazsın (Proje izni): çıktıları metin dosyası olarak (CSV, MD, JSON) "
             "kendin yaz; Excel CSV'yi açar."))
+    if d.get("kind") != "data" and _is_game(d):
+        # 14 Dec: every engine, not only pygame. The note says which engine SpeS sees and how it checks it.
+        from core.game_engines import writer_rule
+        parts.append(writer_rule(d.get("project_path")))
     if d.get("kind") != "data" and d.get("permission_level") == "full":
         from core.launch_check import wants_look
         if wants_look(milestone):

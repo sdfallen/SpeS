@@ -370,9 +370,24 @@ class LongJobChatMixin:
             return None
         if lc.unconfirmed():
             return skipped("önceki programın kapandığı henüz doğrulanmadı")
+        engine_command = None
         if entry is None:
-            return skipped(why)
-        interpreter = lc.python_interpreter(ledger.data["project_path"])
+            # 14 Dec: a game engine project (Godot, LÖVE, Bevy, Ebitengine, MonoGame) opens with the
+            # engine's own command from SpeS's fixed table; a look only, no scenario input.
+            from core import game_engines as ge
+            engine_command, engine_why = ge.launch_argv(ledger.data["project_path"])
+            if not engine_command:
+                return skipped(why if engine_why == "oyun motoru bulunamadı" else engine_why)
+            marker = {"godot": "project.godot"}.get(ge.detect(ledger.data["project_path"])[0] or "", "")
+            entry = Path(ledger.data["project_path"]) / marker if marker else None
+            if entry is None or not entry.is_file():
+                entry = next((p for p in sorted(Path(ledger.data["project_path"]).iterdir())
+                              if p.is_file()), None)
+            if entry is None:
+                return skipped("proje boş")
+            steps = None
+        interpreter = lc.python_interpreter(ledger.data["project_path"]) if engine_command is None else \
+            engine_command[0]
         if not interpreter:
             return skipped("python bulunamadı")
         lease = None
@@ -388,13 +403,16 @@ class LongJobChatMixin:
                 # Fides: built inside the lease's try, so a failing constructor still releases it.
                 backend = NativeDesktopBackend()
 
+                state_path = Path(ledger.data["project_path"]) / li.STATE_FILE
+
                 def interact(hwnd, stop_event, **kwargs):
-                    return li.run(backend, hwnd, steps, stop_event, **kwargs)
+                    return li.run(backend, hwnd, steps, stop_event, state_path=state_path, **kwargs)
             evidence = (Path(ledger.path).parent / "launch"
                         / f"{milestone['id']}-deneme{milestone.get('attempts', 0)}-{uuid.uuid4().hex[:6]}")
             receipt = lc.observe(entry, ledger.data["project_path"], evidence, stop, interpreter,
-                                 interact=interact)
-            receipt["scenario"] = f"{len(steps)} adım" if steps else scenario
+                                 interact=interact, command=engine_command)
+            receipt["scenario"] = f"{len(steps)} adım" if steps else (
+                "motor penceresi: yalnız bakış" if engine_command else scenario)
             if loaded:
                 receipt["scenario_sha256"] = loaded["sha256"]
         except Exception as exc:
