@@ -63,8 +63,12 @@ class BrandingTests(unittest.TestCase):
                 self.assertEqual(branding.application_icon(),root/'assets/branding/spes-mark.ico')
     def test_import_preserves_provided_extra_sizes_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)
-            result=import_assets(ROOT/'715d52a3-0f49-49c1-9fe1-b6733ea89145.png',root,ROOT/'download.ico')
+            root=Path(directory); source=root/'source.png'; supplied=root/'source.ico'
+            # 14 Ara: the retired source icons are gone; an exact PNG/ICO pair is made from the SpeS mark.
+            Image.open(ROOT/'assets/branding/spes-mark.png').convert('RGBA').resize((256,256)).save(source)
+            Image.open(source).save(supplied,sizes=[(s,s) for s in (16,24,32,48,64,128,256)])
+            root=root/'out'
+            result=import_assets(source,root,supplied)
             self.assertTrue(result['supplied_ico_preserved']); self.assertEqual(len(result['sizes']),7)
             before=(root/'spes-mark.ico').read_bytes()
             with self.assertRaises(FileExistsError): import_assets(ROOT/'spes.png',root)
@@ -73,7 +77,7 @@ class BrandingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); ico=root/'wrong.ico'; target=root/'out'
             Image.new('RGBA',(256,256),'red').save(ico,sizes=[(s,s) for s in (16,32,48,128,256)])
-            with self.assertRaises(ValueError): import_assets(ROOT/'715d52a3-0f49-49c1-9fe1-b6733ea89145.png',target,ico)
+            with self.assertRaises(ValueError): import_assets(ROOT/'assets/branding/spes-mark.png',target,ico)
             self.assertFalse(target.exists())
     def test_gui_header_embeds_small_local_q_mark(self):
         import gui
