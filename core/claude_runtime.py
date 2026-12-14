@@ -56,6 +56,24 @@ TOOLS_BY_SANDBOX = {
     # The user's explicit "Tam yetki" choice: shells too.
     "danger-full-access": READ_TOOLS + EDIT_TOOLS + SHELL_TOOLS + WEB_TOOLS,
 }
+# 14 Dec (user request: open every capability the agents have, optimised for SpeS). Extra built-in
+# tools asked for on top of the required set. Claude Code silently drops a name it does not know
+# (probed on 2.1.346: "Agent" is reported as "Task", "TodoWrite" was retired for TaskCreate...), so
+# these are optional: the init check accepts any subset of them, never anything else.
+# - plan: the CLI's own to-do list (no file, shell or network access).
+# - subagent: Claude's helper agents; they inherit this run's tools and permission rules.
+# - background: watch or stop a long command; shells exist only under "Tam yetki".
+# Never asked for: Skill (SpeS gives skills itself), scheduling, SendMessage, artifacts.
+PLAN_TOOLS = ("TaskCreate", "TaskGet", "TaskList", "TaskUpdate", "TodoWrite")
+SUBAGENT_TOOLS = ("Agent", "Task")
+BACKGROUND_TOOLS = ("Monitor", "TaskStop", "TaskOutput", "BashOutput", "KillShell")
+OPTIONAL_BY_SANDBOX = {
+    "none": (),
+    "web": (),
+    "read-only": PLAN_TOOLS,
+    "workspace-write": PLAN_TOOLS + SUBAGENT_TOOLS,
+    "danger-full-access": PLAN_TOOLS + SUBAGENT_TOOLS + BACKGROUND_TOOLS,
+}
 # Fatum's desktop-task tools: coordinate, never observe or touch the screen.
 MCP_SERVER = "spes_desktop"
 COLLABORATOR_TOOLS = ("task_context", "task_wait", "task_message")
@@ -184,6 +202,13 @@ class ClaudeRuntime(CodexRuntime):
             raise ValueError("Unsupported Claude sandbox") from None
 
     @staticmethod
+    def optional_tools_for(sandbox: str) -> tuple[str, ...]:
+        try:
+            return OPTIONAL_BY_SANDBOX[sandbox]
+        except KeyError:
+            raise ValueError("Unsupported Claude sandbox") from None
+
+    @staticmethod
     def collaborator_mcp_config():
         from core.helper_command import mcp_command
         command = mcp_command()
@@ -203,14 +228,14 @@ class ClaudeRuntime(CodexRuntime):
 
     def build_args(self, sandbox, *, model=None, effort=None, session_id=None, resume_id=None, desktop=False,
                    project_root=None, read_dirs=()):
-        tools = ",".join(self.tools_for(sandbox))
+        tools = ",".join(self.tools_for(sandbox) + self.optional_tools_for(sandbox))
         operator = desktop == "operator"
         servers = (self.operator_mcp_config() if operator else self.collaborator_mcp_config() if desktop else
                    self.project_mcp_config(project_root) if project_root else {"mcpServers": {}})
         args = ["-p", "--output-format", "stream-json", "--verbose",
                 "--strict-mcp-config", "--mcp-config", json.dumps(servers),
                 "--setting-sources", "", "--permission-mode", "dontAsk", "--tools", tools]
-        allowed = ",".join(ALLOWED_BY_SANDBOX[sandbox]
+        allowed = ",".join(ALLOWED_BY_SANDBOX[sandbox] + self.optional_tools_for(sandbox)
                            + (OPERATOR_MCP_TOOLS if operator else COLLABORATOR_MCP_TOOLS if desktop else ())
                            + (PROJECT_MCP_TOOLS if project_root else ()))
         if allowed:
@@ -318,6 +343,7 @@ class ClaudeRuntime(CodexRuntime):
                 "cancel_requested": False, "tools_verified": False,
                 "_oracle_seq": 0, "_tool_guard": False, "_project_read": None,
                 "_expected_tools": sorted(expected_tools), "_pending_tools": {},
+                "_optional_tools": sorted(self.optional_tools_for(sandbox)),
                 "_expected_servers": ([MCP_SERVER] if desktop_env is not None else
                                       [PROJECT_SERVER] if read_root is not None else []),
                 "_project_read": str(read_root) if read_root is not None else None,
@@ -445,7 +471,10 @@ class ClaudeRuntime(CodexRuntime):
         """Return a refusal message when the CLI did not load exactly what SpeS asked for."""
         tools = sorted(str(t) for t in (event.get("tools") or []))
         servers = [s.get("name") if isinstance(s, dict) else str(s) for s in (event.get("mcp_servers") or [])]
-        if tools != record["_expected_tools"]:
+        required = set(record["_expected_tools"])
+        optional = set(record.get("_optional_tools") or ())
+        # Every required tool, plus only those optional ones the CLI knows (14 Dec); nothing else.
+        if not required <= set(tools) or not set(tools) <= required | optional or len(set(tools)) != len(tools):
             return f"Claude araç listesi beklenenden farklı: {tools}"
         if sorted(servers) != sorted(record.get("_expected_servers") or []):
             return f"Claude beklenmeyen MCP sunucusu yükledi: {servers}"

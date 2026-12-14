@@ -23,7 +23,8 @@ def record_for(rt, sandbox="danger-full-access", project=r"C:\proj"):
            "command_results": [], "command_exit_codes": [], "files_changed": [],
            "scratch_files_changed": [], "file_changes": [], "unauthorized_write_detected": False,
            "unauthorized_files_changed": [], "error_events": [], "tools_verified": False,
-           "_oracle_seq": 0, "_expected_tools": sorted(rt.tools_for(sandbox)), "_pending_tools": {}}
+           "_oracle_seq": 0, "_expected_tools": sorted(rt.tools_for(sandbox)), "_pending_tools": {},
+           "_optional_tools": sorted(rt.optional_tools_for(sandbox))}
     rt._runs["r1"] = rec
     return rec
 
@@ -55,7 +56,8 @@ class CommandTests(unittest.TestCase):
                 self.assertEqual(json.loads(args[args.index("--mcp-config") + 1]), {"mcpServers": {}})
                 self.assertEqual(args[args.index("--setting-sources") + 1], "")
                 self.assertEqual(args[args.index("--permission-mode") + 1], "dontAsk")
-                self.assertEqual(args[args.index("--tools") + 1], ",".join(rt.tools_for(sandbox)))
+                self.assertEqual(args[args.index("--tools") + 1],
+                                 ",".join(rt.tools_for(sandbox) + rt.optional_tools_for(sandbox)))
                 for forbidden in ("--bare", "--dangerously-skip-permissions",
                                   "--allow-dangerously-skip-permissions", "bypassPermissions"):
                     self.assertNotIn(forbidden, args)
@@ -90,9 +92,12 @@ class CommandTests(unittest.TestCase):
             args = rt.build_args(sandbox)
             return args[args.index("--allowedTools") + 1] if "--allowedTools" in args else None
         # No blanket "Read" rule: outside-project reads must hit dontAsk and be refused.
-        self.assertIsNone(allowed("read-only"))
-        self.assertEqual(allowed("workspace-write"), "Edit(./**)")
-        self.assertEqual(allowed("danger-full-access").split(","), list(rt.tools_for("danger-full-access")))
+        self.assertNotIn("Read", allowed("read-only").split(","))
+        self.assertEqual(allowed("read-only").split(","), list(claude_runtime.PLAN_TOOLS))
+        self.assertEqual(allowed("workspace-write").split(",")[0], "Edit(./**)")
+        self.assertNotIn("Edit", allowed("workspace-write").split(","))
+        self.assertEqual(allowed("danger-full-access").split(","),
+                         list(rt.tools_for("danger-full-access") + rt.optional_tools_for("danger-full-access")))
 
     def test_tool_less_chat_has_no_allow_list_and_resume_uses_resume(self):
         rt = runtime()
@@ -108,6 +113,36 @@ class CommandTests(unittest.TestCase):
                    return_value={"PATH": "x", "CLAUDECODE": "1", "CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}):
             env = ClaudeRuntime.child_environment()
         self.assertEqual(env, {"PATH": "x"})
+
+    def test_optional_capabilities_grow_only_with_permission(self):
+        """14 Dec: plan, helper agents and background watching, each only at its level."""
+        rt = runtime()
+        self.assertEqual(rt.optional_tools_for("none"), ())
+        self.assertEqual(rt.optional_tools_for("web"), ())
+        self.assertNotIn("Agent", rt.optional_tools_for("read-only"))
+        self.assertIn("Agent", rt.optional_tools_for("workspace-write"))
+        self.assertNotIn("Monitor", rt.optional_tools_for("workspace-write"))
+        self.assertIn("Monitor", rt.optional_tools_for("danger-full-access"))
+        for sandbox in claude_runtime.OPTIONAL_BY_SANDBOX:
+            for never in ("Skill", "SendMessage", "CronCreate", "Bash", "WebFetch", "Artifact"):
+                self.assertNotIn(never, rt.optional_tools_for(sandbox))
+        with self.assertRaises(ValueError):
+            rt.optional_tools_for("anything")
+
+    def test_init_accepts_any_known_subset_of_optional_tools_and_nothing_else(self):
+        # Claude Code 2.1.346 reported "Task" for "Agent" and dropped retired names (probed 14 Dec).
+        for tools, ok in ((["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Task", "TaskCreate"], True),
+                          (["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"], True),
+                          (["Read", "Grep", "Glob", "Edit", "Write", "Task"], False),
+                          (["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Monitor"], False),
+                          (["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Skill"], False),
+                          (["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Task", "Task"], False)):
+            with self.subTest(tools=tools):
+                rt = runtime()
+                rec = record_for(rt, "workspace-write")
+                stop = feed(rt, init(rt, "workspace-write", tools=tools))
+                self.assertEqual(rec["tools_verified"], ok)
+                self.assertEqual(stop.called, not ok)
 
     def test_unwired_profiles_are_refused_before_any_record(self):
         rt = runtime()

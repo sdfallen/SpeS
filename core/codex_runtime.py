@@ -57,6 +57,8 @@ ACCOUNT_FEATURES_OFF = (
     # API-key paths and the OS key store (this channel keeps its sign-in in its own home's file)
     "api_key_model_discovery", "api_key_cyber_access_programs", "secret_auth_storage",
 )
+# Writer runs (Proje izni and Tam yetki) turn these on explicitly (14 Dec).
+WRITER_FEATURES_ON = ("view_image", "image_generation")
 ACCOUNT_FEATURES_ALLOWED_ON = frozenset({
     "auth_elicitation", "cli_daybreak", "code_mode_interrupt", "compaction_image_budget", "content_item_kinds",
     "enable_request_compression", "fast_mode", "guardian_reuse_parent_compaction", "instant_interrupt",
@@ -561,6 +563,12 @@ class CodexRuntime:
             common.append("--approve-for-me")
         else:
             common += ["--ask-for-approval", approval, "--sandbox", sandbox]
+        if is_writer and not tool_guard and not account_chat and not read_root:
+            # 14 Dec (user request: open every capability, optimised for SpeS): a writer may look at
+            # and make images (game sprites, icons, screenshots). Both stay inside the run's own
+            # sandbox and the user's own Codex sign-in; no API key is ever used.
+            for feature in WRITER_FEATURES_ON:
+                common += ["-c", f"features.{feature}=true"]
         if clean_model:
             common += ["-m", clean_model]
         if clean_effort:
