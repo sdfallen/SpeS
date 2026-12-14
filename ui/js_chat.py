@@ -448,9 +448,13 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
     const next = {};
     for (const [agent, entry] of Object.entries(progress || {})) {
       if (!CREW_LANES[agent] || !entry || typeof entry !== 'object') continue;
-      next[agent] = {status: String(entry.status || ''), activity: String(entry.activity || '')};
-      const steps = (Array.isArray(entry.activity_trail) ? entry.activity_trail : [])
-        .concat(entry.activity ? [entry.activity] : []).map(s => String(s).slice(0, 140))
+      next[agent] = {status: String(entry.status || ''), activity: String(entry.activity_now || entry.activity || '')};
+      // Plain timed steps when the backend sends them; the raw tool trail otherwise.
+      const plain = Array.isArray(entry.activity_steps) && entry.activity_steps.length
+        ? entry.activity_steps.map((s, i, all) => (i === all.length - 1 && entry.activity_step_live) ? s?.now : s?.done)
+        : null;
+      const steps = (plain || (Array.isArray(entry.activity_trail) ? entry.activity_trail : [])
+        .concat(entry.activity ? [entry.activity] : [])).map(s => String(s || '').slice(0, 140))
         .filter((s, i, all) => s && s !== all[i - 1]);
       if (steps.length) crewTrail[agent] = steps.slice(-6);
     }
@@ -758,10 +762,11 @@ JAVASCRIPT = r"""  // ── Agent Chat & Model Selection Integration ───�
   }
 
   function agentProgressText(progress) {
-    const names={codex:'Codex',antigravity:'Antigravity'};
+    // Agent names as the chat shows them; the plain step (activity_now) before the raw tool label (14 Dec).
+    const names={codex:'Fides',antigravity:'Eos',claude:'Fatum'};
     const states={running:'çalışıyor',completed:'tamamlandı',failed:'başarısız',cancelling:'durduruluyor',cancelled:'durduruldu'};
     return Object.entries(progress || {}).filter(([key])=>key in names)
-      .map(([key,value])=>`${names[key]}: ${states[value.status] || 'hazırlanıyor'}${value.status==='running' && (value.activity || value.step) ? ' — '+(value.activity || value.step) : ''}`).join(' | ');
+      .map(([key,value])=>`${names[key]}: ${states[value.status] || 'hazırlanıyor'}${value.status==='running' && (value.activity_now || value.activity || value.step) ? ' — '+(value.activity_now || value.activity || value.step) : ''}`).join(' | ');
   }
 
   async function loadActiveConversation() {

@@ -94,7 +94,7 @@ assert(agentMessageView('Partial',message,'short').state.includes('otomatik sür
         self.node('function agentProgressText('+source+r'''
 const assert=require('assert');
 const text=agentProgressText({codex:{status:'completed'},antigravity:{status:'running',step:'checking'},evil:{status:'completed'}});
-assert(text.includes('Codex: tamamlandı'));assert(text.includes('Antigravity: çalışıyor'));
+assert(text.includes('Fides: tamamlandı'));assert(text.includes('Eos: çalışıyor'));
 assert(!text.includes('evil'));assert.equal(agentProgressText({}),'');
 ''')
 

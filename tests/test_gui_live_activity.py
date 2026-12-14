@@ -161,8 +161,9 @@ setTimeout(()=>{assert.equal(visible._node.nodeValue,'x'.repeat(300));assert.equ
     def test_status_line_prefers_the_live_activity(self):
         result = _node("function agentProgressText(" + PROGRESS + r'''
 const assert=require('node:assert/strict');
-assert.equal(agentProgressText({codex:{status:'running',activity:'Komut çalıştırıyor: ls',step:'CODEX yanıtlıyor'}}),'Codex: çalışıyor — Komut çalıştırıyor: ls');
-assert.equal(agentProgressText({codex:{status:'running',step:'CODEX yanıtlıyor'}}),'Codex: çalışıyor — CODEX yanıtlıyor');
+assert.equal(agentProgressText({codex:{status:'running',activity:'Komut çalıştırıyor: ls',step:'CODEX yanıtlıyor'}}),'Fides: çalışıyor — Komut çalıştırıyor: ls');
+assert.equal(agentProgressText({codex:{status:'running',step:'CODEX yanıtlıyor'}}),'Fides: çalışıyor — CODEX yanıtlıyor');
+assert.equal(agentProgressText({antigravity:{status:'running',activity:'Komut çalıştırıyor: pytest',activity_now:'Testleri çalıştırıyor'}}),'Eos: çalışıyor — Testleri çalıştırıyor');
 ''')
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -228,6 +229,11 @@ assert.equal(els.crewCoreLabel.textContent,'Yönlendiriyor');
 setCrewProgress({codex:{status:'running',activity:'Komut çalıştırıyor: ls',activity_trail:['Düşünüyor…','Dosya okuyor: app.py','Komut çalıştırıyor: ls']}});
 assert.deepEqual(els.laneCodexTrail.children.map(c=>c.textContent),['Düşünüyor…','Dosya okuyor: app.py','Komut çalıştırıyor: ls']);
 assert.equal(els.laneCodexTrail.children[2].className,'now');assert.equal(els.laneColCodex.dataset.state,'working');
+setCrewProgress({codex:{status:'running',activity:'Komut çalıştırıyor: python -m pytest -q',activity_now:'Testleri çalıştırıyor',activity_step_live:true,
+  activity_steps:[{now:'Plan çıkarıyor',done:'Planı çıkardı'},{now:'Testleri çalıştırıyor',done:'Testleri çalıştırdı'}]}});
+assert.equal(els.laneCodexState.textContent,'Testleri çalıştırıyor');  // Plain words, not the raw command.
+assert.deepEqual(els.laneCodexTrail.children.map(c=>c.textContent),['Planı çıkardı','Testleri çalıştırıyor']);
+setCrewProgress({codex:{status:'running',activity:'Komut çalıştırıyor: ls',activity_trail:['Düşünüyor…','Dosya okuyor: app.py','Komut çalıştırıyor: ls']}});
 setCrewProgress(null);
 assert.equal(els.laneCodexTrail.children.length,3);  // The last run's steps stay visible...
 assert.equal(els.laneCodexTrail.children[2].className,'');  // ...but nothing is marked as happening now.
