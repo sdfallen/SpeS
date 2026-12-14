@@ -9,6 +9,8 @@ on:
       - 'assets/**'
       - 'gui.py'
       - 'scripts/ui_screenshot.py'
+      - 'scripts/desktop_glass_shot.py'
+      - 'core/window_glass.py'
       - '.github/workflows/ui-screenshot.yml'
   workflow_dispatch:
 
@@ -38,6 +40,14 @@ jobs:
           python -m pip install -r requirements-dev.txt
       - name: Take screenshots
         run: python -B scripts/ui_screenshot.py --out ui-shots
+      - name: Desktop glass over a bright desktop (real window)
+        # 14 Dec (Ali): does the desktop show through the window? Viewing aid only.
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          python -B scripts/desktop_glass_shot.py --out ui-shots --mode off
+          python -B scripts/desktop_glass_shot.py --out ui-shots --mode blur
+          python -B scripts/desktop_glass_shot.py --out ui-shots --mode acrylic
       - name: Print screenshots into the log
         # Sample data only. Lets a reviewer without artifact access read the pictures from the job log.
         shell: python
