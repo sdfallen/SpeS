@@ -149,6 +149,28 @@ def _code_job_request(text: str) -> bool:
                 and not _RUN_FILE.search(folded))
 
 
+# Small things a build verb can make too ("hesap makinesi yap", "bir script yaz", "oyun.py yaz").
+_CODE_THING = re.compile(
+    _BIG_THING.pattern[:-1] + r"|hesap\s*makine\w*|hesaplayici\w*|calculator|script\w*|betik\w*|"
+    r"todo\b|yapilacaklar\s+liste\w*|web\s+sayfa\w*|html\s+sayfa\w*|sayac\w*|kronometre\w*|"
+    r"\w+\.(?:py|pyw|js|ts|html|css|bat|ps1)\b)")
+
+
+def code_build_request(text: str) -> bool:
+    """Any request to write a program, small or large: "bana basit bir hesap makinesi programı yap".
+
+    Live 14 Dec: such a request became a desktop task, so Eos opened Notepad and typed the code
+    there for about 5 minutes. A build is file and terminal work; it never needs the screen by
+    itself. Questions and withdrawn requests are not builds."""
+    value = instruction_text(text).strip()
+    if not value or tools_disallowed(value) or request_withdrawn(value):
+        return False
+    folded = turkish_fold(without_paths(value))
+    if _QUESTION.search(folded):
+        return False
+    return bool(_MAKE.search(folded) and _CODE_THING.search(folded))
+
+
 def source_paths(text: str, limit: int = 5) -> list[str]:
     """Existing files and folders the request names by an absolute path, spaces included
     ("C:\\Users\\...\\SpeS Projeleri\\faturalar klasöründeki" -> that folder)."""

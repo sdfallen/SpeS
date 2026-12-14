@@ -10,6 +10,41 @@ NORMAL_CHAT_DESKTOP_NOTICE = (
     "Canlı masaüstü durumunu uydurma; gerçek araç ve görev kanıtlarını esas al.\n"
 )
 
+# A build request runs in the background (live 14 Dec: Eos typed a calculator into Notepad).
+CODE_WORK_NOTE = (
+    "[KOD İŞİ - ARKA PLANDA]\n"
+    "Bu istek bir program yazma işi. Dosyaları kendi dosya araçlarınla doğrudan proje klasörüne yaz; "
+    "gerekirse terminalden çalıştırıp dene. Bunun için masaüstü kontrolü, Not Defteri veya başka bir pencereye "
+    "yazma kullanma; ekran yalnız bitmiş programı denemek gerekirse kullanılır. Bitince kısaca ne yaptığını "
+    "ve programın nasıl açılacağını söyle.\n"
+)
+
+
+def code_work_note(text):
+    """CODE_WORK_NOTE for a build request that does not ask for the screen, else ""."""
+    from core.job_intent import code_build_request
+    return CODE_WORK_NOTE if code_build_request(text) and not screen_request(text) else ""
+
+
+# Words that ask for the screen itself, even next to a build ("Not Defteri'ne hesap makinesi kodu yaz").
+_SCREEN_CUE = re.compile(
+    r"notepad|not\s*defter|\bfare\w*|klavye\w*|tikla\w*|pencere(?:ye|de|sine|sinde|yi|si)\b|"
+    r"ekran(?:da|daki|a)\b|kontrol(?:u|unu)?\s+al|bilgisayar\w*\s+(?:kontrol|yonet|kullan)|"
+    r"masaustu\w*\s+(?:kontrol|yonet)|vs\s*code|vscode|visual\s+studio")
+_OPEN = re.compile(r"\b(?:ac|acip|acin|acar|baslat\w*)\b")
+
+
+def screen_request(text):
+    """The user asks to work on the screen: a screen word, or an app opened before anything is
+    built ("Hesap makinesini aç, 1234 çarpı 56 yap"). "Yap ve aç" opens the result, a build."""
+    from core.message_intent import instruction_text, turkish_fold
+    from core.job_intent import _MAKE
+    folded = turkish_fold(instruction_text(text))
+    if _SCREEN_CUE.search(folded):
+        return True
+    opened, made = _OPEN.search(folded), _MAKE.search(folded)
+    return bool(opened and (not made or opened.start() < made.start()))
+
 
 def desktop_intent(text):
     from core.message_intent import instruction_text, message_intent, tools_disallowed, request_withdrawn, turkish_fold
@@ -30,6 +65,11 @@ def desktop_intent(text):
     named_launch = re.search(r"\b[\w+.-]+(?:\s+[\w+.-]+){0,2}['’]y?[iu](?:nu|ni)?\s+"
                              r"(?:ac(?:ip|in)?|baslat(?:in)?|kapat(?:in)?)\b", turkish_fold(value))
     if not subject and not named_launch: return None
+    # "Bana bir hesap makinesi uygulaması yap" asks for a program, not for the screen: the chat
+    # writes it with its own file and terminal tools in the background (live 14 Dec: Eos opened
+    # Notepad and typed the code there for 5 minutes). The screen stays for an explicit ask.
+    from core.job_intent import code_build_request
+    if code_build_request(text) and not screen_request(text): return None
     access = re.search(r"yetki|erişim|erisim|kontrol|hak|izin", value)
     if access and (re.search(r"nasıl|neden|niye|var mı|varmı|yok|versem|verebilir|verebil|alabilir|alabil|açabilir|açabil|mümkün", value)
                    or re.search(r"(?:yetki|erişim|erisim|izin).{0,20}sorun", value)):
