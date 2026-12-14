@@ -177,7 +177,8 @@ window.addEventListener('load', () => {{
                 eh = data["envHealth"]
                 stage = data["chatStage"]
                 for card in data["cards"]:
-                    if eh and not eh.get("hidden"):
+                    # Since 14 Dec envHealth waits in the closed notice tray (zero size), not above the composer.
+                    if eh and not eh.get("hidden") and eh.get("w"):
                         self.assertLessEqual(card["b"], eh["t"] + 1, f"card overlaps envHealth: {card} vs {eh}")
                     if stage and not stage.get("hidden"):
                         self.assertLessEqual(card["b"], stage["b"] + 1, f"card overflows stage: {card} vs {stage}")
