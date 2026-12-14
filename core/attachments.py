@@ -18,6 +18,7 @@ import uuid
 from pathlib import Path
 
 from core.safe_archive import ArchiveError, extract_zip
+from core.app_paths import local_home
 
 MAX_FILE_BYTES = 25 * 1024 * 1024
 MAX_BATCH_BYTES = 100 * 1024 * 1024
@@ -33,7 +34,7 @@ class AttachmentError(ValueError):
 
 def default_root() -> Path:
     return Path(os.getenv("SPES_ATTACHMENTS_HOME") or
-                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "attachments")
+                local_home() / "attachments")
 
 
 def _clean_name(name: str) -> str:

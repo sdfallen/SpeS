@@ -29,6 +29,7 @@ from core.desktop_agents import mcp_command, write_operator_hooks, ensure_antigr
 from core.squad_adapter import SquadAdapter
 from core.screen_overlay import overlay_manager
 from core.path_identity import canonical_path, canonical_relative
+from core.app_paths import local_home
 
 
 def task_roles(text):
@@ -234,7 +235,7 @@ class NaturalDesktopTask:
         self.factories, self.squad_factory = factories, squad_factory
         self.warband_factory, self.warband = warband_factory, None
         self.squad_info = None
-        self.evidence_root = Path(evidence_root or Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "SpeS" / "task-evidence")
+        self.evidence_root = Path(evidence_root or local_home() / "task-evidence")
         self.lock = threading.RLock()
         self.changed = threading.Condition(self.lock)
         self.stopped = threading.Event()

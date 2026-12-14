@@ -22,6 +22,7 @@ import os
 import threading
 import time
 from pathlib import Path
+from core.app_paths import local_home
 
 CHANNELS = {
     "gemini": {
@@ -83,7 +84,7 @@ class FreeChatError(Exception):
 
 # ── where things live ─────────────────────────────────────────────────────────────────
 def home() -> Path:
-    root = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "SpeS" / "free_chat"
+    root = local_home() / "free_chat"
     root.mkdir(parents=True, exist_ok=True)
     return root
 

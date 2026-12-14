@@ -26,6 +26,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from core.atomic_json import atomic_write_json, load_json
+from core.app_paths import local_home
 
 WRITER_ORDER = ("claude", "codex", "antigravity")
 PERSONA = {"claude": "Fatum", "codex": "Fides", "antigravity": "Eos"}
@@ -44,7 +45,7 @@ class JobError(ValueError):
 
 def jobs_root() -> Path:
     return Path(os.getenv("SPES_JOBS_HOME") or
-                Path(os.getenv("LOCALAPPDATA") or Path.home()) / "SpeS" / "jobs")
+                local_home() / "jobs")
 
 
 def _git(root, *args, timeout=60):

@@ -4,6 +4,7 @@ import threading
 from pathlib import Path
 
 from core.atomic_json import atomic_write_json, load_json
+from core.app_paths import local_home
 
 DEFAULTS = {"theme": "dark", "crystal": "citrine"}
 _SAVE_LOCK = threading.Lock()  # pywebview runs each API call on its own thread.
@@ -11,8 +12,7 @@ ALLOWED = {"theme": ("dark", "light", "system"), "crystal": ("rose", "citrine", 
 
 
 def preferences_path() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home())
-    return Path(base) / "SpeS" / "ui-preferences.json"  # folder name kept: holds saved preferences
+    return local_home() / "ui-preferences.json"  # folder name kept: holds saved preferences
 
 
 def load_ui_preferences(path=None) -> dict:

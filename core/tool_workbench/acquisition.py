@@ -28,6 +28,7 @@ from core.tool_workbench.contracts import AcquisitionPolicy, ToolManifest
 from core.path_identity import is_system_alias
 from core.tool_workbench.errors import (CancellationError, CorruptedArchiveError,
     DigestMismatchError, DownloadError, SecurityViolationError)
+from core.app_paths import local_home
 
 _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 _DIGEST = re.compile(r"[a-fA-F0-9]{64}\Z")
@@ -37,7 +38,7 @@ _CHUNK = 64 * 1024
 
 def get_default_managed_dir() -> Path:
     root = os.environ.get("SPES_MANAGED_TOOLS_ROOT")
-    return Path(root) if root else Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SpeS" / "tools" / "workbench"
+    return Path(root) if root else local_home() / "tools" / "workbench"
 
 
 def _no_links(path: Path) -> Path:

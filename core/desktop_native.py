@@ -15,6 +15,7 @@ import uuid
 from functools import wraps
 
 from core.desktop_control import DesktopController
+from core.app_paths import local_home
 
 
 DENIED_EXES = {"cmd.exe", "powershell.exe", "pwsh.exe", "windowsterminal.exe",
@@ -234,7 +235,7 @@ class NativeDesktopBackend:
     def acquire_lease():
         # OS-released byte-range lock also excludes a second SpeS process.
         import msvcrt
-        root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "SpeS"
+        root = local_home()
         root.mkdir(parents=True, exist_ok=True)
         stream = (root / "desktop-operator.lock").open("a+b")
         try:

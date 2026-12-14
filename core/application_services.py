@@ -74,9 +74,10 @@ def _artifact_diagnostics(path, *, question=None, registered_search=None):
 
 
 def _repair():
+    from core.app_paths import local_home
     from core.cli_installer import app_root
     from core.package_repair import PackageRepair
-    backups = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "SpeS/repair-backups"
+    backups = local_home() / "repair-backups"
     return PackageRepair(app_root(), backups)
 
 

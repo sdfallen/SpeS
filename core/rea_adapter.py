@@ -14,6 +14,7 @@ import time
 
 from core.cli_installer import managed_root
 from core.process_tree import stop_process_tree
+from core.app_paths import local_home
 
 
 class ReaAdapter:
@@ -70,7 +71,7 @@ class ReaAdapter:
 
     @staticmethod
     def discover():
-        local = (Path(os.environ.get('LOCALAPPDATA') or Path.home()) / 'SpeS/tools/rea').resolve()
+        local = (local_home() / 'tools/rea').resolve()
         script = os.environ.get('SPES_REA_SCRIPT')
         recorded_node = None
         receipt = local / 'tool.json'

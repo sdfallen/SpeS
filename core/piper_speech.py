@@ -22,6 +22,7 @@ import threading
 from pathlib import Path
 
 from logger import get_logger
+from core.app_paths import local_home
 
 log = get_logger(__name__)
 
@@ -48,8 +49,7 @@ for line in sys.stdin:
 
 
 def voice_root() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(os.environ.get("SPES_PIPER_DIR") or Path(base) / "SpeS" / "voice")
+    return Path(os.environ.get("SPES_PIPER_DIR") or local_home() / "voice")
 
 
 def clean_for_speech(text: str) -> str:

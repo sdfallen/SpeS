@@ -158,3 +158,69 @@ class MigrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DataRootTests(unittest.TestCase):
+    """SpeS'in veri klasörü: Windows'ta %LOCALAPPDATA%, Mac'te ~/Library/Application Support (14 Ara 2026)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name) / "home"
+        self.home_patch = patch.object(Path, "home", return_value=self.home)
+        self.home_patch.start()
+
+    def tearDown(self):
+        self.home_patch.stop()
+        self.tmp.cleanup()
+
+    def test_mac_uses_application_support(self):
+        with patch.dict(os.environ, {"LOCALAPPDATA": ""}):
+            root = app_paths.local_root(platform="darwin")
+        self.assertEqual(root, self.home / "Library" / "Application Support")
+
+    def test_mac_local_home_is_application_support_spes(self):
+        with patch.dict(os.environ, {"LOCALAPPDATA": ""}), patch.object(app_paths.sys, "platform", "darwin"):
+            self.assertEqual(app_paths.local_home(), self.home / "Library" / "Application Support" / "SpeS")
+
+    def test_configured_localappdata_wins_on_every_system(self):
+        with patch.dict(os.environ, {"LOCALAPPDATA": str(self.home / "veri")}):
+            for platform in ("win32", "darwin", "linux"):
+                self.assertEqual(app_paths.local_root(platform=platform), self.home / "veri")
+
+    def test_windows_without_variable_keeps_appdata_local(self):
+        with patch.dict(os.environ, {"LOCALAPPDATA": ""}):
+            self.assertEqual(app_paths.local_root(platform="win32"), self.home / "AppData" / "Local")
+
+    def test_every_data_folder_follows_the_mac_root(self):
+        from core import (attachments, free_chat, long_job, notion_cli, piper_speech, skill_shelf,
+                          ui_preferences)
+        from core.cli_installer import managed_root
+        from core.tool_workbench.acquisition import get_default_managed_dir
+        spes = self.home / "Library" / "Application Support" / "SpeS"
+        cleared = {"LOCALAPPDATA": "", "SPES_CLI_ROOT": "", "SPES_SKILLS_HOME": "", "SPES_JOBS_HOME": "",
+                   "SPES_ATTACHMENTS_HOME": "", "SPES_NOTION_HOME": "", "SPES_PIPER_DIR": "",
+                   "SPES_MANAGED_TOOLS_ROOT": ""}
+        with patch.dict(os.environ, cleared), patch.object(app_paths.sys, "platform", "darwin"):
+            self.assertEqual(managed_root(), spes / "bin")
+            self.assertEqual(skill_shelf.default_root(), spes / "skills")
+            self.assertEqual(long_job.jobs_root(), spes / "jobs")
+            self.assertEqual(attachments.default_root(), spes / "attachments")
+            self.assertEqual(notion_cli.profile_root(), spes / "notion")
+            self.assertEqual(piper_speech.voice_root(), spes / "voice")
+            self.assertEqual(ui_preferences.preferences_path(), spes / "ui-preferences.json")
+            self.assertEqual(get_default_managed_dir(), spes / "tools" / "workbench")
+            with patch.object(free_chat.Path, "mkdir"):
+                self.assertEqual(free_chat.home(), spes / "free_chat")
+
+    def test_no_module_builds_its_own_spes_data_folder(self):
+        """Yeni bir veri klasörü %LOCALAPPDATA%'yı kendisi okursa Mac'te yanlış yere yazar; app_paths kullanılmalı."""
+        root = Path(__file__).resolve().parents[1] / "core"
+        offenders = []
+        for source in root.rglob("*.py"):
+            if source.name == "app_paths.py":
+                continue
+            for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
+                if "LOCALAPPDATA" in line and "SpeS" in line and not line.lstrip().startswith(("#", '"""')) \
+                        and "os." in line:
+                    offenders.append(f"{source.relative_to(root.parent)}:{number}")
+        self.assertEqual(offenders, [])
