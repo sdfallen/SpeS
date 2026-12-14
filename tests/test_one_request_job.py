@@ -201,6 +201,18 @@ class PlanningTurnTests(unittest.TestCase):
         user = next(m for m in chat.store.get(turn["conversation_id"])["messages"] if m["role"] == "user")
         self.assertEqual(user["metadata"].get("job_internal"), "milestone")
 
+    def test_a_game_milestone_with_its_notes_is_not_a_skill_install(self):
+        # Live 14 Dec: the game notes' source line ("github.com/gamedev-skills/...", "skill",
+        # "kur") made every milestone an install request; each failed in seconds.
+        from core.gamedev_skills import prompt_block
+        from core.skill_shelf import install_request
+        notes = prompt_block("pygame", "pygame ile 2D platform oyunu yap")
+        self.assertTrue(notes)
+        text = "UZUN İŞ — TAŞ 1: Oyunun iskeletini kur ve main.py ile pencereyi aç.\n" + notes
+        self.assertIsNotNone(install_request(text), "the notes alone look like an install request")
+        _chat, _run, turn, _started = self.run_turn(text, write=True, confirm_write=True, origin="long_job")
+        self.assertNotIn("skill_install", turn)
+
     def test_the_chat_folds_speS_instructions(self):
         from ui.js_messages import JAVASCRIPT as source
         self.assertIn("job_internal", source)
