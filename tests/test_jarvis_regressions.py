@@ -197,7 +197,19 @@ class RoutingRegressionTests(unittest.TestCase):
              patch.object(api,'natural_start') as start:
             result=api.coordination_route('Devam et','c','p',{},'full')
         start.assert_not_called();self.assertIn('devam eden bir görev yok',result['data']['continuation_status'])
-        self.assertTrue(result['data']['handled']);self.assertEqual(ipc.call_count,3)
+        self.assertTrue(result['data']['handled']);self.assertEqual(ipc.call_count,4)
+
+    def test_stop_word_reaches_the_long_job_of_this_conversation(self):
+        # Live 14 Dec: "dur" between two milestones got "etkin görev yok" and the job went on.
+        api=gui.Api();state={'status':'ok','data':{'active_conversation':{'id':'c'},'active_turn':None}}
+        for status,handled in (('running',False),('paused',False),('stopped',True)):
+            jobs={'status':'ok','data':[{'conversation_id':'c','status':status}]}
+            replies={'chat_status':state,'job_list':jobs}
+            with self.subTest(status=status), \
+                 patch('gui.ipc_send',side_effect=lambda action,*_:replies.get(action,{'status':'ok'})), \
+                 patch.object(api,'natural_start') as start:
+                result=api.coordination_route('dur','c','p',{},'full')
+                start.assert_not_called();self.assertEqual(result['data']['handled'],handled)
 
 
 if __name__=='__main__':unittest.main()
