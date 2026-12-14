@@ -1268,9 +1268,13 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 return rewound
         from core.skill_shelf import install_request, list_request, named_skill
         skill = None
-        skill_install = install_request(text)
+        # A milestone SpeS sends carries the game notes, whose source line names a GitHub
+        # repository next to the word "skill"; only the user's own message can ask for an
+        # install or the shelf list (live 14 Dec: every game milestone became an install).
+        own_turn = origin == "long_job"
+        skill_install = None if own_turn else install_request(text)
         if not skill_install:
-            if list_request(text):
+            if not own_turn and list_request(text):
                 # "Hangi skill'ler var?": SpeS answers with the shelf (no command, 25 Nov).
                 return self._answer_without_agents(target["id"], text, self._skill_list_text())
             try:
