@@ -20,7 +20,7 @@ class SystemAliasTests(unittest.TestCase):
 
     def test_macos_root_owned_private_links_are_aliases(self):
         self.assertTrue(self.check("/var"))
-        self.assertTrue(self.check(Path("/tmp"), link="private/tmp"))
+        self.assertTrue(self.check("/tmp", link="private/tmp"))
         self.assertTrue(self.check("/etc", link="/private/etc"))
 
     def test_other_platforms_have_no_aliases(self):
