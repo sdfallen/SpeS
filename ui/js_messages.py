@@ -102,7 +102,8 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
     });
   }
 
-  const TEAM_PERSONA = {claude: 'FATUM', codex: 'FIDES', antigravity: 'EOS'};
+  // 14 Dec (design): the reply is signed with the agent's own name and colour dot, "● Eos".
+  const TEAM_PERSONA = {claude: 'Fatum', codex: 'Fides', antigravity: 'Eos'};
   const TEAM_STEP = {1: 'Plan', 2: 'Eleştiri', 3: 'Karar', 4: 'Hazırlık', 5: 'Kontrol', 6: 'Kapanış'};
   function teamStepLabel(m) {
     const meta = (m && m.metadata) || {};
@@ -124,10 +125,10 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       return `${String(m.metadata.free_persona).toUpperCase()} · ${via} · ÜCRETSİZ`;
     }
     // Eos the security watcher speaks through SpeS's own messages (14 Nov).
-    if (m.metadata && (m.metadata.security_alert || m.metadata.security_result)) return 'EOS · GÜVENLİK';
+    if (m.metadata && (m.metadata.security_alert || m.metadata.security_result)) return 'Eos · Güvenlik';
     if (m.metadata && m.metadata.team && TEAM_PERSONA[(m.sender || m.metadata.sender || '').toLowerCase()]) {
       const agent = (m.sender || m.metadata.sender).toLowerCase();
-      return `${TEAM_PERSONA[agent]} · ${agent === 'antigravity' ? 'ANTIGRAVITY' : agent.toUpperCase()}`;
+      return TEAM_PERSONA[agent];
     }
     const sender = (m.sender || (m.role === 'user' ? 'user' : 'spes')).toLowerCase();
     const recipient = (m.recipient || (m.metadata && m.metadata.recipient) || '').toLowerCase();
@@ -137,14 +138,14 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       }
       return 'SEN';
     }
-    const senderUp = sender.toUpperCase();
-    if (recipient === 'codex' || recipient === 'antigravity') {
-      return `${senderUp} → ${recipient.toUpperCase()}`;
+    const name = (who) => TEAM_PERSONA[who] || (who === 'spes' ? 'SpeS' : who.charAt(0).toUpperCase() + who.slice(1));
+    if (recipient === 'codex' || recipient === 'antigravity' || recipient === 'claude') {
+      return `${name(sender)} → ${name(recipient)}`;
     }
     if (recipient === 'all') {
-      return `${senderUp} · GRUP`;
+      return `${name(sender)} · Ekip`;
     }
-    return senderUp;
+    return name(sender);
   }
 
   function formatModelTagText(m) {
@@ -314,6 +315,31 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
     const key = String(kind || '');
     return Object.prototype.hasOwnProperty.call(ACTIVITY_KINDS, key) ? key : 'tool';
   }
+  // 14 Dec (Ali, with the design picture): what an agent does is a timed step card, not
+  // text. Done rows have a check and their time; the current row is highlighted with a
+  // spinning ring that holds the capability's own icon (#56). Plain words, display only.
+  function stepTime(at) {
+    const n = Number(at);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    const d = new Date(n * 1000);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function stepRow(text, kind, at) {
+    const row = document.createElement('div'); row.className = 'agent-step';
+    row.dataset.state = 'done'; row.dataset.kind = activityKind(kind);
+    const ck = document.createElement('i'); ck.className = 'agent-step-ck'; ck.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span'); label.textContent = String(text || '').slice(0, 160);
+    row.append(ck, label);
+    const time = stepTime(at);
+    if (time) { const t = document.createElement('time'); t.textContent = time; row.append(t); }
+    return row;
+  }
+  function renderStepCard(steps) {
+    const card = document.createElement('div'); card.className = 'step-card';
+    card.setAttribute('aria-label', 'Yapılan adımlar');
+    for (const s of steps.slice(-8)) card.append(stepRow(s.text, s.kind, s.at));
+    return card;
+  }
   function renderAgentLive(progress) {
     const keep = new Set();
     for (const [agent, entry] of Object.entries(progress || {})) {
@@ -324,12 +350,13 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       let live = bubble.parentNode.querySelector(':scope > .agent-live');
       if (!live) {
         live = document.createElement('div');
-        live.className = 'agent-live';
-        const now = document.createElement('div'); now.className = 'agent-live-now';
+        live.className = 'agent-live step-card';
+        const trail = document.createElement('div'); trail.className = 'agent-live-trail';
+        const now = document.createElement('div'); now.className = 'agent-live-now agent-step';
+        now.dataset.state = 'now';
         const gem = document.createElement('i'); gem.className = 'agent-live-gem'; gem.setAttribute('aria-hidden', 'true');
         const icon = document.createElement('i'); icon.className = 'agent-live-icon'; gem.append(icon);
-        const trail = document.createElement('div'); trail.className = 'agent-live-trail';
-        now.append(gem); live.append(now, trail);
+        now.append(gem); live.append(trail, now);
         bubble.after(live);
       }
       live.dataset.agent = agent;
@@ -340,22 +367,40 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       }
       keep.add(live);
       const now = live.querySelector('.agent-live-now');
+      now.dataset.kind = kind;
+      const said = String(entry.activity_now || entry.activity).slice(0, 160);
       const current = now.querySelector('span');
-      if (!current || current.textContent !== entry.activity) {
-        const text = document.createElement('span'); text.textContent = String(entry.activity).slice(0, 160);
+      if (!current || current.textContent !== said) {
+        const text = document.createElement('span'); text.textContent = said;
         if (current) current.replaceWith(text); else now.append(text);
       }
-      const texts = Array.isArray(entry.activity_trail) ? entry.activity_trail : [];
-      const kinds = Array.isArray(entry.activity_trail_kinds) && entry.activity_trail_kinds.length === texts.length
-        ? entry.activity_trail_kinds : texts.map(() => 'tool');
-      const history = texts.map((t, i) => [String(t).slice(0, 160), activityKind(kinds[i])])
-        .filter(([t]) => t !== entry.activity).slice(-3);
+      // The raw line ("Komut çalıştırıyor: …") stays a tooltip for whoever wants it.
+      now.title = String(entry.activity).slice(0, 240);
+      let history;
+      if (Array.isArray(entry.activity_steps)) {
+        const steps = entry.activity_step_live ? entry.activity_steps.slice(0, -1) : entry.activity_steps;
+        history = steps.slice(-7).map(s => [String(s.done || s.now || ''), activityKind(s.kind), stepTime(s.at)]);
+      } else {
+        // Older progress without plain steps: the raw lines, still as rows.
+        const texts = Array.isArray(entry.activity_trail) ? entry.activity_trail : [];
+        const kinds = Array.isArray(entry.activity_trail_kinds) && entry.activity_trail_kinds.length === texts.length
+          ? entry.activity_trail_kinds : texts.map(() => 'tool');
+        history = texts.map((t, i) => [String(t).slice(0, 160), activityKind(kinds[i]), ''])
+          .filter(([t]) => t !== entry.activity).slice(-3);
+      }
       const trail = live.querySelector('.agent-live-trail');
-      if (trail.dataset.key !== JSON.stringify(history)) {
-        trail.dataset.key = JSON.stringify(history);
-        trail.replaceChildren(...history.map(([t, k]) => {
-          const s = document.createElement('span'); s.textContent = t; s.dataset.kind = k; return s;
-        }));
+      const key = JSON.stringify(history);
+      if (trail.dataset.key !== key) {
+        const grew = history.length > Number(trail.dataset.count || 0);
+        trail.dataset.key = key; trail.dataset.count = String(history.length);
+        const rows = history.map(([t, k]) => stepRow(t, k, 0));
+        rows.forEach((row, i) => {
+          const time = history[i][2];
+          if (time) { const el = document.createElement('time'); el.textContent = time; row.append(el); }
+        });
+        // Only the step that just finished slides in; the others stay still.
+        if (grew && rows.length) rows[rows.length - 1].classList.add('is-new');
+        trail.replaceChildren(...rows);
       }
     }
     chatEl.querySelectorAll('.agent-live').forEach(el => { if (!keep.has(el)) el.remove(); });
@@ -477,6 +522,30 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
     return finalMsg;
   }
 
+  // Main part of an agent reply for people who do not program: the first prose paragraph,
+  // at most three sentences. Code, lists, headings, tables and everything after go to the
+  // fold. Display only; the whole text is still in the message.
+  function splitPlainReply(text) {
+    const src = String(text || '').trim();
+    if (src.length <= 280 && !/```|^\s*(#{1,6}\s|[-*•]\s|\d+[.)]\s|\|)/m.test(src)) return [src, ''];
+    const blocks = src.split(/\n\s*\n/);
+    const isProse = (b) => !/^\s*(```|#{1,6}\s|[-*•]\s|\d+[.)]\s|\||>)/.test(b) && !/```/.test(b);
+    const at = blocks.findIndex(isProse);
+    if (at < 0) return [src, ''];
+    const para = blocks[at].replace(/\s*\n\s*/g, ' ').trim();
+    const sentences = para.match(/[^.!?…]+(?:[.!?…]+|$)\s*/g) || [para];
+    let main = '';
+    for (const sentence of sentences.slice(0, 3)) {
+      if (main && (main + sentence).length > 360) break;
+      main += sentence;
+    }
+    main = main.trim();
+    if (main.length > 420) main = main.slice(0, 400).replace(/\s+\S*$/, '') + '…';
+    const leftover = para.slice(main.replace(/…$/, '').length).trim();
+    const rest = [...blocks.slice(0, at), leftover, ...blocks.slice(at + 1)].map(b => b.trim()).filter(Boolean).join('\n\n');
+    return rest.length < 40 && !/```/.test(rest) ? [src, ''] : [main, rest];
+  }
+
   function renderMessageBody(bubble, text, msg) {
     if (msg?.metadata?.job_internal) return renderJobInternal(bubble, text, msg.metadata.job_internal);
     const level = document.getElementById('responseDetail')?.value || 'short';
@@ -493,7 +562,8 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
     // Expired alerts can no longer be acted on: they fold into one line above the chat (Ali, 13 Dec).
     const wrapEl = bubble.closest?.('.msg');
     if (wrapEl) { if (alertExpired) wrapEl.dataset.oldAlert = '1'; else delete wrapEl.dataset.oldAlert; }
-    const key = JSON.stringify([text, view.details, view.state, level, cards.length, savedNotes, alertExpired]);
+    const steps = Array.isArray(msg?.metadata?.steps) ? msg.metadata.steps : [];
+    const key = JSON.stringify([text, view.details, view.state, level, cards.length, savedNotes, alertExpired, steps.length]);
     if (bubble.dataset.renderKey === key) return false;
     bubble.dataset.renderKey = key;
     bubble.classList?.toggle('pending', view.summary === '...');
@@ -508,7 +578,9 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
         const word = document.createElement('span'); word.textContent = view.label;
         badge.append(icon, word); state.append(badge);
         if (view.state !== view.label) {
+          // The long sentence shows only in Teknik; elsewhere it is the badge's tooltip (14 Dec).
           const note = document.createElement('span'); note.className = 'msg-state-note'; note.textContent = view.state;
+          badge.title = view.state;
           state.append(note);
         }
       } else {
@@ -525,10 +597,23 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
       // Long Temp paths hid the program name (24 Nov); the full text stays in the tooltip.
       appendMessageText(body, shortenWindowsPaths(view.summary));
       body.title = view.summary;
+    } else if (level !== 'technical') {
+      // 14 Dec (Ali): "ajanlar çok uzun yazıyor". The reply shows its first few plain
+      // sentences; lists, code and the rest wait one tap away under "Devamını göster".
+      const [main, rest] = typeof splitPlainReply === 'function' ? splitPlainReply(view.summary) : [view.summary, ''];
+      appendMessageText(body, main);
+      if (rest) {
+        const more = document.createElement('details'); more.className = 'msg-more';
+        const label = document.createElement('summary'); label.textContent = 'Devamını göster';
+        const full = document.createElement('div'); full.className = 'msg-more-body';
+        appendMessageText(full, rest);
+        more.append(label, full); body.append(more);
+      }
     } else {
       appendMessageText(body, view.summary);
     }
     bubble.append(body);
+    if (steps.length && !isUserMessage && typeof renderStepCard === 'function') bubble.append(renderStepCard(steps));
     if (cards.length && !isUserMessage) bubble.append(renderResultCards(cards));
     if (alert && Array.isArray(alert.actions) && !isUserMessage) {
       // Eos's security alert: the alert's own one-tap actions; the host checks the target again.
@@ -1147,16 +1232,20 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
   // One quiet line instead of a wall of expired security warnings (Ali, 13 Dec 2026).
   function syncOldAlertsBar() {
     const count = chatEl.querySelectorAll('.msg[data-old-alert="1"]').length;
-    let bar = chatEl.querySelector('.old-alerts-bar');
+    // 14 Dec: the line lives in the notice tray (js_notices), not over the chat.
+    const host = (typeof document !== 'undefined' && document.getElementById?.('noticeTrayList')) || chatEl;
+    let bar = host.querySelector('.old-alerts-bar');
     if (!count) { if (bar) bar.remove(); chatEl.classList?.remove('show-old-alerts'); return; }
     if (!bar) {
       bar = document.createElement('div'); bar.className = 'old-alerts-bar';
+      bar.dataset.quiet = '1';  // expired: listed, never counted on the bell
       const label = document.createElement('span'); label.className = 'old-alerts-text';
       const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'old-alerts-toggle';
       toggle.onclick = () => { chatEl.classList.toggle('show-old-alerts'); syncOldAlertsBar(); };
       bar.append(label, toggle);
     }
-    if (chatEl.firstChild !== bar) chatEl.prepend(bar);
+    if (host === chatEl) { if (chatEl.firstChild !== bar) chatEl.prepend(bar); }
+    else if (bar.parentNode !== host) host.append(bar);
     const shown = chatEl.classList.contains('show-old-alerts');
     bar.querySelector('.old-alerts-text').textContent = `${count} eski güvenlik uyarısı ${shown ? 'gösteriliyor' : 'gizlendi'}. Süreleri dolduğu için artık işlem yapılamaz.`;
     const toggle = bar.querySelector('.old-alerts-toggle');

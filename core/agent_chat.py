@@ -15,10 +15,12 @@ from core.model_defaults import ANTIGRAVITY_DEFAULT_MODEL
 from core.space_policy import normalize as normalize_space, space_of
 from core.conversation_store import ConversationStore
 from core.multi_agent_service import MultiAgentService, WriterDispatchError
-from core.response_style import communication_instruction, DETAIL_MARKER
+from core.response_style import communication_instruction, closing_reminder, DETAIL_MARKER
 from core.agent_character import CHARACTERS, character_instruction
 from core.team_turn import TEAM, TeamTurnMixin
-from core.agent_activity import describe_activity, kind_of
+from core.agent_activity import describe_activity, kind_of, plain_step
+
+STEP_CARD_LIMIT = 8  # rows in the chat's step card
 from core.async_snapshot import AsyncSnapshot
 from core.task_outcome import execution_outcome, group_execution_status
 
@@ -1093,8 +1095,10 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
             turn = getattr(self, "_active_turn", None) or {}
             invoked_skill = turn.get("skill") if turn.get("conversation_id") == cid else None
         cards += skill_block(invoked_skill) if invoked_skill else ""
-        return (communication_instruction(self.store.preferences()["response_detail"], request) + "\n"
-                + NORMAL_CHAT_DESKTOP_NOTICE + memory + space_rule(space_of(conv)) + mode + cards + full_prompt)
+        level = self.store.preferences()["response_detail"]
+        return (communication_instruction(level, request) + "\n"
+                + NORMAL_CHAT_DESKTOP_NOTICE + memory + space_rule(space_of(conv)) + mode + cards + full_prompt
+                + closing_reminder(level, request))
 
     # -- long-term memory (user-visible, user-deletable) --------------------
     def memory_list(self) -> list:
@@ -1849,10 +1853,16 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 metadata = {**metadata, "task_id":self._active_turn.get("turn_id"),
                             "conversation_id":cid,"project_id":self._active_turn.get("project_id")}
                 metadata['outcome'] = execution_outcome(metadata.get('status','unknown'))
-                self.store.update_message_content(cid, msg_id, content, metadata=metadata)
                 agent = metadata.get('agent') or provider
                 progress = self._active_turn.setdefault('agent_progress', {})
                 entry = progress.get(agent, {})
+                steps = entry.get('activity_steps') or []
+                if (steps and entry.get('message_id') == msg_id
+                        and metadata.get('status') in {'completed', 'failed', 'partial', 'cancelled'}):
+                    # Display only: the finished reply keeps its step card. Never evidence.
+                    metadata['steps'] = [{'text': s['done'], 'kind': s.get('kind', 'tool'), 'at': s.get('at')}
+                                         for s in steps[-STEP_CARD_LIMIT:]]
+                self.store.update_message_content(cid, msg_id, content, metadata=metadata)
                 if agent in {'codex','antigravity','claude'} and entry.get('message_id', msg_id) == msg_id:
                     progress[agent] = {**entry, 'message_id':msg_id, 'status':metadata.get('status','running'),
                                        'run_id':metadata.get('run_id'), 'updated_at':time.time()}
@@ -1872,8 +1882,20 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 return
             trail = [t for t in entry.get('activity_trail', []) if t != text][-3:] + [text]
             # 14 Dec: the kind picks each capability's own icon and motion in the chat.
-            entry.update(activity=text, activity_trail=trail, activity_at=time.time(),
+            now = time.time()
+            entry.update(activity=text, activity_trail=trail, activity_at=now,
                          activity_kind=kind_of(text), activity_trail_kinds=[kind_of(t) for t in trail])
+            # The chat's step card: plain, timed steps ("hesap.py dosyasını yazdı 12:05").
+            step = plain_step(text)
+            steps = entry.setdefault('activity_steps', [])
+            if step and (not steps or steps[-1].get('now') != step['now']):
+                steps.append({**step, 'kind': kind_of(text), 'at': now})
+                del steps[:-STEP_CARD_LIMIT]
+            # Thinking, writing the reply and a finished command are not steps of their own:
+            # the last step is then done and the card's current line says what comes next.
+            entry['activity_step_live'] = bool(step)
+            entry['activity_now'] = (step['now'] if step else
+                                     'Yanıt yazıyor…' if kind_of(text) == 'reply' else 'Düşünüyor…')
 
     def _launch_worker(self, target, args, task_id, name):
         worker = threading.Thread(target=target, args=args, name=name, daemon=True)

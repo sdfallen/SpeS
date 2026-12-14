@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import MagicMock
 
-from core.agent_activity import describe_activity, kind_of
+from core.agent_activity import describe_activity, kind_of, plain_step
 from core.agent_chat import AgentChatService
 
 
@@ -79,6 +79,38 @@ class DescribeActivityTests(unittest.TestCase):
                 self.assertEqual(kind_of(text), kind)
 
 
+class PlainStepTests(unittest.TestCase):
+    """14 Dec (Ali, design picture): steps read like "hesap.py dosyasını yazdı 12:05"."""
+
+    def test_steps_are_plain_words_in_present_and_past_tense(self):
+        cases = {
+            "Dosya yazıyor: hesap.py": ("hesap.py dosyasını yazıyor", "hesap.py dosyasını yazdı"),
+            "Dosya düzenliyor: app.py": ("app.py dosyasını düzenliyor", "app.py dosyasını düzenledi"),
+            "Dosya okuyor: a.py": ("a.py dosyasını okuyor", "a.py dosyasını okudu"),
+            "Plan çıkarıyor": ("Plan çıkarıyor", "Planı çıkardı"),
+            "Komut çalıştırıyor: python -m pytest -q": ("Testleri çalıştırıyor", "Testleri çalıştırdı"),
+            "Komut çalıştırıyor: npm test": ("Testleri çalıştırıyor", "Testleri çalıştırdı"),
+            "Komut çalıştırıyor: pip install requests": ("Gerekli paketleri kuruyor", "Gerekli paketleri kurdu"),
+            "Komut çalıştırıyor: python hesap.py": ("Programı çalıştırıyor", "Programı çalıştırdı"),
+            "Komut çalıştırıyor: godot --headless": ("Oyunu deniyor", "Oyunu denedi"),
+            "Komut çalıştırıyor: Get-ChildItem": ("Bir komut çalıştırıyor", "Bir komut çalıştırdı"),
+            "Kodda arıyor: TODO": ("Projede arıyor", "Projede aradı"),
+            "Araç kullanıyor: yeni_arac": ("Bir araç kullanıyor", "Bir araç kullandı"),
+        }
+        for text, (now, done) in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(plain_step(text), {"now": now, "done": done})
+
+    def test_commands_never_reach_the_step_text(self):
+        step = plain_step("Komut çalıştırıyor: Remove-Item -Recurse C:\\x")
+        self.assertNotIn("Remove-Item", step["now"] + step["done"])
+
+    def test_thinking_replying_and_a_finished_command_are_not_steps(self):
+        for text in ("Düşünüyor…", "Yanıt yazıyor…", "Komut bitti: ls", "", None):
+            with self.subTest(text=text):
+                self.assertIsNone(plain_step(text))
+
+
 class NoteActivityTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -98,6 +130,41 @@ class NoteActivityTests(unittest.TestCase):
         self.assertEqual(entry["activity_trail"][-1], entry["activity"])
         self.assertEqual(entry["activity_kind"], "command")
         self.assertEqual(entry["activity_trail_kinds"], ["command"] * 4)
+
+    def test_plain_timed_steps_for_the_step_card(self):
+        for command in ("python -m pytest", "python -m pytest", "python hesap.py"):
+            self.chat._note_activity("m1", "codex", codex({"type": "item.started", "item": {"type": "command_execution", "command": command}}))
+        entry = self.chat._active_turn["agent_progress"]["codex"]
+        self.assertEqual([s["now"] for s in entry["activity_steps"]], ["Testleri çalıştırıyor", "Programı çalıştırıyor"])
+        self.assertEqual(entry["activity_steps"][0]["done"], "Testleri çalıştırdı")
+        self.assertTrue(all(isinstance(s["at"], float) for s in entry["activity_steps"]))
+        self.assertEqual(entry["activity_now"], "Programı çalıştırıyor")
+        self.assertTrue(entry["activity_step_live"])
+        self.chat._note_activity("m1", "codex", codex({"type": "item.started", "item": {"type": "reasoning"}}))
+        self.assertFalse(entry["activity_step_live"])
+        self.assertEqual(entry["activity_now"], "Düşünüyor…")
+        self.assertEqual(len(entry["activity_steps"]), 2)
+
+    def test_step_card_keeps_only_the_last_eight(self):
+        for i in range(12):
+            self.chat._note_activity("m1", "codex", codex({"type": "item.started", "item": {"type": "file_change", "changes": [{"path": f"/p/f{i}.py", "kind": "add"}]}}))
+        steps = self.chat._active_turn["agent_progress"]["codex"]["activity_steps"]
+        self.assertEqual(len(steps), 8)
+        self.assertEqual(steps[-1]["now"], "f11.py dosyasını düzenliyor")
+
+    def test_finished_reply_keeps_its_step_card_in_display_metadata(self):
+        self.chat._note_activity("m1", "codex", codex({"type": "item.started", "item": {"type": "command_execution", "command": "pytest"}}))
+        self.chat._active_turn.update(conversation_id="c1", turn_id="t1")
+        store = MagicMock()
+        self.chat.store = store
+        self.chat._is_turn_cancelled = lambda _mid: False
+        self.chat._publish_run_update("c1", "m1", "Bitti.", {"agent": "codex", "status": "completed"})
+        meta = store.update_message_content.call_args.kwargs["metadata"]
+        self.assertEqual(meta["steps"], [{"text": "Testleri çalıştırdı", "kind": "command",
+                                          "at": self.chat._active_turn["agent_progress"]["codex"]["activity_steps"][0]["at"]}])
+        store.reset_mock()
+        self.chat._publish_run_update("c1", "m1", "Sürüyor", {"agent": "codex", "status": "running"})
+        self.assertNotIn("steps", store.update_message_content.call_args.kwargs["metadata"])
 
     def test_other_message_stopped_turn_or_unknown_agent_change_nothing(self):
         run = codex({"type": "turn.started"})

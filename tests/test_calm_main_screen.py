@@ -110,6 +110,84 @@ class SoftGlassTests(unittest.TestCase):
         self.assertIn("body.low-spec .stage::before", floating)
 
 
+class WorkScreenAsDesignedTests(unittest.TestCase):
+    """14 Dec 2026 (Ali, with the design picture): step card, short replies, notices under the bell."""
+
+    def setUp(self):
+        self.css = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
+
+    def test_notices_wait_in_the_tray_not_over_the_chat(self):
+        topbar = SHELL_MARKUP[SHELL_MARKUP.index('<header class="topbar'):SHELL_MARKUP.index('</header>')]
+        self.assertIn('id="btnNotices"', topbar)
+        self.assertIn('id="noticeCount"', topbar)
+        tray = SHELL_MARKUP[SHELL_MARKUP.index('id="noticeTray"'):SHELL_MARKUP.index('id="noticeEmpty"')]
+        dock = SHELL_MARKUP[SHELL_MARKUP.index('<div class="dock">'):SHELL_MARKUP.index('id="composer"')]
+        for element_id in ("envHealth", "resumeCard", "securityBanner", "writerRecoveryPanel", "repairChip"):
+            with self.subTest(element_id=element_id):
+                self.assertEqual(SHELL_MARKUP.count(f'id="{element_id}"'), 1)
+                self.assertIn(f'id="{element_id}"', tray)
+                self.assertNotIn(f'id="{element_id}"', dock)
+        # Stop controls never move into a tray.
+        self.assertNotIn('id="btnCancel"', tray)
+        self.assertNotIn('id="btnDesktopTaskStop"', tray)
+        self.assertIn('.notice-tray { position: absolute;', self.css)
+        self.assertIn('.notice-tray[hidden] { display: none; }', self.css)
+        self.assertIn("document.getElementById?.('noticeTrayList')", APPLICATION_JS)
+
+    @unittest.skipUnless(shutil.which("node"), "node")
+    def test_bell_counts_visible_notices_and_ignores_expired_ones(self):
+        code = r"""
+const assert=require('node:assert/strict');
+const mk=(id,tone,hidden)=>({id,hidden,dataset:{},querySelector:()=>tone?{dataset:{tone}}:null});
+const list={children:[mk('envHealth','warn',false),mk('resumeCard','info',false),mk('securityBanner','fail',true)],
+  querySelector:()=>null};
+const btn={dataset:{},title:'',attrs:{},listeners:{},classList:{_s:new Set(),toggle(c,on){on?this._s.add(c):this._s.delete(c)},remove(c){this._s.delete(c)},contains(c){return this._s.has(c)}},
+  addEventListener(t,f){this.listeners[t]=f},setAttribute(k,v){this.attrs[k]=v},contains:()=>false,focus(){}};
+const tray={hidden:true,contains:()=>false};const count={hidden:true,textContent:''};const empty={hidden:false};
+const els={btnNotices:btn,noticeTray:tray,noticeTrayList:list,noticeCount:count,noticeEmpty:empty};
+global.document={getElementById:id=>els[id]||null,addEventListener(){},documentElement:{}};
+global.getComputedStyle=()=>({display:'block'});
+""" + _js("  const noticeBtn = document.getElementById('btnNotices');", "  syncNotices();\n") + r"""
+syncNotices();
+assert.equal(btn.dataset.count,'2');assert.equal(btn.dataset.tone,'warn');assert.equal(count.textContent,'2');
+assert.equal(count.hidden,false);assert.equal(empty.hidden,true);assert.ok(btn.classList.contains('has-new'));
+list.children[2].hidden=false;syncNotices();
+assert.equal(btn.dataset.count,'3');assert.equal(btn.dataset.tone,'fail');
+btn.listeners.click({stopPropagation(){}});assert.equal(tray.hidden,false);assert.ok(!btn.classList.contains('has-new'));
+list.children.push({hidden:false,dataset:{quiet:'1'},querySelector:()=>null});   // expired alerts: listed, not counted
+syncNotices();assert.equal(btn.dataset.count,'3');
+for(const c of list.children)c.hidden=true;syncNotices();
+assert.equal(count.hidden,true);assert.equal(btn.dataset.tone,'');
+"""
+        result = _node(code)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_step_card_and_short_reply_styles(self):
+        layer = self.css[self.css.index("Work screen as designed (14 Dec 2026"):]
+        for rule in ('.step-card {', '.agent-step[data-state="now"]', 'animation: spes-step-spin 1s linear infinite',
+                     '.agent-step-ck', '.agent-step.is-new', '.msg-more > summary',
+                     'body:not(.detail-technical) .msg-state-note { display: none; }',
+                     'body.low-spec .step-card .agent-live-gem::before { animation: none;'):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, layer)
+        self.assertIn("'Devamını göster'", APPLICATION_JS)
+
+    def test_replies_are_signed_with_the_agent_name(self):
+        self.assertIn("const TEAM_PERSONA = {claude: 'Fatum', codex: 'Fides', antigravity: 'Eos'};", APPLICATION_JS)
+        self.assertNotIn("'ANTIGRAVITY'", APPLICATION_JS)
+
+
+class ShortReplyInstructionTests(unittest.TestCase):
+    def test_short_mode_keeps_code_lists_and_steps_out_of_the_main_reply(self):
+        from core.response_style import communication_instruction, closing_reminder, DETAIL_MARKER
+        text = communication_instruction("short")
+        self.assertIn("programcı olmayan biri okuyacak", text)
+        self.assertIn("saatli adım kartında", text)
+        self.assertIn(DETAIL_MARKER, closing_reminder("short"))
+        self.assertEqual(closing_reminder("technical"), "")
+        self.assertEqual(closing_reminder("short", "kapsamlı rapor hazırla"), "")
+
+
 @unittest.skipUnless(shutil.which("node"), "node")
 class CalmBehaviourTests(unittest.TestCase):
     def test_limit_panel_shows_each_window_with_its_own_reset(self):

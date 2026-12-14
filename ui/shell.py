@@ -53,6 +53,7 @@ _SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
 <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5s1.2-6.1 3.6-8.5Z"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
 <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></symbol>
 </defs></svg>"""
 
@@ -123,6 +124,8 @@ SHELL_MARKUP = r"""
         <span class="limit-chip" id="limitClaude" data-agent="claude" data-state="unknown" tabindex="0"><span class="limit-name">Fatum</span><span class="limit-meter" aria-hidden="true"><b></b></span><span class="limit-value">—</span></span>
         <span class="limit-chip" id="limitAgy" data-agent="antigravity" data-state="unknown" tabindex="0"><span class="limit-name">Eos</span><span class="limit-meter" aria-hidden="true"><b></b></span><span class="limit-value">—</span></span>
       </div>
+      <!-- 14 Dec (Ali): notices no longer sit over the chat; they wait here with a count. -->
+      <button type="button" class="icon-btn notice-btn" id="btnNotices" title="Bildirimler" aria-label="Bildirimler" aria-controls="noticeTray" aria-expanded="false" data-count="0">@@i:bell@@<span class="notice-count" id="noticeCount" hidden></span></button>
       <button type="button" class="icon-btn team-panel-btn space-work-only" id="btnTeamPanel" title="Ekip panelini gizle" aria-label="Ekip paneli" aria-controls="crew" aria-pressed="true">@@i:agents@@</button>
       <div class="status-pill offline" id="statusPill"><span class="dot" aria-hidden="true"></span><span id="statusText">Bağlanıyor</span></div>
       <span class="squad-badge" id="squadBadge" title="Squad mesajlaşma altyapısı">Squad: Kontrol ediliyor</span>
@@ -135,9 +138,50 @@ SHELL_MARKUP = r"""
       </div>
     </header>
 
-    <details id="writerRecoveryPanel" class="notice-panel" hidden>
+    <section class="notice-tray" id="noticeTray" aria-label="Bildirimler" hidden>
+      <div class="notice-tray-head"><strong>Bildirimler</strong><button type="button" class="icon-btn" id="btnNoticesClose" title="Kapat" aria-label="Bildirimleri kapat">@@i:close:sm@@</button></div>
+      <div class="notice-tray-list" id="noticeTrayList">
+        <details id="writerRecoveryPanel" class="notice-panel" hidden>
       <summary>Kesilen yazıcı görevi — inceleme gerekli</summary><div id="writerRecoveryBody"></div>
     </details>
+            <section class="env-health" id="securityBanner" data-status="blocked" aria-label="Güvenlik uyarısı" hidden>
+              <div class="env-health-head">
+                <span class="msg-badge" id="securityBannerBadge" data-tone="fail"><i class="msg-badge-icon" aria-hidden="true"></i><span id="securityBannerTitle" role="alert">Yüksek güvenlik uyarısı</span></span>
+                <button type="button" class="env-health-btn" id="securityBannerOpen">Eos · Güvenlik'i aç</button>
+              </div>
+            </section>
+            <section class="env-health resume-card space-work-only" id="resumeCard" aria-label="Kaldığım yerden devam et" hidden>
+              <div class="env-health-head resume-card-head">
+                <span class="msg-badge" data-tone="info"><i class="msg-badge-icon" aria-hidden="true"></i><span>Kaldığım yerden devam et</span></span>
+                <span class="resume-card-scope" id="resumeCardScope"></span>
+              </div>
+              <div class="resume-card-body">
+                <strong class="resume-card-goal" id="resumeCardGoal"></strong>
+                <div class="resume-card-meta" id="resumeCardMeta"></div>
+                <div class="resume-card-note" id="resumeCardNote" hidden></div>
+              </div>
+              <div class="resume-card-actions">
+                <button type="button" class="env-health-btn" id="resumeCardPrimary">Kaldığı yerden devam et</button>
+                <button type="button" class="env-health-btn" id="resumeCardOpenChat">Sohbeti aç</button>
+                <button type="button" class="env-health-btn" id="resumeCardOpenFolder">Klasörü aç</button>
+                <button type="button" class="env-health-btn" id="resumeCardDismiss">Gizle</button>
+              </div>
+            </section>
+            <section class="env-health" id="envHealth" data-status="ok" aria-label="Ortam sağlık kontrolü" hidden>
+              <div class="env-health-head">
+                <span class="msg-badge" id="envHealthBadge" data-tone="warn"><i class="msg-badge-icon" aria-hidden="true"></i><span id="envHealthTitle" role="status">Ortamda uyarı var</span></span>
+                <button type="button" class="env-health-btn" id="envHealthToggle" aria-expanded="false" aria-controls="envHealthList">Ayrıntılar</button>
+                <button type="button" class="env-health-btn" id="envHealthRecheck">Yeniden kontrol et</button>
+              </div>
+              <ul class="env-health-list" id="envHealthList" hidden></ul>
+            </section>
+            <div class="repair-chip" id="repairChip" data-status="ready" hidden>
+              <span class="msg-badge" id="repairChipBadge" data-tone="ok"><i class="msg-badge-icon" aria-hidden="true"></i><span id="repairChipText" role="status">Onarım planı hazır</span></span>
+              <button type="button" class="env-health-btn" id="repairChipClear">Kaldır</button>
+            </div>
+      </div>
+      <p class="notice-empty" id="noticeEmpty">Yeni bildirim yok.</p>
+    </section>
 
     <div class="desktop-task-bar" id="desktopTaskBar" data-state="normal">
       <div class="desktop-task-copy" aria-live="polite">
@@ -296,41 +340,6 @@ SHELL_MARKUP = r"""
                 <button type="button" class="env-health-btn" id="rpPreviewBtn">Önizle</button>
                 <button type="button" class="env-health-btn rp-primary" id="rpRegister" disabled>Onayla ve kaydet</button>
               </div>
-            </section>
-            <div class="repair-chip" id="repairChip" data-status="ready" hidden>
-              <span class="msg-badge" id="repairChipBadge" data-tone="ok"><i class="msg-badge-icon" aria-hidden="true"></i><span id="repairChipText" role="status">Onarım planı hazır</span></span>
-              <button type="button" class="env-health-btn" id="repairChipClear">Kaldır</button>
-            </div>
-            <section class="env-health" id="securityBanner" data-status="blocked" aria-label="Güvenlik uyarısı" hidden>
-              <div class="env-health-head">
-                <span class="msg-badge" id="securityBannerBadge" data-tone="fail"><i class="msg-badge-icon" aria-hidden="true"></i><span id="securityBannerTitle" role="alert">Yüksek güvenlik uyarısı</span></span>
-                <button type="button" class="env-health-btn" id="securityBannerOpen">Eos · Güvenlik'i aç</button>
-              </div>
-            </section>
-            <section class="env-health resume-card space-work-only" id="resumeCard" aria-label="Kaldığım yerden devam et" hidden>
-              <div class="env-health-head resume-card-head">
-                <span class="msg-badge" data-tone="info"><i class="msg-badge-icon" aria-hidden="true"></i><span>Kaldığım yerden devam et</span></span>
-                <span class="resume-card-scope" id="resumeCardScope"></span>
-              </div>
-              <div class="resume-card-body">
-                <strong class="resume-card-goal" id="resumeCardGoal"></strong>
-                <div class="resume-card-meta" id="resumeCardMeta"></div>
-                <div class="resume-card-note" id="resumeCardNote" hidden></div>
-              </div>
-              <div class="resume-card-actions">
-                <button type="button" class="env-health-btn" id="resumeCardPrimary">Kaldığı yerden devam et</button>
-                <button type="button" class="env-health-btn" id="resumeCardOpenChat">Sohbeti aç</button>
-                <button type="button" class="env-health-btn" id="resumeCardOpenFolder">Klasörü aç</button>
-                <button type="button" class="env-health-btn" id="resumeCardDismiss">Gizle</button>
-              </div>
-            </section>
-            <section class="env-health" id="envHealth" data-status="ok" aria-label="Ortam sağlık kontrolü" hidden>
-              <div class="env-health-head">
-                <span class="msg-badge" id="envHealthBadge" data-tone="warn"><i class="msg-badge-icon" aria-hidden="true"></i><span id="envHealthTitle" role="status">Ortamda uyarı var</span></span>
-                <button type="button" class="env-health-btn" id="envHealthToggle" aria-expanded="false" aria-controls="envHealthList">Ayrıntılar</button>
-                <button type="button" class="env-health-btn" id="envHealthRecheck">Yeniden kontrol et</button>
-              </div>
-              <ul class="env-health-list" id="envHealthList" hidden></ul>
             </section>
             <div class="thinking-row" id="thinkingRow">
         <div class="thinking-dots" aria-hidden="true"><div class="d"></div><div class="d"></div><div class="d"></div></div>
@@ -753,5 +762,5 @@ for _name, _size in (("stop", "sm"), ("plus", "md"), ("search", "md"), ("sidebar
                      ("mic", "md"), ("send", "md"), ("camera", "md"), ("chip", "md"), ("windows", "md"),
                      ("spark", "md"), ("eye", "md"), ("agents", "md"), ("phone", "md"), ("wave", "md"),
                      ("volume", "md"), ("shield", "md"), ("trash", "md"), ("globe", "md"), ("windows", "sm"),
-                     ("clip", "md"), ("gear", "md"), ("gear", "sm"), ("chevron", "sm")):
+                     ("clip", "md"), ("gear", "md"), ("gear", "sm"), ("chevron", "sm"), ("bell", "md")):
     SHELL_MARKUP = SHELL_MARKUP.replace(f"@@i:{_name}:{_size}@@", _icon(_name, _size)).replace(f"@@i:{_name}@@", _icon(_name))

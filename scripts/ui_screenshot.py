@@ -63,11 +63,21 @@ def sample_data(now: float) -> dict:
     messages += [
         {"id": "u1", "role": "user", "sender": "user", "content": "Bana basit bir hesap makinesi programı yap.",
          "timestamp": now - 300, "status": "completed", "metadata": {}},
-        {"id": "b1", "role": "assistant", "sender": "antigravity", "status": "completed", "timestamp": now - 240,
-         "content": ("Tamam. Önce kısa bir plan çıkardım, şimdi yazıyorum. Bitince kendim deneyip sonucu söyleyeceğim."
-                     "\n---TEKNIK_AYRINTILAR---\nhesap.py oluşturuldu; pytest -q: 4 passed"),
-         "metadata": {}},
+        {"id": "b1", "role": "assistant", "sender": "antigravity", "status": "running", "timestamp": now - 240,
+         "content": "Tamam. Önce kısa bir plan çıkardım, şimdi yazıyorum. Bitince kendim deneyip sonucu söyleyeceğim.",
+         "metadata": {"agent": "antigravity", "status": "running"}},
     ]
+    # 14 Dec (design picture): Eos is at work, its steps in the timed step card.
+    steps = [
+        {"now": "Plan çıkarıyor", "done": "Planı çıkardı", "kind": "plan", "at": now - 230},
+        {"now": "hesap.py dosyasını yazıyor", "done": "hesap.py dosyasını yazdı", "kind": "write", "at": now - 170},
+        {"now": "Dört işlem için testleri yazıyor", "done": "Dört işlem için testleri yazdı", "kind": "write", "at": now - 110},
+        {"now": "Testleri çalıştırıyor", "done": "Testleri çalıştırdı", "kind": "command", "at": now - 20},
+    ]
+    progress = {"antigravity": {"message_id": "b1", "status": "running", "activity": "Komut çalıştırıyor: python -m pytest -q",
+                                "activity_kind": "command", "activity_now": "Testleri çalıştırıyor",
+                                "activity_step_live": True, "activity_steps": steps,
+                                "activity_trail": [], "activity_trail_kinds": []}}
     conversation = {"id": "c1", "title": "Hesap makinesi programı", "space": "work", "agent": "antigravity",
                     "project_id": "calc", "permission_level": "full", "messages": messages, "models": {}}
     conversations = [
@@ -79,7 +89,20 @@ def sample_data(now: float) -> dict:
         "chat_status": {"status": "ok", "data": {
             "preferences": {"response_detail": "short", "permission_level": "full"},
             "projects": [{"id": "calc", "name": "Hesap makinesi", "path": "C:\\Projeler\\hesap"}],
-            "conversations": conversations, "active_conversation": conversation, "agents": {}}},
+            "conversations": conversations, "active_conversation": conversation, "agents": {},
+            "active_turn": {"status": "running", "conversation_id": "c1", "message_id": "b1"},
+            # Notices Ali saw over the chat (14 Dec); they now wait in the tray under the bell.
+            "environment_health": {"status": "warn", "diagnostics": {"age_seconds": 5}, "checks": [
+                {"id": "python", "status": "warn", "summary_tr": "Python için Microsoft Store kısayolu bulundu.",
+                 "fix_tr": "Python'u python.org sitesinden kurun."}]},
+            "resume_card": {"job_id": "j1", "goal": "Faturaları Excel'e topla", "done_count": 2, "total_count": 5,
+                            "next_step": {"title": "Tabloyu biçimlendir"}, "can_resume": True,
+                            "project_name": "Hesap makinesi", "conversation_title": "Faturaları Excel'e topla",
+                            "conversation_id": "c2"},
+            "security_banner": {"visible": True, "conversation_id": "c3", "count": 1,
+                                "latest": {"title": "İmzasız bir program açılışa eklendi"}}}},
+        "chat_poll": {"status": "ok", "data": {"active": True, "agent_progress": progress, "messages": messages,
+                                               "metadata": {"progress_step": "Eos çalışıyor"}}},
         "agent_limits": {"status": "ok", "data": {
             "codex": {"five_hour": 41, "week": 6, "resets_at": now + 2 * hour, "week_resets_at": now + 5 * 24 * hour,
                       "source": "codex-session", "state": "ok"},
@@ -112,6 +135,10 @@ setTimeout(() => {
   document.querySelectorAll('.signature-intro, .intro-overlay, #introOverlay').forEach(el => el.remove());
   window.dispatchEvent(new Event('pywebviewready'));
 }, 30);
+// One picture with the notice tray open (?open=notices).
+if (location.search.includes('open=notices')) {
+  setTimeout(() => document.getElementById('btnNotices')?.click(), 3000);
+}
 </script>
 """
 
@@ -143,15 +170,16 @@ def main(argv: list[str] | None = None) -> int:
         print("No Chrome or Edge found; wrote only", page, file=sys.stderr)
         return 2
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    for width, height in SIZES:
-        shot = out / f"spes-{width}x{height}.png"
+    for width, height, variant in [(w, h, "") for w, h in SIZES] + [(SIZES[0][0], SIZES[0][1], "notices")]:
+        shot = out / (f"spes-{width}x{height}-{variant}.png" if variant else f"spes-{width}x{height}.png")
+        url = page.as_uri() + (f"?open={variant}" if variant else "")
         with tempfile.TemporaryDirectory(prefix="spes-shot-", ignore_cleanup_errors=True) as prof:
             subprocess.run(
                 [browser, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
                  "--disable-extensions", "--disable-background-networking", "--disable-sync",
                  "--disable-component-update", "--hide-scrollbars", "--mute-audio",
                  "--virtual-time-budget=6000", f"--window-size={width},{height}",
-                 f"--user-data-dir={prof}", f"--screenshot={shot}", page.as_uri()],
+                 f"--user-data-dir={prof}", f"--screenshot={shot}", url],
                 capture_output=True, timeout=120, creationflags=flags, check=False,
             )
         print(shot if shot.is_file() else f"missing: {shot}")
