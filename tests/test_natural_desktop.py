@@ -1,3 +1,4 @@
+import os
 import base64
 import json
 from pathlib import Path
@@ -542,6 +543,7 @@ class NaturalTaskTests(unittest.TestCase):
         self.assertEqual(session, self.broker.status()["id"])
         self.assertEqual(self.backend.actions, [])
 
+    @unittest.skipUnless(os.name == "nt", "Windows game window focus")
     def test_warband_game_window_still_revokes_on_focus_loss(self):
         self.task.warband = Mock()
         self.backend.target["exe"] = r"C:\\Game\\mb_warband.exe"

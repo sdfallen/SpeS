@@ -140,6 +140,7 @@ class ManagedPythonTests(unittest.TestCase):
         self.assertEqual(mp.published(), fresh)
         self.assertNotIn("unproven", json.loads((self.root / "installed.json").read_text(encoding="utf-8"))["python"])
 
+    @unittest.skipUnless(os.name == "nt", "Managed Python is the Windows embeddable runtime")
     def test_ref_a_failed_runtime_is_not_selected_through_path(self):
         old = Path(self.install()["executable"])
         self.download = self.offline
@@ -156,6 +157,7 @@ class ManagedPythonTests(unittest.TestCase):
         with patch.dict(os.environ, {"PATH": str(old.parent), "PATHEXT": ".EXE"}):
             self.assertIsNone(mp.interpreter())
 
+    @unittest.skipUnless(os.name == "nt", "Managed Python is the Windows embeddable runtime")
     def test_refenv_an_agents_environment_never_reaches_a_failed_runtime(self):
         old = Path(self.install()["executable"])
         self.download = self.offline
@@ -186,6 +188,7 @@ class ManagedPythonTests(unittest.TestCase):
         self.assertEqual(parts[0], str(exe.parent))
         self.assertEqual(parts.count(str(exe.parent)), 1)  # the inherited copy is dropped, the chosen one stays
 
+    @unittest.skipUnless(os.name == "nt", "Managed Python is the Windows embeddable runtime")
     def test_refagy_an_agent_that_built_no_environment_still_never_reaches_a_failed_runtime(self):
         old = Path(self.install()["executable"])
         self.download = self.offline
@@ -606,6 +609,7 @@ class ManagedPythonTests(unittest.TestCase):
                                                  cancelled=lambda: True))
         self.assertFalse((project / ".venv").exists())
 
+    @unittest.skipUnless(os.name == "nt", "Managed Python is the Windows embeddable runtime")
     def test_v3_every_agents_start_environment_gets_the_project_venv(self):
         self.install()
         project = Path(self.tmp.name) / "ajan"
