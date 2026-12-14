@@ -289,7 +289,8 @@ class MobileGateway:
         return {"conversation_id": (result or {}).get("conversation_id"), "accepted": True}
 
     def stop_work(self):
-        return self._chat().cancel_active()
+        # The phone's Stop is the user's Stop: a running long job ends too (14 Dec).
+        return self._chat().cancel_active(end_jobs=True)
 
     def voice(self, text, front=None):
         """Voice mode: a fast spoken answer from the visible state, or the question goes to the team."""

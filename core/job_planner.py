@@ -250,8 +250,12 @@ class JobPlannerMixin:
             f"Ekip {info['next_step']}. adımdan ({info['next_title']}) yeniden devam ediyor."))
 
     def _active_job_in(self, cid):
+        # "created": the job is still taking its first backup (minutes for a big project); a typed
+        # "durdur" then must reach the job, not start an ordinary chat turn (14 Dec).
         return next((j for j in self._jobs().values() if j.ledger.data.get("conversation_id") == cid
-                     and j.ledger.data["status"] in {"running", "waiting_limit", "paused"}), None)
+                     and (j.ledger.data["status"] in {"running", "waiting_limit", "paused"}
+                          or (j.ledger.data["status"] == "created" and j.thread is not None
+                              and j.thread.is_alive()))), None)
 
     def _job_conversation_message(self, conv, text, job) -> dict:
         from core.job_intent import job_message_kind

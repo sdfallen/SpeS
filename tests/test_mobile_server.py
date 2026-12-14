@@ -68,8 +68,9 @@ class FakeChat:
         self.sent.append((text, kwargs))
         return {"conversation_id": "c1"}
 
-    def cancel_active(self):
+    def cancel_active(self, end_jobs=False):
         self.cancelled += 1
+        self.end_jobs = end_jobs
         return {"stopped": True}
 
     def status(self):
@@ -392,6 +393,7 @@ class MobileGatewayTests(unittest.TestCase):
         with self.request("/api/stop", token=self.gateway.token, payload={}) as response:
             self.assertEqual(json.loads(response.read())["data"], {"stopped": True})
         self.assertEqual(self.chat.cancelled, 1)
+        self.assertTrue(self.chat.end_jobs)  # the phone's Stop ends a running long job too (14 Dec)
 
     def test_pairing_code_is_single_use_and_dies_after_wrong_guesses(self):
         code, expires_in = self.gateway.pairing_code()
