@@ -13,6 +13,8 @@ for relative in ('workspace.css', 'branding/spes-mark.ico', 'branding/spes-mark.
                  'bin/SQUAD-PROVENANCE.json'):
     asset = root/'assets'/relative
     datas.append((str(asset), 'assets/' + str(Path(relative).parent).replace('\\', '/')))
+# Gamedev notes for game jobs (Apache-2.0; LICENSE, NOTICE and SOURCE.md ship with them; no scripts).
+datas.append((str(root/'third_party/gamedev_skills'), 'third_party/gamedev_skills'))
 binaries = []
 hiddenimports = ['openai', 'psutil', 'PIL', 'PIL.Image', 'PIL.ImageDraw', 'PIL.ImageFont', 'pyautogui', 'pywinauto', 'pywinauto.controls.uia_controls', 'pywinauto.controls.win32_controls', 'dotenv', 'mss', 'pyperclip', 'pynput', 'tkinter', 'webview', 'clr', 'webview.platforms.edgechromium', 'webview.platforms.winforms', 'speech_recognition', 'pyaudio', 'pyttsx3', 'pyttsx3.drivers', 'pyttsx3.drivers.sapi5', 'voice_system', 'screen_vision', 'memory_system', 'advanced_controller', 'system_controller', 'assistant', 'mobile_server', 'config', 'logger', 'main', 'gui', 'core.agent_chat', 'core.conversation_store', 'core.multi_agent_service', 'core.antigravity_runtime', 'core.codex_runtime', 'core.atomic_json', 'core.project_registry', 'core.process_tree', 'core.workspace_checkpoint', 'core.screen_overlay']
 hiddenimports += ['core.cli_installer', 'core.onboarding', 'core.gemini_runtime', 'core.low_spec_optimizer']
