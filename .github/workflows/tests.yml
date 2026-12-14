@@ -43,3 +43,34 @@ jobs:
         run: python -B scripts/check_gui_javascript.py
       - name: Run offline regression suite
         run: python -B scripts/run_safe_tests.py
+
+  # macOS (Apple silicon). Information only for now: SpeS still has Windows-only parts
+  # (see the Mac plan), so a red result here does not block a merge. Windows stays the gate.
+  safe-tests-macos:
+    runs-on: macos-14
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+      - name: Compile Python sources
+        run: python -B scripts/check_python_syntax.py
+      - name: Parse embedded JavaScript
+        run: python -B scripts/check_gui_javascript.py
+      - name: Run offline regression suite
+        run: python -B scripts/run_safe_tests.py
