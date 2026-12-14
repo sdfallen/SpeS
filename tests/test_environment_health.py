@@ -122,7 +122,8 @@ class EnvironmentHealthContractTests(unittest.TestCase):
         self.assertEqual(by_id["python"]["status"], "warn")
         self.assertEqual(res["status"], "warn")
 
-    def test_squad_unconnected_blocks_collaboration_and_desktop_but_warns_single_agent(self):
+    def test_broken_squad_blocks_only_desktop_and_warns_collaboration_and_single_agent(self):
+        # A Birlikte turn goes on without Squad; only a desktop task refuses to start (14 Dec).
         py_exe = r"C:\Users\LENAVO\AppData\Local\Programs\Python\Python313\python.exe"
         runner, _ = _fake_runner(python_out=f"{py_exe}\n3.13.17\n")
         which = lambda name: py_exe if name == "python" else r"C:\Program Files\Git\cmd\git.exe"
@@ -131,8 +132,8 @@ class EnvironmentHealthContractTests(unittest.TestCase):
         collab_res = environment_health.check(
             self.root, mode="collaboration", agents=agents, runner=runner, which_fn=which, force=True
         )
-        self.assertEqual(self._by_id(collab_res)["squad"]["status"], "blocked")
-        self.assertEqual(collab_res["status"], "blocked")
+        self.assertEqual(self._by_id(collab_res)["squad"]["status"], "warn")
+        self.assertEqual(collab_res["status"], "warn")
 
         desk_res = environment_health.check(
             self.root, mode="codex", desktop=True, agents=agents, runner=runner, which_fn=which, force=True
@@ -145,6 +146,26 @@ class EnvironmentHealthContractTests(unittest.TestCase):
         )
         self.assertEqual(self._by_id(single_res)["squad"]["status"], "warn")
         self.assertEqual(single_res["status"], "warn")
+        for res in (collab_res, desk_res, single_res):
+            # SpeS is for non-programmers: the fix never asks for a terminal command.
+            self.assertNotIn("squad init", self._by_id(res)["squad"]["fix_tr"])
+
+    def test_squad_not_set_up_yet_is_not_a_blocker(self):
+        # Live 14 Dec: a new game folder (only .git) showed "Görev başlatılamaz: Squad bağlı
+        # değil" while the team was already working. The status poll is read-only and SpeS
+        # sets the workspace up itself when a task needs it, so this is not a problem to show.
+        py_exe = r"C:\Users\LENAVO\AppData\Local\Programs\Python\Python313\python.exe"
+        runner, _ = _fake_runner(python_out=f"{py_exe}\n3.13.17\n")
+        which = lambda name: py_exe if name == "python" else r"C:\Program Files\Git\cmd\git.exe"
+        agents = _ready_agents()
+        # Exactly what MultiAgentService.status() reports for such a project (SquadAdapter.status()).
+        agents["squad"] = {"installed": True, "initialized": False, "error": ""}
+        for kwargs in ({"mode": "collaboration"}, {"mode": "codex", "desktop": True}, {"mode": "codex"}):
+            with self.subTest(**kwargs):
+                res = environment_health.check(self.root, agents=agents, runner=runner, which_fn=which,
+                                               force=True, **kwargs)
+                self.assertEqual(self._by_id(res)["squad"]["status"], "ok")
+                self.assertEqual(res["status"], "ok")
 
     def test_git_missing_blocks_writer_and_warns_read_only_and_non_repo_warns(self):
         py_exe = r"C:\Users\LENAVO\AppData\Local\Programs\Python\Python313\python.exe"
@@ -286,7 +307,8 @@ class EnvironmentHealthContractTests(unittest.TestCase):
         self.assertIsNone(by_id["antigravity_cli"]["evidence"].get("ready"))
         self.assertIn("henüz okunmadı", by_id["codex_cli"]["summary_tr"])
         self.assertIn("henüz okunmadı", by_id["antigravity_cli"]["summary_tr"])
-        self.assertEqual(res["status"], "blocked")  # squad is missing in collaboration mode -> blocked
+        # Squad that cannot start warns in collaboration mode; it no longer blocks (14 Dec).
+        self.assertEqual(by_id["squad"]["status"], "warn")
         # None of the subprocess calls may be codex or agy probes.
         for cmd in calls:
             self.assertNotIn(Path(cmd[0]).stem.lower(), {"codex", "antigravity", "agy"})

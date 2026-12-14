@@ -567,14 +567,29 @@ def _check_squad(
             str(info.get("message") or "Squad durumu henüz doğrulanmadı."),
             evidence,
         )
-    requires_squad = (mode == "collaboration") or bool(desktop)
-    status = "blocked" if requires_squad else "warn"
+    if installed and not err and not initialized:
+        # 14 Dec (live, new game folder with only .git): the status poll is read-only, so a
+        # project whose Squad workspace was never needed yet read as "not connected" and the
+        # card said the task could not start while the team was already working. SpeS sets
+        # the workspace up itself the first time a Birlikte or desktop task needs it; team
+        # turns do not use it at all. Nothing for the user to do, so nothing to show.
+        return _make_check(
+            "squad",
+            "ok",
+            "Squad ilk gerektiğinde SpeS tarafından kendiliğinden hazırlanır.",
+            "",
+            str(info.get("message") or "Squad çalışma alanı henüz oluşturulmadı."),
+            evidence,
+        )
+    # A desktop task refuses to start without Squad (core.natural_desktop); a Birlikte turn
+    # goes on without it, so there it is only a warning. The fix never asks for a terminal.
+    status = "blocked" if desktop else "warn"
     summary = (
-        "Squad bağlı değil; Birlikte modu ve masaüstü görevleri Squad gerektirir."
-        if requires_squad
-        else "Squad bu projede henüz hazır değil (tek ajan sohbeti çalışabilir)."
+        "Squad çalışmıyor; masaüstü görevleri Squad gerektirir."
+        if desktop
+        else "Squad çalışmıyor; ajanlar yine çalışır ama ortak mesaj kaydı tutulmaz."
     )
-    fix = "Projeyi yeniden seçin veya proje klasöründe 'squad init' çalıştırıp 'Yeniden kontrol et'e basın."
+    fix = "'Yeniden kontrol et'e basın; sürerse SpeS'i kapatıp yeniden açın."
     detail = err or str(info.get("message") or "Squad çalışma alanı (.squad/messages.db) hazır değil.")
     return _make_check("squad", status, summary, fix, detail, evidence)
 
