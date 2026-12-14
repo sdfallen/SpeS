@@ -1593,9 +1593,17 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
             "agent": "collaboration",
         }
 
-    def cancel_active(self, conversation_id=None) -> dict:
+    def cancel_active(self, conversation_id=None, *, end_jobs: bool = False) -> dict:
         # Ücretsiz sohbet (Fides FS2): Stop in a free conversation ends its round and nothing else;
         # a global Stop ends free rounds too.
+        if end_jobs and not (conversation_id and self._is_free_cid(conversation_id)):
+            # 14 Dec (Ali, live): the user's Stop (the chat's button, the phone) ended only the long
+            # job's current turn; the job took it as a failed attempt and sent the next one. The
+            # job is stopped first so it starts no new turn, then its running turn is cancelled.
+            # Internal callers (close(), the job's own wait) leave end_jobs off: closing must keep
+            # an auto-resume job resumable.
+            stopped = self._stop_jobs_for_user_stop()
+            return {**self.cancel_active(conversation_id), "stopped_jobs": stopped}
         if conversation_id and self._is_free_cid(conversation_id):
             stopped = self.free_stop(str(conversation_id))
             return {"cancelled": bool(stopped), "free": True,

@@ -171,6 +171,24 @@ class LongJobChatMixin:
             self.cancel_active()
         return job.ledger.public()
 
+    def _stop_jobs_for_user_stop(self) -> list:
+        """The user's Stop ends every long job that is working (14 Dec, live: an 8-hour job went on
+        after Durdur). Stopped for good, like the card's Durdur: no auto-resume after a restart.
+        A paused job is not working, so it is left for the user to resume or stop."""
+        with self._lock:
+            if self.__dict__.get("_closed"):
+                return []
+            jobs = [job for job in self._jobs().values()
+                    if job.thread is not None and job.thread.is_alive() and not job._halt
+                    and not job.ledger.data.get("stopped")
+                    and job.ledger.data["status"] in {"created", "running", "waiting_limit"}]
+            for job in jobs:
+                job.stop()
+        for job in jobs:
+            self._job_note(job.ledger, "Uzun iş durduruldu; yapılan kilometre taşları yerinde duruyor, "
+                                       "iş kendiliğinden devam etmeyecek.")
+        return [job.ledger.data["id"] for job in jobs]
+
     def resume_card_snapshot(self, now=None) -> dict | None:
         """Read-only summary of the newest unfinished job for the 'Kaldığım yerden devam et' card (Faz 3)."""
         from core.local_preview import PreviewError, best_preview_file, resolve_inside

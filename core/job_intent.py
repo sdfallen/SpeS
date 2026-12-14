@@ -420,7 +420,11 @@ def job_spec(text: str, milestones: list[dict], project_path, clock_text: str, f
 # -- talking to a running job in plain words ------------------------------------------
 _STATUS = re.compile(r"^\s*(?:ne\s+durumda(?:sin|yiz)?|durum(?:\s+ne)?|nerede\s+kaldin|neredesin|"
                      r"ne\s+kadar\s+kaldi|is\s+ne\s+durumda|ilerleme\s+ne)\s*[?.!]*\s*$")
-_STOP = re.compile(r"^\s*(?:isi\s+)?(?:dur|durdur|iptal\s+et|isi\s+durdur|birak|vazgec(?:tim)?)\s*[.!]*\s*$")
+# 14 Dec (live): "Görevi durdur", "Durdurun", "stop" were written to the ledger as notes and the
+# job went on. Any of these words for the work, alone or with "işi/görevi/...", is a Stop.
+_STOP = re.compile(r"^\s*(?:(?:isi|gorevi|calismayi|kontrolu|hepsini|her\s+seyi|uzun\s+isi)\s+)?"
+                   r"(?:dur|durdur(?:un|sana)?|iptal\s+et|birak|vazgec(?:tim)?|stop|devam\s+etme(?:yin)?)"
+                   r"\s*[.!]*\s*$")
 _PAUSE = re.compile(r"^\s*(?:biraz\s+)?(?:bekle|duraklat|ara\s+ver)\s*[.!]*\s*$")
 _RESUME_WORD = re.compile(r"^\s*(?:devam(?:\s+et)?|surdur|kaldigin\s+yerden\s+devam(?:\s+et)?)\s*[.!]*\s*$")
 
