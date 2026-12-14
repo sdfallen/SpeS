@@ -51,7 +51,8 @@ def review_writer_changes(workspace, run):
         if (not isinstance(checkpoint, dict) or checkpoint.get('complete') is not True
                 or not isinstance(changed, list) or len(changed) > 200 or run.get('evidence_warning')):
             raise ValueError('Incomplete writer evidence')
-        root = Path(workspace).resolve(strict=True)
+        given = Path(workspace).absolute()
+        root = given.resolve(strict=True)
         with zipfile.ZipFile(checkpoint['archive']) as archive:
             info = archive.getinfo('checkpoint-manifest.json')
             if info.file_size > 4 * 1024 * 1024: raise ValueError('Manifest budget')
@@ -62,6 +63,10 @@ def review_writer_changes(workspace, run):
             for value in changed:
                 path = Path(value)
                 if not path.is_absolute(): path = root / path
+                elif not path.is_relative_to(root) and path.is_relative_to(given):
+                    # Same folder, spelled through the workspace's own unresolved name (macOS: /var is
+                    # /private/var). Only that prefix is rebased; every part below it is checked as before.
+                    path = root / path.relative_to(given)
                 if '..' in path.parts or PureWindowsPath(str(path)).drive.lower() != PureWindowsPath(str(root)).drive.lower():
                     raise ValueError('Changed path scope')
                 path = _long_path(path)
