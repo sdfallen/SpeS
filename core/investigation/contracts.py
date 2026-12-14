@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import threading
 import time
+from core.path_identity import is_system_alias
 
 SCHEMA_VERSION = 1
 SHA256 = re.compile(r"[a-f0-9]{64}\Z")
@@ -36,6 +37,8 @@ def guard(event: threading.Event, deadline: float):
 def safe_path(value, *, exists=True) -> Path:
     path = Path(value).absolute()
     for part in (path, *path.parents):
+        if is_system_alias(part):
+            continue
         if part.is_symlink() or getattr(part, 'is_junction', lambda: False)():
             raise InvestigationError('linked-path')
     if any(p.casefold() in {'warbandisland', 'ai_island_test'} for p in path.parts):

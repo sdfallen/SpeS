@@ -13,6 +13,7 @@ import uuid
 
 from core.self_diagnostics import safe_member
 from core.atomic_json import atomic_write_json
+from core.path_identity import is_system_alias
 
 
 class PackageRepair:
@@ -22,6 +23,8 @@ class PackageRepair:
     def __init__(self, base, backups):
         for root in (Path(base).absolute(), Path(backups).absolute()):
             for part in (root, *root.parents):
+                if is_system_alias(part):
+                    continue
                 if part.is_symlink() or getattr(part, 'is_junction', lambda: False)():
                     raise ValueError('Onarım veya yedek yolu bağlantı olamaz')
         self.base = Path(base).resolve()
@@ -43,6 +46,8 @@ class PackageRepair:
             self.plan = None
             root = Path(reference).absolute()
             for part in (root, *root.parents):
+                if is_system_alias(part):
+                    continue
                 if part.is_symlink() or getattr(part, 'is_junction', lambda: False)():
                     raise ValueError('Referans klasörü bağlantı olamaz')
             root = root.resolve(strict=True)
