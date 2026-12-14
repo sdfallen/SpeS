@@ -40,7 +40,7 @@ def _register_startup_windows() -> None:
         cmd = f'"{sys.executable}"'
     else:
         pythonw = sys.executable.replace("python.exe", "pythonw.exe")
-        launcher = os.path.join(BASE_DIR, "launcher.pyw")
+        launcher = os.path.join(BASE_DIR, "spes_entry.py")
         cmd = f'"{pythonw}" "{launcher}"'
     try:
         with winreg.OpenKey(
@@ -59,7 +59,7 @@ def _register_startup_linux() -> None:
     autostart_dir = Path.home() / ".config" / "autostart"
     autostart_dir.mkdir(parents=True, exist_ok=True)
     desktop  = autostart_dir / "spes_assistant.desktop"
-    launcher = os.path.join(BASE_DIR, "launcher.pyw")
+    launcher = os.path.join(BASE_DIR, "spes_entry.py")
     desktop.write_text(
         f"[Desktop Entry]\nType=Application\n"
         f"Name={ASSISTANT_NAME}\n"
@@ -74,7 +74,7 @@ def _register_startup_mac() -> None:
     plist_dir  = Path.home() / "Library" / "LaunchAgents"
     plist_dir.mkdir(parents=True, exist_ok=True)
     plist_file = plist_dir / "com.spes.assistant.plist"
-    launcher   = os.path.join(BASE_DIR, "launcher.pyw")
+    launcher   = os.path.join(BASE_DIR, "spes_entry.py")
     plist_file.write_text(
         f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
