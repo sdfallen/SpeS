@@ -79,7 +79,17 @@ def sample_data(now: float) -> dict:
         "chat_status": {"status": "ok", "data": {
             "preferences": {"response_detail": "short", "permission_level": "full"},
             "projects": [{"id": "calc", "name": "Hesap makinesi", "path": "C:\\Projeler\\hesap"}],
-            "conversations": conversations, "active_conversation": conversation, "agents": {}}},
+            "conversations": conversations, "active_conversation": conversation, "agents": {},
+            # Notices Ali saw above the chat (14 Dec): environment warning, resume card, security banner.
+            "environment_health": {"status": "warn", "diagnostics": {"age_seconds": 5}, "checks": [
+                {"id": "python", "status": "warn", "summary_tr": "Python için Microsoft Store kısayolu bulundu.",
+                 "fix_tr": "Python'u python.org sitesinden kurun."}]},
+            "resume_card": {"job_id": "j1", "goal": "Faturaları Excel'e topla", "done_count": 2, "total_count": 5,
+                            "next_step": {"title": "Tabloyu biçimlendir"}, "can_resume": True,
+                            "project_name": "Hesap makinesi", "conversation_title": "Faturaları Excel'e topla",
+                            "conversation_id": "c2"},
+            "security_banner": {"visible": True, "conversation_id": "c3", "count": 1,
+                                "latest": {"title": "İmzasız bir program açılışa eklendi"}}}},
         "agent_limits": {"status": "ok", "data": {
             "codex": {"five_hour": 41, "week": 6, "resets_at": now + 2 * hour, "week_resets_at": now + 5 * 24 * hour,
                       "source": "codex-session", "state": "ok"},
