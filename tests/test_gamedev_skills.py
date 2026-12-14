@@ -102,6 +102,24 @@ class MilestonePromptTests(unittest.TestCase):
         self.assertIn("--- NOT: godot-gdscript ---", game)
         self.assertNotIn("OYUN GELİŞTİRME NOTLARI", other)
 
+    def test_acceptance_words_do_not_pick_topics(self):
+        """14 Dec debug: "kontrol et" / "kayıt" in acceptance picked input and save notes."""
+        from core import long_job
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "project.godot").write_text("[application]\n", encoding="utf-8")
+            text = long_job.milestone_prompt(_Ledger({"goal": "bulmaca oyunu", "project_path": directory}),
+                                             {"id": "m1", "title": "Tahta", "acceptance": "kontrol et, kayıt düzgün"},
+                                             "claude")
+        self.assertNotIn("--- NOT: input-systems ---", text)
+        self.assertNotIn("--- NOT: save-systems ---", text)
+
+    def test_antigravity_gets_a_smaller_block_for_its_command_line(self):
+        goal = "platform oyunu, menü, testler, kamera, kayıt"
+        small = gs.prompt_block("godot", goal, max_chars=gs.ARGV_WRITER_CHARS)
+        self.assertTrue(small)
+        self.assertLess(len(small), gs.ARGV_WRITER_CHARS + len(gs.HEADER) + 500)
+        self.assertLessEqual(len(small), len(gs.prompt_block("godot", goal)))
+
 
 class _Ledger:
     def __init__(self, data):

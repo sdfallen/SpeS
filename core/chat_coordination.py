@@ -200,6 +200,11 @@ class ChatCoordination:
             target = targets[0]
             log = ApprovedLog(log_path, plan["project"]["path"])
             squad = SquadAdapter(plan["project"]["path"])
+            # Like a desktop task (core.natural_desktop), SpeS sets the workspace up itself the first
+            # time it is needed; the health card promises exactly that (debug 14 Dec).
+            if not squad.initialized:
+                try: squad.initialize()
+                except Exception: pass
             if not squad.initialized: raise RuntimeError("Bu projede Squad hazır değil. Projeyi önce ekleyin.")
             agent_ids={provider:"spes-"+provider+"-"+plan["id"][:10] for provider in ("codex","antigravity")}
             for agent, client in (("manager","codex"),(agent_ids["codex"],"codex"),(agent_ids["antigravity"],"gemini")):

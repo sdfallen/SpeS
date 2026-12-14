@@ -578,7 +578,9 @@ class Api:
                 # A long job of this conversation owns "dur"/"devam": between two milestones no
                 # turn runs, and this reply ate the user's stop (live 14 Dec: the job went on).
                 jobs=ipc_send('job_list')
-                if any(j.get('conversation_id')==conversation_id and j.get('status') in {'running','waiting_limit','paused'}
+                # chat_owned is the backend's own answer (incl. a job still taking its first backup).
+                if any(j.get('conversation_id')==conversation_id and j.get('chat_owned',
+                       j.get('status') in {'running','waiting_limit','paused'})
                        for j in (jobs.get('data') or []) if jobs.get('status')=='ok' and isinstance(j,dict)):
                     return {'status':'ok','data':{'handled':False,'intent':'long_job'}}
                 running=(data.get('active_turn') or {}).get('status') in {'running','cancelling'}

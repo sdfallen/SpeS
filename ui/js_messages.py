@@ -533,7 +533,8 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
     const at = blocks.findIndex(isProse);
     if (at < 0) return [src, ''];
     const para = blocks[at].replace(/\s*\n\s*/g, ' ').trim();
-    const sentences = para.match(/[^.!?…]+(?:[.!?…]+|$)\s*/g) || [para];
+    // A sentence ends at . ! ? … followed by a space or the end, so "hesap.py" or "2.1.3" stay whole.
+    const sentences = (para.match(/.+?(?:[.!?…]+(?=\s|$)|$)\s*/g) || [para]).filter(Boolean);
     let main = '';
     for (const sentence of sentences.slice(0, 3)) {
       if (main && (main + sentence).length > 360) break;
@@ -567,6 +568,8 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
     if (bubble.dataset.renderKey === key) return false;
     bubble.dataset.renderKey = key;
     bubble.classList?.toggle('pending', view.summary === '...');
+    // A re-render (more text, a new step) keeps "Devamını göster" open if the person opened it.
+    const moreWasOpen = Boolean(bubble.querySelector?.('details.msg-more')?.open);
     bubble.replaceChildren();
     if (view.state) {
       const state = document.createElement('div'); state.className = 'msg-state';
@@ -607,6 +610,7 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
         const label = document.createElement('summary'); label.textContent = 'Devamını göster';
         const full = document.createElement('div'); full.className = 'msg-more-body';
         appendMessageText(full, rest);
+        more.open = moreWasOpen;
         more.append(label, full); body.append(more);
       }
     } else {

@@ -265,9 +265,14 @@ class LongJobChatMixin:
         }
 
     def job_list(self) -> list:
-        known = {job_id: job.ledger.public() for job_id, job in self._jobs().items()}
+        # chat_owned: the GUI's quick "dur"/"devam" reply hands the message to the job exactly
+        # when send_message would (_active_job_in), so neither side guesses (debug 14 Dec).
+        known = {job_id: {**job.ledger.public(), "chat_owned": self._job_owns_chat(job)}
+                 for job_id, job in self._jobs().items()}
         for ledger in JobLedger.all():
-            known.setdefault(ledger.data["id"], ledger.public())
+            known.setdefault(ledger.data["id"], {
+                **ledger.public(),
+                "chat_owned": ledger.data.get("status") == "paused" and not ledger.data.get("stopped")})
         return sorted(known.values(), key=lambda j: j.get("created_at") or 0, reverse=True)[:20]
 
     def resume_jobs_at_startup(self, now=None) -> list:

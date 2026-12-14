@@ -211,5 +211,18 @@ class RoutingRegressionTests(unittest.TestCase):
                 result=api.coordination_route('dur','c','p',{},'full')
                 start.assert_not_called();self.assertEqual(result['data']['handled'],handled)
 
+    def test_the_backend_decides_which_job_owns_dur(self):
+        # Debug 14 Dec: a job still taking its first backup ("created") owns "dur" too; a job the
+        # backend cannot route must keep the quick reply instead of starting an agent turn.
+        api=gui.Api();state={'status':'ok','data':{'active_conversation':{'id':'c'},'active_turn':None}}
+        for status,owned,handled in (('created',True,False),('created',False,True),('paused',False,True)):
+            jobs={'status':'ok','data':[{'conversation_id':'c','status':status,'chat_owned':owned}]}
+            replies={'chat_status':state,'job_list':jobs}
+            with self.subTest(status=status,owned=owned), \
+                 patch('gui.ipc_send',side_effect=lambda action,*_:replies.get(action,{'status':'ok'})), \
+                 patch.object(api,'natural_start') as start:
+                result=api.coordination_route('dur','c','p',{},'full')
+                start.assert_not_called();self.assertEqual(result['data']['handled'],handled)
+
 
 if __name__=='__main__':unittest.main()

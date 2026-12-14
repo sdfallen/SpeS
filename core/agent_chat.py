@@ -1285,7 +1285,9 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 shelf_names = [entry["name"] for entry in self.skills.list()]
             except Exception:
                 shelf_names = []
-            name = named_skill(text, shelf_names)
+            # A milestone SpeS sends carries up to ~18 KB of game notes; a shelf skill whose name
+            # is a common word there ("test", "audio") must not load itself into the job (debug 14 Dec).
+            name = None if own_turn else named_skill(text, shelf_names)
             skill = self.skills.load(name) if name else None
         looks_like_task = message_intent(text) == "task"
         # Sohbet space never starts work, whatever the wording (user request 14 Nov).
@@ -1787,9 +1789,14 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                     return False
                 turn["progress_step"] = step_text
                 if agent in {"codex", "antigravity", "claude"}:
-                    turn.setdefault("agent_progress", {})[agent] = {
+                    progress = turn.setdefault("agent_progress", {})
+                    prev = progress.get(agent) or {}
+                    progress[agent] = {
                         "message_id":current_msg_id, "run_id":run_id, "step":step_text,
                         "status":"running", "updated_at":time.time()}
+                    if prev.get("message_id") == current_msg_id and prev.get("activity_steps"):
+                        # A retry or a new stage of the same reply keeps the steps already shown (debug 14 Dec).
+                        progress[agent]["activity_steps"] = prev["activity_steps"]
                 if current_msg_id:
                     turn["message_id"] = current_msg_id
                     for key in ("message_ids", "all_message_ids"):

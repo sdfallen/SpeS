@@ -71,7 +71,26 @@ CLAUDE_TOOLS = {
     "TaskStop": "Arka planı izliyor", "TaskOutput": "Arka planı izliyor", "BashOutput": "Arka planı izliyor",
     "KillShell": "Arka planı izliyor", "Monitor": "Arka planı izliyor",
 }
-_GAME_COMMAND = re.compile(r"\b(godot\w*|unity|unrealeditor\S*|love|cargo run|go run|dotnet run|rojo)\b", re.I)
+# Only a game engine's own program counts: the program a command (or a step joined with
+# && ; |) starts, so `go run`, `cargo run` or a word like "love" in an argument stay plain.
+_GAME_PROGRAM = re.compile(r"(godot[\w.-]*|unity(?:hub)?|unrealeditor[\w.-]*|love|rojo)(?:\.exe)?", re.I)
+
+
+def _is_game_command(command) -> bool:
+    for part in re.split(r"&&|\|\||[;|&]", str(command or "")):
+        part = part.strip().lstrip("&").strip()
+        if not part:
+            continue
+        if part[0] in "\"'":
+            program = part[1:].split(part[0], 1)[0]
+        else:
+            program = part.split(None, 1)[0]
+        name = re.split(r"[\\/]", program.strip())[-1]
+        if _GAME_PROGRAM.fullmatch(name):
+            return True
+    return False
+
+
 _PATH_KEYS = ("AbsolutePath", "TargetFile", "file_path", "path", "DirectoryPath", "SearchPath")
 _QUERY_KEYS = ("Query", "query", "pattern", "Pattern", "description")
 _SECRET = re.compile(r"(token|secret|password|api[_-]?key|authorization)\S*", re.I)
@@ -92,12 +111,14 @@ def _with_detail(label, params):
     for key in _PATH_KEYS:
         if params.get(key):
             return f"{label}: {_leaf(params[key])}"
-    for key in _QUERY_KEYS:
-        if params.get(key):
-            return f"{label}: {_short(params[key], 32)}"
+    # The command before any "description": Claude's Bash input always carries a description,
+    # and the plain step card reads the command itself (pytest -> "Testleri çalıştırıyor").
     command = params.get("CommandLine") or params.get("command")
     if command:
         return f"{label}: {_short(command)}"
+    for key in _QUERY_KEYS:
+        if params.get(key):
+            return f"{label}: {_short(params[key], 32)}"
     url = params.get("url") or params.get("Url")
     if url:
         host = re.sub(r"^[a-z]+://", "", str(url), flags=re.I).split("/")[0].split("@")[-1]
@@ -114,7 +135,7 @@ def kind_of(text) -> str:
         return "reply"
     label = text.split(":", 1)[0].strip()
     if label in {"Komut çalıştırıyor", "Komut bitti"}:
-        return "game" if _GAME_COMMAND.search(text) else "command"
+        return "game" if _is_game_command(text.split(":", 1)[1] if ":" in text else "") else "command"
     return _LABEL_KINDS.get(label, "tool")
 
 
@@ -270,7 +291,7 @@ def plain_step(text):
         query = _short(detail, 36)
         now, done = (f"Web'de arıyor: {query}", f"Web'de aradı: {query}") if query else ("Web'de arıyor", "Web'de aradı")
     elif label == "Komut çalıştırıyor":
-        if _GAME_COMMAND.search(detail):
+        if _is_game_command(detail):
             now, done = "Oyunu deniyor", "Oyunu denedi"
         elif _TEST_COMMAND.search(detail):
             now, done = "Testleri çalıştırıyor", "Testleri çalıştırdı"
