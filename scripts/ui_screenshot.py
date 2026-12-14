@@ -114,6 +114,8 @@ def sample_data(now: float) -> dict:
         "desktop_task_status": {"status": "ok", "data": {
             "code": "normal", "label": "Normal sohbet", "stop_ref": None,
             "detail": "Dosya erişimi ayrı; masaüstü kontrolü görev onayı gerektirir."}},
+        # A list, as the real app sends; the empty-object fallback stopped the poll before chat_status.
+        "ui_events": {"status": "ok", "data": []},
         "ping": {"online": True, "health": {}},
         "ui_preferences": {"status": "ok", "data": {"theme": "dark", "crystal": "rose"}},
     }
