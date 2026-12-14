@@ -3,6 +3,7 @@
 No test sends real input: the backend is a fake that records every action it receives, so "no
 input" is measured as an empty action list."""
 import json
+import os
 import tempfile
 import threading
 import time
@@ -563,6 +564,78 @@ class JobInteractionTests(unittest.TestCase):
         self.assertIn("spes_deneme.json", milestone_prompt(ledger, milestone, "claude"))
         ledger.data["permission_level"] = "project"
         self.assertNotIn("spes_deneme.json", milestone_prompt(ledger, milestone, "claude"))
+
+
+class StateStepTests(unittest.TestCase):
+    """14 Dec: engines with no widget texts are checked through the game's own spes_durum.json."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+        self.probe = Probe(self.tmp.name)
+        self.state = self.folder / li.STATE_FILE
+        self.stop = threading.Event()
+        patcher = patch.object(li, "EXPECT_SECONDS", 0.3)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_steps(self, steps, act=None):
+        backend = FakeBackend()
+        if act:
+            backend.act = act
+        return li.run(backend, 42, li.validate(steps), self.stop, report_path=self.probe.path,
+                      review_dir=self.folder / "denetci", alive=lambda: True, pid=7, settle=0,
+                      client_area=lambda h: RunTests.CLIENT, cursor=lambda: (5, 5), state_path=self.state)
+
+    def test_the_step_is_validated_strictly(self):
+        self.assertEqual(li.validate([{"durum": {"puan": ">=1", "sahne": "oyun"}}])[0]["checks"],
+                         [("puan", ">=", "1"), ("sahne", "=", "oyun")])
+        for bad in ({"durum": {}}, {"durum": []}, {"durum": {"puan": ">abc"}}, {"durum": {"a b": 1}},
+                    {"durum": {"puan": True}}, {"durum": {"puan": [1]}}, {"durum": {str(i): 1 for i in range(9)}}):
+            with self.subTest(bad=bad), self.assertRaises(li.ScenarioError):
+                li.validate([bad])
+
+    def test_a_key_press_that_moves_the_game_state_passes(self):
+        self.probe.write([], kind="engine")
+
+        def act(target, observation, args):
+            self.state.write_text(json.dumps({"puan": 3, "oyuncu": {"can": 2}}), encoding="utf-8")
+        result = self.run_steps([{"tus": "space"}, {"durum": {"puan": ">=1", "oyuncu.can": "2"}}], act)
+        self.assertEqual(result["state"], "passed", result)
+        self.assertEqual((result["actions"], result["asserted"]), (1, 1))
+
+    def test_a_wrong_value_fails_and_names_the_field(self):
+        self.state.write_text(json.dumps({"puan": 0, "sahne": "menü"}), encoding="utf-8")
+        result = self.run_steps([{"durum": {"puan": ">0", "sahne": "menü"}}])
+        self.assertEqual(result["state"], "failed")
+        self.assertIn("puan", result["reason"])
+        self.assertNotIn("sahne", result["reason"])
+
+    def test_no_file_or_a_past_runs_file_is_unmeasured_never_a_pass(self):
+        result = self.run_steps([{"durum": {"puan": "1"}}])
+        self.assertEqual(result["state"], "unproven")
+        self.state.write_text(json.dumps({"puan": 1}), encoding="utf-8")
+        old = time.time() - 3600
+        os.utime(self.state, (old, old))
+        self.assertEqual(self.run_steps([{"durum": {"puan": "1"}}])["state"], "unproven")
+
+    def test_a_broken_or_huge_file_is_unreadable(self):
+        self.state.write_text("{puan", encoding="utf-8")
+        self.assertIsNone(li.read_state(self.state))
+        self.state.write_text(json.dumps({"x": "a" * (li.STATE_MAX_BYTES + 10)}), encoding="utf-8")
+        self.assertIsNone(li.read_state(self.state))
+        self.state.write_text("[1, 2]", encoding="utf-8")
+        self.assertIsNone(li.read_state(self.state))
+
+    def test_compare_rules(self):
+        state = {"puan": 10, "sahne": "oyun", "can": "3", "liste": [1]}
+        self.assertEqual(li.state_matches(state, [("puan", "=", "10")]), (True, []))
+        self.assertEqual(li.state_matches(state, [("puan", "=", "1")]), (False, ["puan"]))
+        self.assertEqual(li.state_matches(state, [("can", "<", "4")]), (True, []))
+        self.assertEqual(li.state_matches(state, [("sahne", "!=", "menü")]), (True, []))
+        self.assertEqual(li.state_matches(state, [("sahne", ">", "1")]), (False, ["sahne"]))
+        self.assertEqual(li.state_matches(state, [("liste", "=", "1"), ("yok", "=", "1")]), (False, ["liste", "yok"]))
 
 
 if __name__ == "__main__":

@@ -344,8 +344,11 @@ class CaptureJob:
 
 
 def observe(entry, project, evidence_dir, stop, interpreter, *, watch=WATCH_SECONDS, settle=SETTLE_SECONDS,
-            windows=None, capture=None, interact=None) -> dict:
-    """Start the program owned, watch for its window, capture it, close the tree; always a receipt."""
+            windows=None, capture=None, interact=None, command=None) -> dict:
+    """Start the program owned, watch for its window, capture it, close the tree; always a receipt.
+
+    ``command`` (14 Dec): a game engine's own launch argv from core.game_engines (never an agent's);
+    it replaces the Python command and runs without the probe, so it is a look, not a scenario."""
     from core.process_tree import (CREATE_SUSPENDED, bind_kill_on_close_job, close_process_job,
                                    resume_process, stop_process_tree)
     windows = windows or _visible_windows
@@ -359,9 +362,12 @@ def observe(entry, project, evidence_dir, stop, interpreter, *, watch=WATCH_SECO
                "cleanup_state": "not_needed", "window_title": "", "exit_code": None, "alive_after_s": None,
                "output_tail": "", "screenshot": "", "evidence_dir": str(evidence), "review_dir": str(review)}
     log_path = evidence / "output.log"
-    command, env = [interpreter, "-B", str(entry)], None
+    engine_command = list(command) if command else None
+    command, env = (engine_command or [interpreter, "-B", str(entry)]), None
     workers = []  # Fides I5: interaction calls SpeS gave up on stay owned until they end
-    receipt["launch_mode"] = "direct"
+    receipt["launch_mode"] = "engine" if engine_command else "direct"
+    if engine_command:
+        interact = None
     if interact is not None:
         receipt["launch_mode"] = "instrumented"  # Fides D4/Q1: started through SpeS's probe
         # 26 Nov v2: the program starts through SpeS's probe so a scenario can name what it shows.
