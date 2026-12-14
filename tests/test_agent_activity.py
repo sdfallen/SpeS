@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import MagicMock
 
-from core.agent_activity import describe_activity
+from core.agent_activity import describe_activity, kind_of
 from core.agent_chat import AgentChatService
 
 
@@ -43,6 +43,40 @@ class DescribeActivityTests(unittest.TestCase):
         self.assertIsNone(describe_activity("notion", run))
         self.assertIsNone(describe_activity("codex", {"events": ["not a dict"]}))
         self.assertIsNone(describe_activity("codex", None))
+
+    def test_claude_events_are_described_too(self):
+        """14 Dec: Claude's work was invisible in the chat bubble."""
+        def use(name, **data):
+            return {"events": [{"type": "assistant", "message": {"content": [
+                {"type": "text", "text": "Bakıyorum"}, {"type": "tool_use", "id": "t", "name": name, "input": data}]}}]}
+        self.assertEqual(describe_activity("claude", use("Read", file_path=r"C:\proj\core\app.py")), "Dosya okuyor: app.py")
+        self.assertEqual(describe_activity("claude", use("Bash", command="pytest -q")), "Komut çalıştırıyor: pytest -q")
+        self.assertEqual(describe_activity("claude", use("WebFetch", url="https://docs.godotengine.org/en/stable/x?token=abc")),
+                         "Web sayfası okuyor: docs.godotengine.org")
+        self.assertEqual(describe_activity("claude", use("Task", description="Sahneleri incele")),
+                         "Yardımcı ajan çalıştırıyor: Sahneleri incele")
+        self.assertEqual(describe_activity("claude", use("mcp__spes_desktop__desktop_observe")), "Ekranı inceliyor")
+        self.assertEqual(describe_activity("claude", {"events": [{"type": "system", "subtype": "init"}]}), "Düşünüyor…")
+        self.assertEqual(describe_activity("claude", {"events": [{"type": "assistant", "message": {"content": [
+            {"type": "thinking", "thinking": "..."}]}}]}), "Düşünüyor…")
+
+    def test_codex_image_items(self):
+        self.assertEqual(describe_activity("codex", codex({"type": "item.started", "item": {"type": "image_generation"}})),
+                         "Görsel üretiyor")
+        self.assertEqual(describe_activity("codex", codex({"type": "item.started", "item": {"type": "view_image", "path": "/p/sprite.png"}})),
+                         "Görsele bakıyor: sprite.png")
+
+    def test_every_line_has_an_animation_kind(self):
+        cases = {"Düşünüyor…": "think", "Yanıt yazıyor…": "reply", "Dosya okuyor: a.py": "read",
+                 "Kodda arıyor: x": "search", "Dosya düzenliyor: a.py": "edit", "Dosya yazıyor: b.py": "write",
+                 "Komut çalıştırıyor: pytest": "command", "Komut çalıştırıyor: godot --headless": "game",
+                 "Web'de arıyor: x": "web_search", "Web sayfası okuyor: a.org": "web_fetch",
+                 "Plan çıkarıyor": "plan", "Yardımcı ajan çalıştırıyor": "subagent", "Görsel üretiyor": "image_gen",
+                 "Görsele bakıyor: a.png": "image_view", "Ekranı inceliyor": "desktop", "Ekibe not yazıyor": "team",
+                 "Araç kullanıyor: yeni": "tool", "": "tool"}
+        for text, kind in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(kind_of(text), kind)
 
 
 class NoteActivityTests(unittest.TestCase):

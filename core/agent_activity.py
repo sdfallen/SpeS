@@ -40,9 +40,40 @@ TOOL_LABELS = {
     "write_to_file": "Dosya yazıyor",
     "replace_file_content": "Dosya düzenliyor",
     "multi_replace_file_content": "Dosya düzenliyor",
+    # Image tools (Codex view_image / image generation, Antigravity image tools).
+    "view_image": "Görsele bakıyor",
+    "image_generation": "Görsel üretiyor",
+    "generate_image": "Görsel üretiyor",
 }
+# 14 Dec: every activity also has a kind, so the chat can give each capability its own animation.
+# The kind is display-only, like the text.
+KINDS = ("think", "reply", "read", "search", "edit", "write", "command", "web_search", "web_fetch", "plan",
+         "subagent", "image_gen", "image_view", "desktop", "team", "game", "tool")
+_LABEL_KINDS = {
+    "Dosya okuyor": "read", "Klasörü inceliyor": "read", "Dosya arıyor": "search", "Kodda arıyor": "search",
+    "Web'de arıyor": "web_search", "Web sayfası okuyor": "web_fetch", "Komut çalıştırıyor": "command",
+    "Dosya yazıyor": "write", "Dosya düzenliyor": "edit", "Görev durumunu okuyor": "team",
+    "Ekip arkadaşını bekliyor": "team", "Ekibe not yazıyor": "team", "Günlüğü okuyor": "team",
+    "Pencere erişimi istiyor": "desktop", "Pencereyi öne alıyor": "desktop", "Ekranı inceliyor": "desktop",
+    "Pencerede işlem yapıyor": "desktop", "Sonucu doğruluyor": "desktop", "Açık pencerelere bakıyor": "desktop",
+    "Uygulama açıyor": "desktop", "Klavyeyle yazıyor": "desktop", "Web/medya işlemi yapıyor": "desktop",
+    "Sistem bilgisine bakıyor": "desktop", "Görsel üretiyor": "image_gen", "Görsele bakıyor": "image_view",
+    "Plan çıkarıyor": "plan", "Yardımcı ajan çalıştırıyor": "subagent", "Arka planı izliyor": "command",
+}
+# Claude Code's built-in tools (14 Dec: Claude's activity was not shown before).
+CLAUDE_TOOLS = {
+    "Read": "Dosya okuyor", "Grep": "Kodda arıyor", "Glob": "Dosya arıyor", "LS": "Klasörü inceliyor",
+    "Edit": "Dosya düzenliyor", "MultiEdit": "Dosya düzenliyor", "Write": "Dosya yazıyor",
+    "NotebookEdit": "Dosya düzenliyor", "Bash": "Komut çalıştırıyor", "PowerShell": "Komut çalıştırıyor",
+    "WebSearch": "Web'de arıyor", "WebFetch": "Web sayfası okuyor", "Agent": "Yardımcı ajan çalıştırıyor",
+    "Task": "Yardımcı ajan çalıştırıyor", "TodoWrite": "Plan çıkarıyor", "TaskCreate": "Plan çıkarıyor",
+    "TaskUpdate": "Plan çıkarıyor", "TaskList": "Plan çıkarıyor", "TaskGet": "Plan çıkarıyor",
+    "TaskStop": "Arka planı izliyor", "TaskOutput": "Arka planı izliyor", "BashOutput": "Arka planı izliyor",
+    "KillShell": "Arka planı izliyor", "Monitor": "Arka planı izliyor",
+}
+_GAME_COMMAND = re.compile(r"\b(godot\w*|unity|unrealeditor\S*|love|cargo run|go run|dotnet run|rojo)\b", re.I)
 _PATH_KEYS = ("AbsolutePath", "TargetFile", "file_path", "path", "DirectoryPath", "SearchPath")
-_QUERY_KEYS = ("Query", "query", "pattern", "Pattern")
+_QUERY_KEYS = ("Query", "query", "pattern", "Pattern", "description")
 _SECRET = re.compile(r"(token|secret|password|api[_-]?key|authorization)\S*", re.I)
 
 
@@ -67,7 +98,24 @@ def _with_detail(label, params):
     command = params.get("CommandLine") or params.get("command")
     if command:
         return f"{label}: {_short(command)}"
+    url = params.get("url") or params.get("Url")
+    if url:
+        host = re.sub(r"^[a-z]+://", "", str(url), flags=re.I).split("/")[0].split("@")[-1]
+        return f"{label}: {_short(host, 32)}"
     return label
+
+
+def kind_of(text) -> str:
+    """The animation kind for an activity line (display only)."""
+    text = str(text or "")
+    if text.startswith("Düşünüyor"):
+        return "think"
+    if text.startswith("Yanıt yazıyor"):
+        return "reply"
+    label = text.split(":", 1)[0].strip()
+    if label in {"Komut çalıştırıyor", "Komut bitti"}:
+        return "game" if _GAME_COMMAND.search(text) else "command"
+    return _LABEL_KINDS.get(label, "tool")
 
 
 def _tool_label(name):
@@ -105,6 +153,12 @@ def _codex(event):
         return "Web'de arıyor" + (f": {_short(item.get('query'), 32)}" if item.get("query") else "")
     if item_type == "todo_list":
         return "Plan çıkarıyor"
+    if item_type in {"image_generation", "image_generation_call", "image_generation_end"}:
+        return "Görsel üretiyor"
+    if item_type in {"view_image", "view_image_tool_call", "image_view"}:
+        return "Görsele bakıyor" + (f": {_leaf(item.get('path'))}" if item.get("path") else "")
+    if item_type in {"collab_tool_call", "sub_agent", "agent_spawn"}:
+        return "Yardımcı ajan çalıştırıyor"
     if item_type == "agent_message":
         return "Yanıt yazıyor…"
     return None
@@ -127,9 +181,28 @@ def _antigravity(event):
     return None
 
 
+def _claude(event):
+    kind = event.get("type")
+    if kind == "system" and event.get("subtype") == "init":
+        return "Düşünüyor…"
+    if kind != "assistant":
+        return None
+    blocks = [b for b in (event.get("message") or {}).get("content") or [] if isinstance(b, dict)]
+    for block in reversed(blocks):
+        if block.get("type") == "tool_use":
+            name = str(block.get("name") or "")
+            label = CLAUDE_TOOLS.get(name) or _tool_label(name)
+            return _with_detail(label, block.get("input") or {})
+        if block.get("type") in {"thinking", "redacted_thinking"}:
+            return "Düşünüyor…"
+        if block.get("type") == "text" and block.get("text"):
+            return "Yanıt yazıyor…"
+    return None
+
+
 def describe_activity(provider, run):
     """Latest human-readable activity for a run record, or None."""
-    reader = _codex if provider == "codex" else _antigravity if provider == "antigravity" else None
+    reader = {"codex": _codex, "antigravity": _antigravity, "claude": _claude}.get(provider)
     if reader is None or not isinstance(run, dict):
         return None
     for event in reversed(run.get("events") or []):

@@ -122,6 +122,20 @@ class CodexRuntimeTests(unittest.TestCase):
         self.assertIn("--approve-for-me", command)
         self.assertNotIn("--sandbox", command)
 
+    def test_writers_may_see_and_make_images_readers_never_ask(self):
+        """14 Dec: open every capability for the writer; a read-only run keeps Codex's defaults."""
+        for sandbox, approval, expected in (("workspace-write", "on-request", True),
+                                            ("danger-full-access", "never", True), ("read-only", "never", False)):
+            with self.subTest(sandbox=sandbox):
+                runtime = CodexRuntime(self.exe)
+                fake = FakeProcess('{"type":"item.completed","item":{"type":"agent_message","text":"ok"}}\n')
+                with patch("core.codex_runtime.subprocess.Popen", return_value=fake) as popen:
+                    runtime.start("write", self.root, sandbox=sandbox, approval=approval)
+                command = popen.call_args.args[0]
+                for feature in ("view_image", "image_generation"):
+                    self.assertEqual(f"features.{feature}=true" in command, expected)
+                self.assertFalse(any("api_key" in str(part).lower() for part in command))
+
     def test_full_access_is_also_a_writer(self):
         runtime = CodexRuntime(self.exe)
         fake = FakeProcess("")
