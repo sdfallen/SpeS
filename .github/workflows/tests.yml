@@ -44,10 +44,10 @@ jobs:
       - name: Run offline regression suite
         run: python -B scripts/run_safe_tests.py
 
-  # macOS (Apple silicon). Information only for now: SpeS still has Windows-only parts
+  # macOS (Apple silicon, macos-latest). Information only for now: SpeS still has Windows-only parts
   # (see the Mac plan), so a red result here does not block a merge. Windows stays the gate.
   safe-tests-macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 30
     continue-on-error: true
     steps:
