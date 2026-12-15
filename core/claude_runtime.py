@@ -155,6 +155,7 @@ class ClaudeRuntime(CodexRuntime):
         }
 
     def probe(self, force: bool = False) -> dict:
+        self._find_late_install()
         if not self.executable:
             return {"installed": False, "version": "", "executable": None, "authenticated": False,
                     "authentication": "required", "ready": False,
@@ -166,6 +167,10 @@ class ClaudeRuntime(CodexRuntime):
                 return dict(cached)
         version = self._probe(["--version"])
         status = self._probe(["auth", "status"])
+        if status["returncode"] == -1:
+            # Timed out or could not start: on a busy PC one slow check silently dropped
+            # Fatum from the team (15 Dec). Ask once more, with more time, before "not ready".
+            status = self._probe(["auth", "status"], timeout=30)
         try:
             info = json.loads(status["stdout"] or "{}")
         except json.JSONDecodeError:

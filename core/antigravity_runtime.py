@@ -249,7 +249,18 @@ class AntigravityRuntime:
         except Exception:
             return False
 
+    def _find_late_install(self) -> None:
+        """agy set up after SpeS started is found without a restart (15 Dec). Path lookups only."""
+        if self.executable:
+            return
+        try:
+            self.executable = self._find_executable()
+            self._init_error = ""
+        except Exception as exc:
+            self._init_error = str(exc)
+
     def probe(self, force: bool = False) -> dict:
+        self._find_late_install()
         if not self.executable:
             res = {
                 "installed": False, "version": "", "executable": None,
