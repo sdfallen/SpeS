@@ -136,16 +136,26 @@ class ScreenControlOverlay:
             return
         try:
             import ctypes
-            user32 = ctypes.windll.user32
+            from ctypes import wintypes
+
+            # Tk already applies -alpha to its top-level wrapper. Layering the
+            # inner drawing window as well turns the entire HUD black on Windows.
+            user32 = ctypes.WinDLL("user32")
+            user32.GetAncestor.argtypes = (wintypes.HWND, wintypes.UINT)
+            user32.GetAncestor.restype = wintypes.HWND
+            GA_ROOT = 2
+            wrapper = user32.GetAncestor(hwnd, GA_ROOT)
+            if not wrapper:
+                return
+            hwnd = wintypes.HWND(wrapper)
             GWL_EXSTYLE = -20
-            WS_EX_LAYERED = 0x00080000
             WS_EX_TRANSPARENT = 0x00000020
             WS_EX_TOPMOST = 0x00000008
             WS_EX_TOOLWINDOW = 0x00000080
             WS_EX_NOACTIVATE = 0x08000000
 
             style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
-            style |= WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
+            style |= WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
             if click_through:
                 style |= WS_EX_TRANSPARENT
             user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style)

@@ -192,7 +192,9 @@ VENV = ".venv"
 def project_venv(project) -> Path | None:
     """A project's own virtual environment (Fides P2, first choice): <project>/.venv with its
     pyvenv.cfg and python.exe, whoever made it. None when there is none."""
-    folder = Path(str(project or "")) / VENV
+    if not project:
+        return None
+    folder = Path(project) / VENV
     exe = folder / "Scripts" / "python.exe"
     # Fides VR1: a venv SpeS is (or was) creating carries CREATING until it is proven; a venv
     # with that mark, or one SpeS left incomplete, is never used.
