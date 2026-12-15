@@ -450,32 +450,15 @@ SHELL_MARKUP = r"""
       <section class="card">
         <div class="card-label" id="agentConnectionsTitle">Ajan bağlantıları</div>
         <div id="agentConnections" class="agent-connections" role="list" aria-labelledby="agentConnectionsTitle"></div>
+        <div class="card-actions">
+          <button type="button" class="control-btn" id="btnCliConnections">Hesaplar ve CLI</button>
+        </div>
       </section>
       <section class="card">
         <div class="card-label">Sistem</div>
         <div class="stat-row"><div class="stat-top"><span>CPU</span><span class="val" id="cpuVal">--%</span></div><div class="stat-bar"><div class="stat-fill" id="cpuFill"></div></div></div>
         <div class="stat-row"><div class="stat-top"><span>Bellek</span><span class="val" id="memVal">--%</span></div><div class="stat-bar"><div class="stat-fill" id="memFill"></div></div></div>
         <div class="stat-row"><div class="stat-top"><span>Disk</span><span class="val" id="diskVal">--%</span></div><div class="stat-bar"><div class="stat-fill" id="diskFill"></div></div></div>
-      </section>
-      <section class="card">
-        <div class="card-label">Yerel asistan operasyonu</div>
-        <div class="log-box" id="operationStatus">Operasyon yok</div>
-        <div class="card-actions">
-          <button type="button" class="control-btn" id="btnLearnOperation" style="display:none">Öğren</button>
-          <button type="button" class="control-btn" id="btnFinishOperation" style="display:none">Bitir</button>
-        </div>
-      </section>
-      <section class="card">
-        <div class="card-label">Yerel asistan görevleri</div>
-        <div class="log-box" id="taskList">Yerel asistan görevi yok</div>
-      </section>
-      <section class="card">
-        <div class="card-label">Yerel asistan modeli (API)</div>
-        <div class="log-box" id="providerStatus">Kontrol ediliyor...</div>
-        <div class="card-actions">
-          <button type="button" class="control-btn" id="btnProviderProbe">Bağlantıyı test et</button>
-          <button type="button" class="control-btn" id="btnCliConnections">Hesaplar ve CLI</button>
-        </div>
       </section>
       <section class="card">
         <div class="card-label">Oturum</div>

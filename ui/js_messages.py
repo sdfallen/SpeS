@@ -1323,6 +1323,7 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
   const taskCancelErrors = new Map();
 
   function renderTasks(tasks=[]) {
+    if (!taskList) return;  // 15 Dec (Ali): the local-assistant task card was removed
     const cancelErrors = (typeof taskCancelErrors !== 'undefined') ? taskCancelErrors : null;
     if (!tasks.length) { if (cancelErrors) cancelErrors.clear(); taskList.textContent = 'Yerel asistan görevi yok'; return; }
     taskList.innerHTML = '';

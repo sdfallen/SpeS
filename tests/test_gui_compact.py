@@ -66,10 +66,10 @@ class CompactWindowTests(unittest.TestCase):
             self.assertNotIn(marker, gui._HTML)
         self.assertNotIn("advisorBtn", gui._HTML)  # No handler left pointing at a removed button.
 
-    def test_operator_controls_are_present(self):
-        self.assertIn('id="operationStatus"', gui._HTML)
-        self.assertIn('id="btnLearnOperation"', gui._HTML)
-        self.assertIn('id="btnFinishOperation"', gui._HTML)
+    def test_local_assistant_operation_card_is_removed(self):
+        # Ali, 15 Dec: "Yerel asistan" cards are unnecessary; their scripts must tolerate the absence.
+        for marker in ('id="operationStatus"', 'id="btnLearnOperation"', 'id="btnFinishOperation"', 'id="taskList"'):
+            self.assertNotIn(marker, gui._HTML)
 
     def test_crew_band_lanes_choose_the_agent_through_the_picker(self):
         for marker in ('id="crew"', 'id="laneCodex"', 'id="laneAgy"', 'id="crewCore"', 'class="lane-rails"'):

@@ -793,7 +793,7 @@ JAVASCRIPT = r"""  // ── Self-Diagnostics (REA-Supported Compact Chat Card) 
   document.getElementById('btnFullAccessYes').addEventListener('click', () => setFullAccess(true));
   document.getElementById('btnFullAccessNo').addEventListener('click', () => { fullAccessWarn.hidden = true; });
 
-  providerProbeBtn.addEventListener('click', async () => {
+  if (providerProbeBtn) providerProbeBtn.addEventListener('click', async () => {
     providerProbeBtn.disabled = true;
     providerStatus.textContent = 'Bağlantı test ediliyor...';
     try {

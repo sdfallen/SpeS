@@ -189,15 +189,15 @@ JAVASCRIPT = r"""  function addAgentRow(container, title, details, status='') {
   });
 
   function renderProvider(p) {
-    if (!p) return;
+    if (!p || !providerStatus) return;
     const labels = {ready:'HAZIR',checking:'KONTROL',unchecked:'BEKLİYOR',
       degraded:'YAVAŞ/SINIRLI',error:'HATA',missing_key:'ANAHTAR YOK'};
     const latency = p.latency_ms == null ? '—' : `${p.latency_ms} ms`;
     providerStatus.textContent = `${p.provider || '—'} · ${labels[p.status] || p.status}\n${p.model || '—'}\nGecikme: ${latency} · Hata: ${p.failures || 0}` +
       (p.last_error ? `\n${p.last_error}` : '');
   }
-  learnOperationBtn.addEventListener('click', () => sendDirect('bu işi öğren'));
-  finishOperationBtn.addEventListener('click', () => sendDirect('görevi bitir'));
+  learnOperationBtn?.addEventListener('click', () => sendDirect('bu işi öğren'));
+  finishOperationBtn?.addEventListener('click', () => sendDirect('görevi bitir'));
   // Keyboard access remains available when pointer geometry cannot be captured.
   document.addEventListener('keydown', (e) => {
     if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.isComposing || String(e.key).toLowerCase() !== 'l') return;
