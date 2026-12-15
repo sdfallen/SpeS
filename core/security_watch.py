@@ -385,12 +385,16 @@ class SecurityWatch:
     @classmethod
     def own_helper_hashes(cls) -> set:
         """SHA-256 of SpeS's packaged helper, of which read-guard.exe and the observer guards
-        are exact copies. Empty when running from source (the helper is a .py there)."""
+        are exact copies. From source, the helper built into build/desktop-helper, if any."""
         if cls._own_hashes is None:
             hashes = set()
             try:
                 from core.helper_command import mcp_command
                 helper = Path(mcp_command()[0])
+                if helper.suffix.lower() != ".exe":
+                    # Source run (15 Dec): the guard is SpeS's own build in build/desktop-helper.
+                    from core.source_helper import SOURCE_HELPER
+                    helper = SOURCE_HELPER
                 if helper.suffix.lower() == ".exe" and helper.is_file():
                     hashes.add(_sha256(helper))
             except Exception:

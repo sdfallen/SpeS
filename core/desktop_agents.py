@@ -35,9 +35,8 @@ def connection_environment(connection, base=None):
 def write_operator_hooks(directory):
     hooks=Path(directory)/".agents/hooks.json"
     hooks.parent.mkdir(exist_ok=True)
-    command=mcp_command()
-    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/SpeSDesktopMCP.exe"
-    if not helper.is_file(): raise RuntimeError("Build the operator guard helper first")
+    from core.source_helper import guard_helper
+    helper=guard_helper(mcp_command())
     shutil.copy2(helper,hooks.parent/"operator-guard.exe")
     hooks.write_text(json.dumps({"spes-operator":{"PreToolUse":[{"matcher":"*","hooks":[
         {"type":"command","command":r".\operator-guard.exe --operator-tools","timeout":HOOK_TIMEOUT_SECONDS}]}]}}),encoding="utf-8")
