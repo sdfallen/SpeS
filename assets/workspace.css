@@ -1139,6 +1139,11 @@ body.free-chat .crew-core, body.free-chat .core-beam { display: none !important;
 .app > .main { flex: 1 1 auto; min-width: 0; }
 
 /* Sidebar: a drawer on narrow windows, docked when there is room. */
+/* A closing drawer must release clicks immediately, including during resize. */
+@media (width < 1100px) {
+  body:not(.sidebar-open) .sidebar { pointer-events: none; }
+}
+body.show-preview:not(.sidebar-open) .sidebar { pointer-events: none; }
 .sidebar, body.sidebar-open .sidebar { left: 0; width: 272px; max-width: calc(100vw - 48px); }
 .side-head { height: 56px; padding: 0 10px 0 16px; }
 .side-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }

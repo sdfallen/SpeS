@@ -6,6 +6,26 @@ from core.screen_overlay import ScreenControlOverlay
 
 
 class OverlayIsolationTests(unittest.TestCase):
+    def test_win32_styles_only_target_the_tk_wrapper(self):
+        user32 = Mock()
+        user32.GetAncestor.return_value = 200
+        user32.GetWindowLongW.return_value = 0x80000  # Tk -alpha
+        with patch('core.screen_overlay.os.name', 'nt'), \
+                patch('ctypes.WinDLL', return_value=user32, create=True):
+            for edges in (True, False):
+                ScreenControlOverlay._apply_win32_styles(100, click_through=edges)
+                user32.GetAncestor.assert_called_with(100, 2)
+                self.assertEqual(user32.GetWindowLongW.call_args.args[0].value, 200)
+                target, _, style = user32.SetWindowLongW.call_args.args
+                self.assertEqual(target.value, 200)
+                self.assertEqual(user32.SetWindowPos.call_args.args[0].value, 200)
+                self.assertEqual(bool(style & 0x20), edges)
+                self.assertTrue(style & 0x08000000)  # no activation
+                self.assertTrue(style & 0x80000)  # preserve Tk's alpha
+            user32.GetAncestor.return_value = 0
+            ScreenControlOverlay._apply_win32_styles(100)
+            self.assertEqual(user32.SetWindowLongW.call_count, 2)
+
     def test_tk_never_runs_in_host_and_repeat_show_reuses_child(self):
         process=Mock();process.stdin=io.StringIO();process.stdout=io.StringIO('');process.poll.return_value=None
         hud=ScreenControlOverlay()
