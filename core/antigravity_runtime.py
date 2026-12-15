@@ -169,9 +169,10 @@ class AntigravityRuntime:
         with self._lock:
             if self._models_cache is None and self._models_cache_at == 0.0:
                 shared = self._SHARED_MODELS_CACHE.get(cache_key)
-                if shared and (now - shared[0]) < self.PROBE_TTL:
+                if shared and (now - shared[0]) < self._models_ttl(shared[1]):
                     self._models_cache_at, self._models_cache = shared[0], dict(shared[1])
-            if not force and self._models_cache is not None and (now - self._models_cache_at) < self.PROBE_TTL:
+            if (not force and self._models_cache is not None
+                    and (now - self._models_cache_at) < self._models_ttl(self._models_cache)):
                 return dict(self._models_cache)
 
         raw = self._probe(["models"], timeout=20)
@@ -215,6 +216,12 @@ class AntigravityRuntime:
             self._models_cache_at = time.monotonic()
             self._SHARED_MODELS_CACHE[cache_key] = (self._models_cache_at, dict(result))
         return dict(result)
+
+    EMPTY_MODELS_TTL = 15
+
+    def _models_ttl(self, result) -> float:
+        """An empty list (asked before sign-in finished, 15 Dec) is asked again soon, not in 5 min."""
+        return self.PROBE_TTL if (result or {}).get("models") else self.EMPTY_MODELS_TTL
 
     def _listed_default(self, ids: list[str]) -> str:
         """The default model, or the closest one agy lists from the same family."""

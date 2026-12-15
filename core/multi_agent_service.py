@@ -302,7 +302,6 @@ class MultiAgentService:
 
     def status(self, project_id=None) -> dict:
         project = self.projects.get(project_id) if project_id else self.projects.selected()
-        squad = self._squad(project["id"])
         now = time.monotonic()
         cached_at, codex_status = self._probe_cache
         if codex_status is None or now - cached_at > (60 if codex_status.get("ready") else 10):
@@ -310,12 +309,22 @@ class MultiAgentService:
             self._probe_cache = (now, codex_status)
         antigravity_status = self._antigravity_status(now)
         error = ""
-        if project.get("workflow") == "warband":
-            squad_status = self._task_squad_status(squad)
+        try:
+            squad = self._squad(project["id"])
+            if project.get("workflow") == "warband":
+                squad_status = self._task_squad_status(squad)
+                agents, tasks, history = [], [], []
+                error = squad_status.get("error", "")
+            else:
+                squad_status, agents, tasks, history, error = self._squad_snapshot(project, squad)
+        except (OSError, KeyError, RuntimeError) as exc:
+            # Second PC, 15 Dec: the default project's folder (C:\SquadPilot) did not exist
+            # there, this whole status failed and the UI never got the model lists (Fides
+            # and Eos showed one placeholder model each). Squad is only one part of it.
+            error = self._project_folder_error(project, exc)
+            squad_status = {"installed": False, "initialized": False, "ready": False,
+                            "error": error, "message": error}
             agents, tasks, history = [], [], []
-            error = squad_status.get("error", "")
-        else:
-            squad_status, agents, tasks, history, error = self._squad_snapshot(project, squad)
         return {
             "projects": self.projects.list(), "project": project,
             "squad": squad_status, "codex": codex_status,
@@ -331,6 +340,13 @@ class MultiAgentService:
                 "message": "Bireysel Gemini CLI erişimi sona erdi; Antigravity kullanılıyor.",
             },
         }
+
+    @staticmethod
+    def _project_folder_error(project, exc) -> str:
+        path = str(project.get("path") or "")
+        if isinstance(exc, FileNotFoundError) or (path and not Path(path).is_dir()):
+            return f"Proje klasörü bu bilgisayarda yok: {path}. Proje listesinden başka bir klasör seçin."
+        return f"Proje durumu okunamadı: {exc}"
 
     @staticmethod
     def _squad_signature(project):
