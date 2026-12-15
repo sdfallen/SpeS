@@ -16,12 +16,14 @@ JAVASCRIPT = r"""
   const safeBtn     = document.getElementById('btnSafe');
   const cancelBtn   = document.getElementById('btnCancel');
   const thinkingText= document.getElementById('thinkingText');
-  const taskList     = document.getElementById('taskList');
-  const operationStatus = document.getElementById('operationStatus');
-  const providerStatus = document.getElementById('providerStatus');
-  const providerProbeBtn = document.getElementById('btnProviderProbe');
-  const learnOperationBtn = document.getElementById('btnLearnOperation');
-  const finishOperationBtn = document.getElementById('btnFinishOperation');
+  // 15 Dec (Ali): the local-assistant cards (operation, tasks, model API) were removed
+  // from the panel. These stay null so the guarded render code does nothing.
+  const taskList = null;
+  const operationStatus = null;
+  const providerStatus = null;
+  const providerProbeBtn = null;
+  const learnOperationBtn = null;
+  const finishOperationBtn = null;
   const signatureIntro = document.getElementById('signatureIntro');
   const apiSetup = document.getElementById('apiSetup');
   const apiKey = document.getElementById('apiKey');

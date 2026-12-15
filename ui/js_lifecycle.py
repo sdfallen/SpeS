@@ -100,7 +100,7 @@ JAVASCRIPT = r"""  let lastUserActivityAt = Date.now();
   let tasksPollBusy = false;
   async function pollTasks() {
     // No task card to fill (removed 15 Dec): do not ask the backend every few seconds.
-    if (!tasksPollBusy && !isUiHidden() && document.getElementById('taskList')) {
+    if (!tasksPollBusy && !isUiHidden() && taskList) {
       tasksPollBusy = true;
       try {
         const response = await window.pywebview.api.tasks();
