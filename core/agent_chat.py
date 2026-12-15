@@ -3169,6 +3169,8 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
     def _format_error(agent: str, exc: Exception) -> str:
         msg = str(exc)
         lowered = msg.lower()
+        if type(exc).__name__ == "HelperMissing":  # already says, in Turkish, the one command to run
+            return f"Başarısız. {msg}"
         if "rate limit" in lowered or "429" in lowered or "quota" in lowered or "usage limit" in lowered:
             return f"Başarısız. {agent.upper()} Kota Hatası: Kullanım sınırına takıldı. Modeli veya ücretli hizmeti değiştirmedim.\n\n{DETAIL_MARKER}\n{msg}"
         if "invalid model" in lowered or "model not found" in lowered or "unknown model" in lowered or "unsupported" in lowered:

@@ -29,9 +29,8 @@ from core.task_outcome import cleanup_step, execution_outcome
 def write_observer_hooks(directory, web=False):
     hooks = Path(directory)/".agents/hooks.json"
     hooks.parent.mkdir(exist_ok=True)
-    command=mcp_command()
-    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/SpeSDesktopMCP.exe"
-    if not helper.is_file(): raise RuntimeError("Build the observer deny helper before starting coordination")
+    from core.source_helper import guard_helper
+    helper=guard_helper(mcp_command())
     shutil.copy2(helper,hooks.parent/"observer-guard.exe")
     hooks.write_text(json.dumps({"spes-readonly-observer":{"PreToolUse":[{"matcher":"*","hooks":[
         {"type":"command","command":r".\observer-guard.exe --web-search-only" if web else r".\observer-guard.exe --deny-tools",
@@ -48,9 +47,8 @@ def write_project_read_hooks(directory, roots):
     """
     hooks = Path(directory)/".agents/hooks.json"
     hooks.parent.mkdir(exist_ok=True)
-    command=mcp_command()
-    helper=Path(command[0]) if len(command)==1 else Path(__file__).resolve().parents[1]/"build/desktop-helper/SpeSDesktopMCP.exe"
-    if not helper.is_file(): raise RuntimeError("Build the read guard helper before project inspection")
+    from core.source_helper import guard_helper
+    helper=guard_helper(mcp_command())
     clean=[]
     for root in roots:
         value=Path(root).resolve(strict=True)

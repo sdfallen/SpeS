@@ -1555,6 +1555,11 @@ class SpeSUI:
         from core.branding import application_icon
         from core.low_spec_optimizer import configure_webview_environment
         configure_webview_environment()
+        try:  # 15 Dec: a fresh source install had no Antigravity guard helper; build it early.
+            from core.source_helper import prepare_in_background
+            prepare_in_background()
+        except Exception:
+            pass
         icon=application_icon()
         webview.start(icon=str(icon) if icon.is_file() else None)
 
