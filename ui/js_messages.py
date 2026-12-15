@@ -1079,6 +1079,13 @@ JAVASCRIPT = r"""  let ttsEnabled = true;
         }
         inner.append(row);
       }
+      // Birlikte ran without Fatum (15 Dec): say so and why, instead of a silent lead.
+      if (msgObj && msgObj.metadata && msgObj.metadata.team_fallback) {
+        const note = document.createElement('div');
+        note.className = 'space-hint team-fallback';
+        note.textContent = String(msgObj.metadata.team_fallback);
+        inner.append(note);
+      }
       // A work request typed in Sohbet: one click opens it as a Workspace task (not sent yet).
       if (msgObj && msgObj.metadata && msgObj.metadata.space_hint === 'work' && typeof window.spesOpenInWorkspace === 'function') {
         const hint = document.createElement('div');

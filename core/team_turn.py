@@ -144,12 +144,25 @@ class TeamTurnMixin:
         turn start after the CLI login had dropped (live 13 Nov 10:08).
         When the user made Fatum passive (21 Nov) the first active agent leads instead.
         """
+        self._team_unready_reason = ""
         if cid is not None and LEAD not in self._team_members(cid):
             return True
         try:
-            return self.agent_service.claude.probe(force=True).get("ready") is True
-        except Exception:
-            return False
+            probe = self.agent_service.claude.probe(force=True)
+        except Exception as exc:
+            probe = {"ready": False, "error": str(exc)}
+        if probe.get("ready") is True:
+            return True
+        # 15 Dec (second PC): the pair answered and Fatum stayed silent with no word why.
+        self._team_unready_reason = str(probe.get("error") or "Claude hazır değil").strip()[:300]
+        return False
+
+    def _team_fallback_note(self) -> str:
+        """One line under the first reply when Birlikte had to run without Fatum."""
+        reason = getattr(self, "_team_unready_reason", "")
+        if not reason:
+            return ""
+        return f"Fatum (Claude) şu an hazır görünmüyor, bu turu diğer ajanlar yanıtlıyor. Neden: {reason}"
 
     # -- one team message ---------------------------------------------------
     def _team_say(self, cid, msg_id, agent, prompt, project_id, *, step, limit=3,

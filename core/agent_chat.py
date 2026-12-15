@@ -1429,12 +1429,14 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
             conv = self.store.get(cid)
             bot_seq = self._next_sequence(conv)
             team_turn = selected_agent in {"collaboration", "both"} and self._team_ready(cid)
+            team_fallback = ""
             if team_turn:
                 first_sender, first_recipient = self._team_members(cid)[0], "all"
             elif selected_agent in {"collaboration", "both"}:
                 targets = self._active_group_targets(cid, text)
                 first_sender = targets[0]
                 first_recipient = "all" if len(targets) > 1 else "user"
+                team_fallback = self._team_fallback_note()
             else:
                 first_sender = selected_agent
                 first_recipient = "user"
@@ -1455,6 +1457,7 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                     "model": first_model_cfg.get("model"),
                     "effort": first_model_cfg.get("effort"),
                     "progress": [],
+                    **({"team_fallback": team_fallback} if team_fallback else {}),
                 },
             )
 

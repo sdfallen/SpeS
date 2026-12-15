@@ -212,7 +212,19 @@ class CodexRuntime:
             "models": models,
         }
 
+    def _find_late_install(self) -> None:
+        """A CLI set up after SpeS started (second PC, 15 Dec: Fatum stayed silent while the
+        sign-in screen, which looks the CLI up afresh, said "Hazır"). Path lookups only."""
+        if self.executable:
+            return
+        try:
+            self.executable = self._find_executable()
+            self._init_error = ""
+        except Exception as exc:
+            self._init_error = str(exc)
+
     def probe(self, force: bool = False) -> dict:
+        self._find_late_install()
         if not self.executable:
             return {
                 "installed": False,
@@ -949,14 +961,14 @@ class CodexRuntime:
             return [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", command_text]
         return [self.executable, *args]
 
-    def _probe(self, args) -> dict:
+    def _probe(self, args, timeout=15) -> dict:
         from core.cli_installer import cli_environment
         try:
             completed = subprocess.run(
                 self._command(args), stdin=subprocess.DEVNULL,
                 env=cli_environment(),
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
-                timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 check=False,
             )
             return {"returncode": completed.returncode, "stdout": completed.stdout, "stderr": completed.stderr}
