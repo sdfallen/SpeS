@@ -89,6 +89,18 @@ def account_profile_flags() -> list:
     return flags
 
 
+import re as _re_cu
+
+# 15 Dec (Ali: "Fides te aç ama ping olmaması için SpeS ile optimize et"): Fides may drive the
+# screen with Codex's OWN computer use when it is the desktop operator. That tool is the
+# `computer-use` MCP server the Codex desktop app's bundled plugin adds; the CLI alone has none.
+COMPUTER_USE_SERVER = _re_cu.compile(r"computer[-_]?use", _re_cu.IGNORECASE)
+
+
+class ComputerUseUnavailable(RuntimeError):
+    """Codex's own computer use is not set up on this PC (it comes with the Codex desktop app)."""
+
+
 class CodexRuntime:
     TERMINAL = {"completed", "failed", "cancelled"}
     SUPPORTED_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"]
@@ -96,6 +108,8 @@ class CodexRuntime:
     # 15 Dec (second PC): a "not signed in" answer was kept for the full 5 minutes, so a
     # sign-in finished in the CLI window only showed up minutes later. Only "ready" is kept long.
     NEGATIVE_PROBE_TTL = 10.0
+    # natural_desktop asks for own_computer_use only from a runtime that says it understands it.
+    supports_own_computer_use = True
 
     @classmethod
     def _probe_ttl(cls, result) -> float:
@@ -344,7 +358,8 @@ class CodexRuntime:
                           "multi_agent_v2", "computer_use", "browser_use", "browser_use_external",
                           "in_app_browser", "image_generation", "view_image", "memories")
 
-    def _guarded_config(self, cwd, desktop_connection=None, should_abort=None, env=None, web=False):
+    def _guarded_config(self, cwd, desktop_connection=None, should_abort=None, env=None, web=False,
+                        own_computer_use=False):
         """Flags for tool_guard/desktop runs, checked against Codex's own MCP listing.
 
         Disabling only the names in the user's config.toml left plugin servers
@@ -359,8 +374,14 @@ class CodexRuntime:
         allowlist yet (documented residual risk, Codex review 12 Nov).
         """
         flags = []
+        # Own computer use (desktop operator only): Codex's computer_use feature and the plugin
+        # that brings its server stay on; every OTHER plugin server is still disabled by name below.
+        kept_on = {"computer_use", "plugins"} if own_computer_use else set()
         for feature in self.GUARD_FEATURES_OFF:
-            flags += ["-c", f"features.{feature}=false"]
+            if feature not in kept_on:
+                flags += ["-c", f"features.{feature}=false"]
+        for feature in sorted(kept_on):
+            flags += ["-c", f"features.{feature}=true"]
         from core.web_policy import codex_web_mode
         # Web only for a tool-less chat run, never with the desktop connection (core.web_policy).
         flags += ["-c", f'web_search="{codex_web_mode(web and desktop_connection is None)}"']
@@ -369,24 +390,33 @@ class CodexRuntime:
             from core.desktop_agents import codex_mcp_override
             flags += ["-c", codex_mcp_override(desktop_connection)]
             allowed = {"spes_desktop"}
+        if own_computer_use:
+            return self._verified_mcp_flags(flags, cwd, allowed, should_abort, env, also_enable=COMPUTER_USE_SERVER)
         return self._verified_mcp_flags(flags, cwd, allowed, should_abort, env)
 
-    def _verified_mcp_flags(self, flags, cwd, allowed, should_abort=None, env=None, executable=None):
+    def _verified_mcp_flags(self, flags, cwd, allowed, should_abort=None, env=None, executable=None,
+                            also_enable=None):
         """Read the effective MCP set back with `flags`; disable extras by name and re-check.
 
         Every name in `allowed` must be enabled; anything else enabled is
         disabled by name, and the start is refused if it stays enabled.
         `env` is the base environment the real run will also use (no bridge
         credentials: listing starts no server).
+
+        `also_enable` (a name pattern) is Codex's own computer-use server: it must be LISTED
+        (Codex's plugin defines it, sometimes disabled, openai/codex#45024); it is switched on
+        for this run and kept, or ComputerUseUnavailable is raised. The same one listing finds
+        it and the extras, so it costs no extra round trip on the usual path.
         """
         import json as _json
         import re as _re
         flags = list(flags)
+        allowed = set(allowed)
         if env is None:
             from core.cli_installer import cli_environment
             env = cli_environment()
 
-        def enabled_extra(current):
+        def listing(current):
             if should_abort and should_abort():
                 raise RuntimeError("Codex run cancelled before start")
             cmd_args = current + ["mcp", "list", "--json"]
@@ -404,18 +434,33 @@ class CodexRuntime:
             if not all(isinstance(s, dict) and isinstance(s.get("name"), str)
                        and isinstance(s.get("enabled"), bool) for s in servers):
                 raise RuntimeError("Codex MCP listing has an entry of unknown state")
-            names = [s["name"] for s in servers if s["enabled"]]
-            if not set(allowed) <= set(names):
-                raise RuntimeError("SpeS tools are not active in Codex: " + ", ".join(sorted(set(allowed) - set(names))))
+            return servers
+
+        def enabled_extra(names):
+            if not allowed <= set(names):
+                raise RuntimeError("SpeS tools are not active in Codex: " + ", ".join(sorted(allowed - set(names))))
             return [n for n in names if n not in allowed]
 
-        extra = enabled_extra(flags)
+        servers = listing(flags)
+        names = [s["name"] for s in servers if s["enabled"]]
+        recheck = False
+        if also_enable is not None:
+            own = next((s for s in servers if also_enable.fullmatch(s["name"])), None)
+            if own is None or not _re.fullmatch(r"[A-Za-z0-9_-]+", own["name"]):
+                raise ComputerUseUnavailable("Codex'in kendi bilgisayar kontrolü bu bilgisayarda kurulu değil")
+            allowed.add(own["name"])
+            if not own["enabled"]:
+                flags += ["-c", f"mcp_servers.{own['name']}.enabled=true"]
+                names.append(own["name"])
+                recheck = True
+        extra = enabled_extra(names)
         for name in extra:
             if not isinstance(name, str) or not _re.fullmatch(r"[A-Za-z0-9_-]+", name):
                 raise RuntimeError("Cannot safely disable an inherited MCP server")
             flags += ["-c", f"mcp_servers.{name}.enabled=false"]
-        if extra and enabled_extra(flags):
-            raise RuntimeError("Codex keeps other MCP servers enabled; start refused")
+        if extra or recheck:
+            if enabled_extra([s["name"] for s in listing(flags) if s["enabled"]]):
+                raise RuntimeError("Codex keeps other MCP servers enabled; start refused")
         return flags
 
     @staticmethod
@@ -450,7 +495,7 @@ class CodexRuntime:
               timeout=None, model: str | None = None, effort: str | None = None,
               desktop_connection=None, tool_guard=False, project_read=False, should_abort=None,
               web=False, account_chat=False, codex_home=None, account_executable=None,
-              account_executable_sha256=None, run_id=None) -> dict:
+              account_executable_sha256=None, run_id=None, own_computer_use=False) -> dict:
         if not self.executable and not (account_chat and account_executable):
             raise RuntimeError(self._init_error or "Codex CLI was not found")
         if account_chat and not (tool_guard and sandbox == "read-only" and approval == "never" and not web
@@ -465,6 +510,10 @@ class CodexRuntime:
         if run_id is not None and not (isinstance(run_id, str) and len(run_id) == 32
                                        and all(c in "0123456789abcdef" for c in run_id)):
             raise ValueError("Geçersiz çalışma kimliği")
+        if own_computer_use and not (desktop_connection is not None and sandbox == "read-only"
+                                     and approval == "never" and not tool_guard and not project_read
+                                     and not account_chat and not web):
+            raise ValueError("Codex'in kendi bilgisayar kontrolü yalnız salt okunur masaüstü operatöründe açılır")
         if web and (not tool_guard or desktop_connection is not None or project_read or sandbox != "read-only"):
             raise PermissionError("Codex web araması yalnız araçsız, salt okunur sohbette açılır.")
         text = str(prompt or "").strip()
@@ -520,7 +569,8 @@ class CodexRuntime:
                 guard_config = self._verified_mcp_flags(account_profile_flags(), project, set(), should_abort,
                                                         base_env, executable=pinned_executable)
             else:
-                guard_config = self._guarded_config(project, desktop_connection, should_abort, base_env, web=web)
+                guard_config = self._guarded_config(project, desktop_connection, should_abort, base_env, web=web,
+                                                    own_computer_use=own_computer_use)
 
         clean_model = str(model or "").strip() or None
         clean_effort = str(effort or "").strip().lower() or None
