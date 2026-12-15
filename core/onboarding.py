@@ -103,7 +103,13 @@ class OnboardingService:
     def _status(self, force=False):
         pending = {provider: process.poll() is None for provider, process in self.login_processes.items()}
         with self.lock:
-            was_pending = any(p.get("login_pending") for p in (self._cached or {}).get("providers", {}).values())
+            cached_providers = (self._cached or {}).get("providers", {})
+            was_pending = any(p.get("login_pending") for p in cached_providers.values())
+        # 15 Dec (second PC): a sign-in window that just closed is checked afresh once, not
+        # answered from the "not signed in" result read while it was still open.
+        just_closed = {p for p, running in pending.items()
+                       if not running and (cached_providers.get(p) or {}).get("login_pending")}
+        with self.lock:
             if not force and not any(pending.values()) and not was_pending and self._cached and time.monotonic()-self._cached_at < 45:
                 return {**self._cached, "job": dict(self.job)}
         from dotenv import dotenv_values
@@ -117,7 +123,7 @@ class OnboardingService:
             if provider == "gemini" and (conn_meta.get("backend") == "agy" or (not conn_meta and not credential)):
                 try:
                     from core.antigravity_runtime import AntigravityRuntime
-                    agy = AntigravityRuntime().probe(force=force)
+                    agy = AntigravityRuntime().probe(force=force or provider in just_closed)
                 except (FileNotFoundError, OSError):
                     agy = {"installed": False, "ready": False}
                 ready = bool(agy.get("ready"))
@@ -185,7 +191,7 @@ class OnboardingService:
         # Never installed or logged in by SpeS.
         try:
             from core.claude_runtime import ClaudeRuntime
-            claude = ClaudeRuntime().probe(force=force)
+            claude = ClaudeRuntime().probe(force=force or "claude" in just_closed)
         except Exception:
             claude = {"installed": False, "ready": False}
         claude_ready = bool(claude.get("ready"))
@@ -193,7 +199,10 @@ class OnboardingService:
             "installed": bool(claude.get("installed")), "executable": claude.get("executable"),
             "backend": "claude", "method": "account", "configured": claude_ready, "connected": claude_ready,
             "auth_verified": claude_ready, "verification_status": "verified" if claude_ready else "unverified",
-            "ready": claude_ready, "login_pending": False, "model_accessible": "unknown", "last_task_succeeded": None,
+            "ready": claude_ready, "model_accessible": "unknown", "last_task_succeeded": None,
+            # 15 Dec: an open Claude sign-in window is pending like the others, so the screen
+            # keeps checking (every 1.5 s, CLI asked at most every 10 s) instead of every 45 s.
+            "login_pending": bool(pending.get("claude") and not claude_ready),
             "auth_message": "Claude hesabı bağlı" if claude_ready else (
                 "Claude Code henüz hazır değil; SpeS kendisi kuruyor" if not claude.get("installed")
                 else "Hesabımla bağlan'a bas; açılan pencerede Claude hesabınla giriş yap"),

@@ -93,6 +93,13 @@ class CodexRuntime:
     TERMINAL = {"completed", "failed", "cancelled"}
     SUPPORTED_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"]
     PROBE_TTL = 300.0
+    # 15 Dec (second PC): a "not signed in" answer was kept for the full 5 minutes, so a
+    # sign-in finished in the CLI window only showed up minutes later. Only "ready" is kept long.
+    NEGATIVE_PROBE_TTL = 10.0
+
+    @classmethod
+    def _probe_ttl(cls, result) -> float:
+        return cls.PROBE_TTL if (result or {}).get("ready") else cls.NEGATIVE_PROBE_TTL
     _SHARED_PROBE_CACHE: dict[str, tuple[float, dict]] = {}
     _SCRATCH_WORKSPACE_PREFIXES = (
         "spes-chat-tool-",
@@ -241,10 +248,10 @@ class CodexRuntime:
             cached_at, cached = self._probe_cache
             if not cached and cached_at == 0.0:
                 shared = self._SHARED_PROBE_CACHE.get(cache_key)
-                if shared and (now - shared[0] < self.PROBE_TTL):
+                if shared and (now - shared[0] < self._probe_ttl(shared[1])):
                     cached_at, cached = shared[0], dict(shared[1])
                     self._probe_cache = (cached_at, dict(cached))
-            if not force and cached and (now - cached_at < self.PROBE_TTL):
+            if not force and cached and (now - cached_at < self._probe_ttl(cached)):
                 return dict(cached)
 
         version = self._probe(["--version"])

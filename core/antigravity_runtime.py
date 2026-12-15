@@ -30,6 +30,13 @@ class AntigravityRuntime:
     DEFAULT_MODEL = ANTIGRAVITY_DEFAULT_MODEL
     DEFAULT_EFFORT = ANTIGRAVITY_DEFAULT_EFFORT
     PROBE_TTL = 300.0
+    # 15 Dec (second PC): a "not signed in" answer was kept for the full 5 minutes, so a
+    # sign-in finished in the CLI window only showed up minutes later. Only "ready" is kept long.
+    NEGATIVE_PROBE_TTL = 10.0
+
+    @classmethod
+    def _probe_ttl(cls, result) -> float:
+        return cls.PROBE_TTL if (result or {}).get("ready") else cls.NEGATIVE_PROBE_TTL
     _SHARED_PROBE_CACHE: dict[tuple[str, str], tuple[float, dict]] = {}
     _SHARED_MODELS_CACHE: dict[tuple[str, str], tuple[float, dict]] = {}
     _EXIT_CODE_RE = re.compile(r"Command exited with code (-?\d+)")
@@ -276,9 +283,10 @@ class AntigravityRuntime:
         with self._lock:
             if self._probe_cache is None and self._probe_cache_at == 0.0:
                 shared = self._SHARED_PROBE_CACHE.get(cache_key)
-                if shared and (now - shared[0]) < self.PROBE_TTL:
+                if shared and (now - shared[0]) < self._probe_ttl(shared[1]):
                     self._probe_cache_at, self._probe_cache = shared[0], dict(shared[1])
-            if not force and self._probe_cache is not None and (now - self._probe_cache_at) < self.PROBE_TTL:
+            if (not force and self._probe_cache is not None
+                    and (now - self._probe_cache_at) < self._probe_ttl(self._probe_cache)):
                 return dict(self._probe_cache)
 
         version = self._probe(["--version"])

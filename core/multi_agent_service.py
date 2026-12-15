@@ -305,7 +305,7 @@ class MultiAgentService:
         squad = self._squad(project["id"])
         now = time.monotonic()
         cached_at, codex_status = self._probe_cache
-        if codex_status is None or now - cached_at > 60:
+        if codex_status is None or now - cached_at > (60 if codex_status.get("ready") else 10):
             codex_status = self.codex.probe()
             self._probe_cache = (now, codex_status)
         antigravity_status = self._antigravity_status(now)
@@ -1260,7 +1260,7 @@ class MultiAgentService:
                 "bridge": "squad-cli",
             }
         cached_at, status = self._antigravity_probe_cache
-        if status is None or now - cached_at > 60:
+        if status is None or now - cached_at > (60 if status.get("ready") else 10):
             status = self.antigravity.probe()
             self._antigravity_probe_cache = (now, status)
         value = dict(status)

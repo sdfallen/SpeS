@@ -163,7 +163,7 @@ class ClaudeRuntime(CodexRuntime):
         now = time.monotonic()
         with self._lock:
             cached_at, cached = self._probe_cache
-            if not force and cached and (now - cached_at < self.PROBE_TTL):
+            if not force and cached and (now - cached_at < self._probe_ttl(cached)):
                 return dict(cached)
         version = self._probe(["--version"])
         status = self._probe(["auth", "status"])
