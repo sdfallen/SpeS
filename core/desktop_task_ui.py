@@ -20,6 +20,24 @@ CODE_WORK_NOTE = (
 )
 
 
+FILE_WORK_NOTE = (
+    "[DOSYA İŞİ - ARKA PLANDA]\n"
+    "Bu istek bilgisayardaki dosyaları bulma veya dosya üzerinde işlem yapma işi. Dosyayı ekranda tıklayarak, "
+    "Dosya Gezgini'nde klasör klasör gezerek veya masaüstü kontrolüyle arama. Terminalden ara: PowerShell'de "
+    "Get-ChildItem -Path $env:USERPROFILE -Recurse -Filter '*ad*' -ErrorAction SilentlyContinue; içerikte aramak "
+    "için Select-String. Masaüstü, İndirilenler ve Belgeler kullanıcı klasörünün altındadır, OneDrive altında da "
+    "olabilir. Taşıma, kopyalama, ad değiştirme ve okuma işlerini de terminalden veya kendi dosya araçlarınla yap. "
+    "Kullanıcının açıkça istemediği bir dosyayı silme veya üzerine yazma. Klasöre erişimin yoksa ekranla deneme; "
+    "bunu kullanıcıya söyle. Bitince bulduğun dosyanın tam yolunu ve ne yaptığını kısaca söyle.\n"
+)
+
+
+def file_work_note(text):
+    """FILE_WORK_NOTE for a find/move/rename request that does not ask for the screen, else ""."""
+    from core.job_intent import file_job_request
+    return FILE_WORK_NOTE if file_job_request(text) and not code_work_note(text) else ""
+
+
 def code_work_note(text):
     """CODE_WORK_NOTE for a build request that does not ask for the screen, else ""."""
     from core.job_intent import code_build_request
@@ -85,6 +103,9 @@ def desktop_intent(text):
     # Notepad and typed the code there for 5 minutes). The screen stays for an explicit ask.
     from core.job_intent import code_build_request
     if code_build_request(text) and not screen_request(text): return None
+    # Finding and handling files is terminal work too (live 15 Dec: agents clicked through folders).
+    from core.job_intent import file_job_request
+    if file_job_request(text): return None
     access = re.search(r"yetki|erişim|erisim|kontrol|hak|izin", value)
     if access and (re.search(r"nasıl|neden|niye|var mı|varmı|yok|versem|verebilir|verebil|alabilir|alabil|açabilir|açabil|mümkün", value)
                    or re.search(r"(?:yetki|erişim|erisim|izin).{0,20}sorun", value)):

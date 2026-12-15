@@ -229,6 +229,37 @@ def refers_here(text: str) -> bool:
     return bool(_HERE.search(turkish_fold(instruction_text(text))))
 
 
+# Finding a file and acting on it is terminal work, not clicking (live 15 Dec: asked to find a file
+# and do something with it, the agents took the screen and clicked through folders one by one).
+_FIND = re.compile(r"\b(?:bul\w*|ara(?:t\w*|yip|yin|yiniz|r|rsin|sana)?|nerede\w*|konum\w*|"
+                   r"listele\w*|find|search|locate|where)\b")
+_FILE_ACT = re.compile(r"\b(?:tasi\w*|kopyala\w*|sil(?:ip|in|er|ersin|ebilir\w*)?|yeniden\s+adlandir\w*|"
+                       r"ad(?:i|ini)\s+degistir\w*|isim\w*\s+degistir\w*|sikistir\w*|zip(?:le\w*)?|"
+                       r"move|copy|rename|delete)\b")
+_FILE_THING = re.compile(r"\b(?:dosya\w*|klasor\w*|dizin\w*|masaustu\w*|indirilenler\w*|belgeler\w*|"
+                         r"resimler\w*|downloads|documents|desktop|[a-z]\s*(?:disk|surucu)\w*|file\w*|folder\w*)|"
+                         r"\b[\w-]+\.(?:pdf|docx?|xlsx?|csv|txt|zip|rar|7z|png|jpe?g|gif|mp[34]|wav|pptx?|json|py|exe|"
+                         r"md|html?|log|ini|cfg)\b")
+# The screen itself: File Explorer, clicks, a window ("Dosya Gezgini'nde göster", "tıklayarak bul").
+_FILE_SCREEN = re.compile(r"dosya\s*gezgin\w*|\bexplorer\b|\bgezgin\w*|tikla\w*|\bfare\w*|klavye\w*|"
+                          r"pencere\w*|ekran(?:da|daki|a)?\b|kontrol(?:u|unu)?\s+al|"
+                          r"(?:bilgisayar|masaustu)\w*\s+(?:kontrol|yonet)\w*")
+
+
+def file_job_request(text: str) -> bool:
+    """Find files on the computer, or move/copy/rename/delete one: done from the terminal.
+
+    "Masaüstündeki rapor.pdf'i bul ve Belgeler'e taşı" names the Desktop folder, not the screen.
+    Asking for File Explorer, clicks or a window ("Dosya Gezgini'nde aç") stays a screen task."""
+    value = instruction_text(text).strip()
+    if not value or tools_disallowed(value) or request_withdrawn(value):
+        return False
+    folded = turkish_fold(value)
+    if _FILE_SCREEN.search(folded) or not _FILE_THING.search(folded):
+        return False
+    return bool(_FIND.search(folded) or _FILE_ACT.search(folded))
+
+
 def without_paths(text: str) -> str:
     """The request with its file paths left out: the words of a path never decide what the job is.
 

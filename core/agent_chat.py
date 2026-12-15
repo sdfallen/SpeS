@@ -1076,8 +1076,9 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                     "görmediğini görmüş gibi yazma.\n")
         else:
             # A program request is file and terminal work, never typing into a window (14 Dec).
-            from core.desktop_task_ui import code_work_note
-            mode = code_work_note(request)
+            # Finding a file and acting on it is terminal work too (15 Dec), never clicking folders.
+            from core.desktop_task_ui import code_work_note, file_work_note
+            mode = code_work_note(request) or file_work_note(request)
         memory = self.user_memory.prompt_block() if getattr(self, "user_memory", None) else ""
         # SpeS, not the agent, stores memory: tell the agent what happened so it never says
         # "I cannot save this" after SpeS has saved it (live 13 Nov).
