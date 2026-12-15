@@ -48,8 +48,9 @@ class ApiOnboardingTests(unittest.TestCase):
         self.assertIn('id="apiSetup"', gui._HTML)
         self.assertIn('id="apiKey" type="password"', gui._HTML)
         self.assertIn("checkApiSetup()", gui._HTML)
-        self.assertIn('id="providerStatus"', gui._HTML)
-        self.assertIn('id="btnProviderProbe"', gui._HTML)
+        # Ali, 15 Dec: the local-assistant model card left the panel.
+        self.assertNotIn('id="providerStatus"', gui._HTML)
+        self.assertNotIn('id="btnProviderProbe"', gui._HTML)
 
     def test_groq_key_is_persisted_separately(self):
         with tempfile.TemporaryDirectory() as directory:

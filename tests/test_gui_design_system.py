@@ -186,9 +186,11 @@ class ShellTests(unittest.TestCase):
         self.assertNotRegex(re.search(r"\.main \{[^}]*\}", css).group(0), r"container-type|contain:|transform|z-index")
         self.assertNotRegex(MODERN_CSS, r"\.thinking-row\.show \{")
 
-    def test_status_cards_name_the_local_assistant(self):
+    def test_local_assistant_cards_are_gone(self):
+        # Ali, 15 Dec: the three "Yerel asistan" cards are unnecessary. Accounts stay reachable.
         for label in ("Yerel asistan operasyonu", "Yerel asistan görevleri", "Yerel asistan modeli (API)"):
-            self.assertIn(label, SHELL_MARKUP)
+            self.assertNotIn(label, SHELL_MARKUP)
+        self.assertEqual(SHELL_MARKUP.count('id="btnCliConnections"'), 1)
 
     def test_failed_preference_save_is_reported_not_swallowed(self):
         self.assertNotIn(".catch(() => {});", WORKSPACE[:WORKSPACE.index("function moveThumb")])

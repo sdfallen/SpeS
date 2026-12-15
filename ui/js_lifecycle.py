@@ -43,7 +43,9 @@ JAVASCRIPT = r"""  let lastUserActivityAt = Date.now();
           const fullAccessLabel = document.getElementById('fullAccessLabel');
           if (fullAccessLabel) fullAccessLabel.textContent = `Bilgisayar kontrolü: ${fullAccessOn ? 'tam yetki' : 'onay ister'}`;
           const operation = c.operation && c.operation.active;
-          if (operation) {
+          // 15 Dec (Ali): the local-assistant cards are gone from the panel; nothing to fill.
+          if (!operationStatus) {
+          } else if (operation) {
             const actionCount = (operation.actions || []).length;
             operationStatus.textContent = `${operation.root_goal}\n${actionCount} eylem · ${operation.app_context || 'uygulama belirsiz'}`;
             learnOperationBtn.style.display = 'inline-block';
@@ -97,7 +99,8 @@ JAVASCRIPT = r"""  let lastUserActivityAt = Date.now();
 
   let tasksPollBusy = false;
   async function pollTasks() {
-    if (!tasksPollBusy && !isUiHidden()) {
+    // No task card to fill (removed 15 Dec): do not ask the backend every few seconds.
+    if (!tasksPollBusy && !isUiHidden() && document.getElementById('taskList')) {
       tasksPollBusy = true;
       try {
         const response = await window.pywebview.api.tasks();
