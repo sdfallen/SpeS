@@ -172,8 +172,10 @@ JAVASCRIPT = r"""
       scene.appendChild(SpeS.box(meta.label, ['Bağlantı sonraki dilimde gelir. Bu sırada hiçbir işlem yapılmaz.']));
     }
   }
-  SpeS.route = function (key) {
+  // params: başka ekranın bıraktığı tek seferlik veri (ör. Sohbet'ten Yeni iş'e taslak).
+  SpeS.route = function (key, params) {
     if (!screens[key]) key = 'tree';
+    SpeS.state.params = params || null;
     var previous = screens[SpeS.state.screen];
     if (previous && previous.key !== key && typeof previous.leave === 'function') previous.leave();
     SpeS.state.screen = key;
@@ -336,14 +338,22 @@ JAVASCRIPT = r"""
       statusBusy = false;
       if (!r.ok) return;
       SpeS.state.status = r.data || {};
-      var conv = SpeS.state.status.active_conversation || {};
-      var name = conv.project_name || conv.project_title || '';
+      var current = SpeS.currentProject();
       var project = $('#project');
-      if (project) project.textContent = name || (conv.project_id ? 'Proje' : 'Proje seç');
+      if (project) project.textContent = current ? String(current.name || 'Proje') : 'Proje seç';
       SpeS.emit('status', SpeS.state.status);
     });
   }
   SpeS.loadStatus = loadStatus;
+  // Etkin konuşmanın projesi; yoksa host'un seçili projesi. Bilinmiyorsa null.
+  SpeS.currentProject = function () {
+    var status = SpeS.state.status || {}, conv = status.active_conversation || {};
+    var list = Array.isArray(status.projects) ? status.projects : [];
+    var found = null;
+    list.forEach(function (p) { if (!found && conv.project_id && p.id === conv.project_id) found = p; });
+    list.forEach(function (p) { if (!found && p.selected) found = p; });
+    return found;
+  };
 
   // ---- host kancaları (gui.py evaluate_js) ----
   window.onWakeDetected = function () { SpeS.emit('voice.wake'); SpeS.toast('Dinliyorum…'); };

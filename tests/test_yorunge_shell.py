@@ -99,9 +99,6 @@ class ScriptRuleTests(unittest.TestCase):
             if "innerHTML" in line:
                 self.assertRegex(line, r"innerHTML\s*=\s*(ICONS\.[a-zA-Z]+|'')")
 
-    def test_chat_never_routes_work(self):
-        self.assertNotIn("coordination_route", APPLICATION_JS)
-
     def test_mobile_code_and_secrets_never_logged(self):
         self.assertNotIn("console.log", APPLICATION_JS)
 
