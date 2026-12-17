@@ -641,6 +641,15 @@ class IPCServer:
                                                          data.get("active") is True)
             return {"status": "ok", "data": res}
 
+        if action == "chat_set_team_lead":
+            data = req.get("data", {}) or {}
+            cid = str(data.get("conversation_id", "")).strip() or None
+            version = data.get("expected_version")
+            res = self._get_agent_chat().set_team_lead(
+                cid, str(data.get("agent", "")),
+                expected_version=int(version) if isinstance(version, int) and not isinstance(version, bool) else None)
+            return {"status": "ok", "data": res}
+
         if action == "chat_models":
             force = bool((req.get("data", {}) or {}).get("force", False))
             return {"status": "ok", "data": self._get_agent_center().list_models(force=force)}

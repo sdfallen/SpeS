@@ -715,7 +715,26 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         with self._lock:
             cid = conversation_id or self.store.get_active()["id"]
             team = self.store.set_team_member(cid, agent, bool(active))
-            return {"conversation_id": cid, "team": team, "active_conversation": self.store.get(cid)}
+            # v2: a running long job of this conversation hears it too. A writing agent leaves at
+            # the safe end of its turn ("deferred"); its open tasks lose their owner.
+            job, membership = self._active_job_in(cid), None
+            if job is not None:
+                if active:
+                    job.join_agent(agent)
+                    membership = "joined"
+                else:
+                    membership = job.detach_agent(agent)
+            return {"conversation_id": cid, "team": team, "lead": self.store.get_team_lead(cid),
+                    "team_version": self.store.team_version(cid), "membership": membership,
+                    "active_conversation": self.store.get(cid)}
+
+    def set_team_lead(self, conversation_id: str | None, agent: str, expected_version: int | None = None) -> dict:
+        """v2: the user picks the team's lead; refused when the team changed since the page saw it."""
+        with self._lock:
+            cid = conversation_id or self.store.get_active()["id"]
+            lead = self.store.set_team_lead(cid, agent, expected_version=expected_version)
+            return {"conversation_id": cid, "team": self.store.get_team(cid), "lead": lead,
+                    "team_version": self.store.team_version(cid), "active_conversation": self.store.get(cid)}
 
     def _team_members(self, cid) -> list:
         """The active Birlikte members the user kept, minus any whose usage limit is full until it

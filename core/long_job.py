@@ -687,8 +687,10 @@ class LongJob:
     def __init__(self, ledger: JobLedger, *, run_milestone, verify=None, checkpoint=None, baseline=None, dirty=None,
                  snapshot=None,
                  changed=None, commit=None, limits=None, notify=None, clock=time.time, awake=keep_awake,
-                 writers=None, accept=None, launch=None):
+                 writers=None, accept=None, launch=None, lead=None):
         self.ledger = ledger
+        # lead() -> the team's lead or None (v2: the lead was detached; no new sub-tasks until one is chosen).
+        self.lead = lead or (lambda: WRITER_ORDER[0])
         # launch(ledger, milestone, stop) -> receipt or None: SpeS opens what was built (26 Nov).
         self.launch = launch
         # The agents the user keeps active in this conversation (passive ones never write, 21 Nov).
@@ -732,6 +734,8 @@ class LongJob:
         with self.ledger._lock:
             self.ledger.data["stopped"] = True
             self.ledger.data["status"] = "stopped"
+            # v2: Dur also cancels membership changes still waiting for a safe end.
+            self.ledger.data["pending_detach"] = []
             self.ledger.save()
         self.stop_event.set()
         self.wake.set()
@@ -825,6 +829,8 @@ class LongJob:
                 raise JobError("Plan 20 adımı geçemez.")
             try:
                 may_spawn(role)
+                if self.lead() is None:
+                    raise TaskPolicyError("no_lead", "Ekibin lideri yok; yeni lider seçilene kadar alt görev açılamaz.")
                 check_scope(data["project_path"], target)
                 granted = resolve_permission(parent.get("permission"), permission, agent_ceiling(owner))
             except TaskPolicyError as exc:
@@ -844,6 +850,58 @@ class LongJob:
                           f"{PERSONA.get(owner, owner)}, {granted}): {title}")
         self.wake.set()
         return task
+
+    def detach_agent(self, agent: str) -> str:
+        """v2: the user pulled an agent out of the team. "done": its open tasks lost their owner
+        and it writes no more. "deferred": it is writing now; it leaves at the turn's safe end
+        (one writer at a time is never broken)."""
+        with self.ledger._lock:
+            data = self.ledger.data
+            writing = data.get("writer") == agent and any(
+                m["status"] == "running" and m.get("writer") == agent for m in data["milestones"])
+            if writing:
+                pending = data.setdefault("pending_detach", [])
+                if agent not in pending:
+                    pending.append(agent)
+                self.ledger.save()
+        if writing:
+            self.ledger.event(f"{PERSONA.get(agent, agent)} yazıyor; turunun güvenli sonunda ekipten ayrılacak.")
+            return "deferred"
+        self._release(agent)
+        return "done"
+
+    def _release(self, agent: str, safe_end: bool = False) -> None:
+        with self.ledger._lock:
+            data = self.ledger.data
+            freed = [m["id"] for m in data["milestones"]
+                     if m.get("owner") == agent and m["status"] in {"pending", "running"}]
+            for m in data["milestones"]:
+                if m["id"] in freed:
+                    m["owner"] = None
+            detached = data.setdefault("detached", [])
+            if agent not in detached:
+                detached.append(agent)
+            self.ledger.save()
+        name = PERSONA.get(agent, agent)
+        self.ledger.event((f"{name} turunu güvenli bitirdi ve ekipten ayrıldı." if safe_end else
+                           f"{name} ekipten ayrıldı.")
+                          + (f" Görevleri sahipsiz, bekliyor: {', '.join(freed)}." if freed else ""))
+
+    def apply_pending_detach(self) -> None:
+        with self.ledger._lock:
+            pending = list(self.ledger.data.get("pending_detach") or [])
+            self.ledger.data["pending_detach"] = []
+            self.ledger.save()
+        for agent in pending:
+            self._release(agent, safe_end=True)
+
+    def join_agent(self, agent: str) -> None:
+        with self.ledger._lock:
+            data = self.ledger.data
+            data["detached"] = [a for a in data.get("detached") or [] if a != agent]
+            data["pending_detach"] = [a for a in data.get("pending_detach") or [] if a != agent]
+            self.ledger.save()
+        self.ledger.event(f"{PERSONA.get(agent, agent)} ekibe geri katıldı.")
 
     def rewind_milestone(self, target, note: str = "") -> dict:
         """Time Capsule (28 Nov): rewind the job's Git branch to a completed milestone's commit,
@@ -1029,6 +1087,9 @@ class LongJob:
             order = [a for a in (self.writers() or ()) if a in WRITER_ORDER] or list(WRITER_ORDER)
         except Exception:
             order = list(WRITER_ORDER)
+        # v2: an agent pulled out of the team never writes for it.
+        gone = set(self.ledger.data.get("detached") or ())
+        order = [a for a in order if a not in gone] or order
         for agent in order:
             until = self._limited_until(agent, snapshot, now)
             if not until:
@@ -1135,6 +1196,9 @@ class LongJob:
                 self._wait(max(30.0, wake_at - self.clock()))
                 continue
             self._run_one(milestone, writer)
+            # v2: an agent asked to leave while it wrote leaves now, at the turn's safe end.
+            if self.ledger.data.get("pending_detach") and not self.stop_event.is_set():
+                self.apply_pending_detach()
 
     def _run_one(self, milestone, writer):
         ledger = self.ledger

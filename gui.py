@@ -1173,6 +1173,10 @@ class Api:
         return ipc_send("chat_set_team_member", {"conversation_id": conversation_id or None,
                                                  "agent": agent, "active": active is True})
 
+    def chat_set_team_lead(self, conversation_id: str, agent: str, expected_version: int | None = None) -> dict:
+        return ipc_send("chat_set_team_lead", {"conversation_id": conversation_id or None, "agent": agent,
+                                               "expected_version": expected_version})
+
     def chat_models(self, force: bool = False) -> dict:
         return ipc_send("chat_models", {"force": bool(force)})
 
