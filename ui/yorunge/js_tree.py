@@ -116,7 +116,7 @@ JAVASCRIPT = r"""
   };
 
   // ---- ekran ----
-  var model = null, orbit = null, halted = false, haltedAt = 0, loading = true, pollTimer = 0;
+  var model = null, orbit = null, halted = false, haltedAt = 0, loading = true, pollTimer = 0, statusError = false;
   function $(s) { return SpeS.$(s); }
   function member(i) { return (model && model.members[i]) || { free: false, pending: '' }; }
   function say(text) { var n = $('#notice'); if (n) n.textContent = String(text || ''); }
@@ -211,7 +211,8 @@ JAVASCRIPT = r"""
       if (halted && Date.now() - haltedAt > 2500) halted = false;
       model = SpeS.treeModel(SpeS.state.status || {}, jobs);
       render();
-      if (!r[0].ok && !r[1].ok) say('Durum okunamadı: ' + r[0].error);
+      if (!r[0].ok && !r[1].ok) { say('Durum okunamadı: ' + r[0].error); statusError = true; }
+      else if (statusError) { say(''); statusError = false; }
     });
   }
 

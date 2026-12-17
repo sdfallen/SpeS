@@ -14,6 +14,7 @@ html[data-theme="light"]{--mark-ring:#00654c;--mark-core:#071311}
 .brand svg{flex:none}
 #leader .core-mark{position:relative;width:27%;height:auto}
 .box-stack{display:grid;gap:16px;align-content:start;min-width:0}
+#title:focus,#screenTitle:focus{outline:none}
 #scene .box>p>b{display:block;font-size:13px;color:var(--color-muted);margin-bottom:4px}
 """
 

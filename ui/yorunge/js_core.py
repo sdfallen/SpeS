@@ -411,8 +411,9 @@ JAVASCRIPT = r"""
   if (typeof document.addEventListener === 'function') {
     document.addEventListener('DOMContentLoaded', function () {
       // pywebview köprüsü hazır olunca ilk durum okunur.
+      // Köprü hazır olmadan yapılan okuma "hazır değil" der; hazır olunca açık ekran yeniden okunur.
       if (bridge()) loadStatus();
-      else if (typeof window.addEventListener === 'function') window.addEventListener('pywebviewready', loadStatus);
+      else if (typeof window.addEventListener === 'function') window.addEventListener('pywebviewready', function () { SpeS.refresh(); });
       boot();
     });
   }
