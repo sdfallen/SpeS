@@ -85,6 +85,7 @@ JAVASCRIPT = r"""
       var who = SpeS.el('div', 'name', v.name);
       box.appendChild(who);
       box.appendChild(SpeS.el('p', v.kind === 'err' ? 'no' : '', v.text || 'Yanıt yok.'));
+      if (v.kind === 'err') box.appendChild(SpeS.button('Devam taslağı hazırla', function () { prepareResume(v.id); }));
     });
     if (near || st.pinned) box.scrollTop = box.scrollHeight;
     st.pinned = false;
@@ -125,6 +126,15 @@ JAVASCRIPT = r"""
     if (!cid || conv().free) return;
     SpeS.call('chat_attach_list', [cid]).then(function (r) {
       if (r.ok && r.data && Array.isArray(r.data.items)) { st.staged = r.data.items; renderChips(); }
+    });
+  }
+
+  // Yarım kalan yanıttan yeni iş taslağı: gönderilmez, Yeni iş ekranında salt okuma ile açılır.
+  function prepareResume(messageId) {
+    SpeS.call('chat_prepare_resume', [conv().id, messageId]).then(function (r) {
+      if (!r.ok || !r.data) { notice(r.error || 'Taslak hazırlanamadı'); return; }
+      if (r.data.warning) SpeS.toast(r.data.warning);
+      SpeS.route('start', { text: String(r.data.draft || '') });
     });
   }
 
