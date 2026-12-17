@@ -27,7 +27,7 @@ APPROVED_MOTION = {
 }
 
 # Durdur yolunun çağırabileceği tek host işlevleri: hiçbiri model çağırmaz.
-STOP_CALLS = {"chat_cancel", "cancel_request", "desktop_task_stop", "desktop_operator_stop"}
+STOP_CALLS = {"chat_cancel", "cancel_request", "desktop_task_status", "desktop_task_stop", "desktop_operator_stop"}
 
 
 def run_node(script: str) -> dict:

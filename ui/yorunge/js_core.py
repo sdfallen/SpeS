@@ -295,7 +295,11 @@ JAVASCRIPT = r"""
     SpeS.emit('stop');
     if (typeof document.querySelector === 'function' && $('#directory')) { toggleMenu(false, true); SpeS.panel.close(); }
     var calls = [SpeS.call('chat_cancel', ['']), SpeS.call('cancel_request', []), SpeS.call('desktop_operator_stop', [])];
-    if (SpeS.state.desktopStopRef) calls.push(SpeS.call('desktop_task_stop', [SpeS.state.desktopStopRef]));
+    // Doğal masaüstü görevi kendi durdurma kimliğiyle durur; kimlik taze okunur.
+    calls.push(SpeS.call('desktop_task_status', []).then(function (r) {
+      var ref = (r.ok && r.data && r.data.stop_ref) || SpeS.state.desktopStopRef;
+      return ref ? SpeS.call('desktop_task_stop', [ref]) : { ok: true };
+    }));
     return Promise.all(calls).then(function (results) {
       var confirmed = results.every(function (r) { return r.ok; });
       if (!opts.silent) SpeS.toast(confirmed ? 'Durduruldu. Yeni girdi gönderilmiyor.' : 'Durma doğrulanamadı; durum yeniden okunuyor.');
