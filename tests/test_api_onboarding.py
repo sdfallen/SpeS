@@ -43,14 +43,6 @@ class ApiOnboardingTests(unittest.TestCase):
         self.assertTrue(spes.health_status()["llm"]["configured"])
         save.assert_called_once_with("nvidia", "nvapi-test-secret-value")
 
-    def test_first_run_panel_uses_password_input(self):
-        self.assertIn('<option value="groq">', gui._HTML)
-        self.assertIn('id="apiSetup"', gui._HTML)
-        self.assertIn('id="apiKey" type="password"', gui._HTML)
-        self.assertIn("checkApiSetup()", gui._HTML)
-        # Ali, 15 Dec: the local-assistant model card left the panel.
-        self.assertNotIn('id="providerStatus"', gui._HTML)
-        self.assertNotIn('id="btnProviderProbe"', gui._HTML)
 
     def test_groq_key_is_persisted_separately(self):
         with tempfile.TemporaryDirectory() as directory:

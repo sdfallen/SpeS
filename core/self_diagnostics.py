@@ -47,7 +47,7 @@ class SelfDiagnosticsService:
     MAX_BYTES = 1536 * 1024 * 1024
     DEADLINE_SECONDS = 180
     REQUIRED = ('SpeS.exe', '_internal/operator/SpeSDesktopMCP.exe',
-                '_internal/assets/workspace.css', '_internal/assets/branding/spes-mark.ico',
+                '_internal/assets/branding/spes-mark.ico',
                 '_internal/assets/bin/squad.exe')
 
     def __init__(self, base=None, reports=None, rea=None):

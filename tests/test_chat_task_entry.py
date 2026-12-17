@@ -71,30 +71,6 @@ class ChatTaskEntryTests(unittest.TestCase):
             result=api.coordination_route('Ekrana bak','c','p',{})
         self.assertEqual(result,{'status':'error','data':'specific startup failure'})
 
-    def test_main_composer_dispatches_once_and_does_not_confirm_a_fake_start_mode(self):
-        function=re.search(r'async function sendAgentMessage\(\)[\s\S]*?\n  }\n',gui._HTML).group(0)
-        # The composer shares queue admission and Stop state with the shipped
-        # application. Include those real dependencies in this isolated run.
-        lifecycle_state=gui._HTML[gui._HTML.index('  let chatStopReceipt ='):
-                                 gui._HTML.index('  function ensureChatPolling()')]
-        code=r'''
-const assert=require('assert');let routed=0,read=0;global.coordinationRouting=false;
-global.inputEl={value:'Ekrana bak'};global.currentConvId='c';global.mainProjectSelect={value:'p'};
-global.mainAgentSelect={value:'codex'};
-global.codexModelSelect=global.agyModelSelect={value:'model'};
-global.codexEffortSelect=global.agyEffortSelect={value:'low'};
-global.document={getElementById:()=>({value:'project'})};
-global.window={confirm:()=>{throw Error('Separate start confirmation')},pywebview:{api:{
- coordination_route:async(...args)=>{routed++;assert.equal(args[0],'Ekrana bak');return {status:'ok',data:{handled:true,natural_started:true}}},
- chat_send:()=>{throw Error('Duplicate toolless dispatch')}}}};
-global.refreshDesktopTaskState=async()=>{read++};global.pollNaturalTask=async()=>{read++};
-global.appendMsg=()=>{throw Error('Unexpected extra start form')};
-''' + lifecycle_state + function + r'''
-sendAgentMessage().then(()=>{assert.equal(routed,1);assert.equal(read,2);assert.equal(inputEl.value,'');assert.equal(coordinationRouting,false)})
-.catch(e=>{console.error(e);process.exitCode=1});
-'''
-        run=subprocess.run(['node','-e',code],capture_output=True,text=True,timeout=10)
-        self.assertEqual(run.returncode,0,run.stderr)
 
 
 if __name__=='__main__':unittest.main()

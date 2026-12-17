@@ -17,7 +17,7 @@ from core.path_identity import is_system_alias
 
 
 class PackageRepair:
-    ALLOWED = ('_internal/assets/workspace.css', '_internal/assets/branding/spes-mark.ico')
+    ALLOWED = ('_internal/assets/branding/spes-mark.ico', '_internal/assets/branding/spes-mark-48.png')
     MAX_BYTES = 8 * 1024 * 1024
 
     def __init__(self, base, backups):

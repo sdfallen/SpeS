@@ -107,11 +107,6 @@ class ProjectRemoveTests(unittest.TestCase):
         from core.conversation_store import ConversationStore
         self.assertEqual(ConversationStore(self.store.path).get(chat['id'])['title'], 'Keep')
 
-    def test_ui_offers_removal_with_confirmation_and_hides_it_for_the_default(self):
-        self.assertIn('id="btnRemoveProject"', gui._HTML)
-        self.assertIn("window.pywebview.api.project_remove(projectId, chats.map(c => c.id), true)", gui._HTML)
-        self.assertIn("mainProjectSelect.value === 'squad-pilot'", gui._HTML)
-        self.assertIn('Proje klasörü ve dosyaları silinmez', gui._HTML)
 
 
 if __name__ == '__main__':

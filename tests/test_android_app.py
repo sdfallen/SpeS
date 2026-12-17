@@ -38,11 +38,9 @@ class AndroidAppTests(unittest.TestCase):
         self.assertNotRegex(gradle, r'storePassword\s*=\s*"')
 
     def test_launcher_icon_uses_the_brand_geometry(self):
-        from scripts.build_brand_assets import TAIL, facets
+        from scripts.build_brand_assets import android_vector
         icon = (APP / "src/main/res/drawable/ic_launcher_foreground.xml").read_text(encoding="utf-8")
-        for polygon in [*facets(), TAIL]:
-            first = f"M{polygon[0][0]:.2f},{polygon[0][1]:.2f}"
-            self.assertIn(first, icon)
+        self.assertEqual(icon, android_vector())
 
     def test_voice_mode_uses_android_speech_and_stays_read_only(self):
         manifest = (APP / "src/main/AndroidManifest.xml").read_text(encoding="utf-8")

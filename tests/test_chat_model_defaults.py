@@ -128,27 +128,5 @@ class HydrogenDefaultTests(unittest.TestCase):
         self.assertEqual(self.runtime._listed_default(["gemini-4-argon-medium"]), "gemini-4-argon-medium")
 
 
-class SohbetPickerTests(unittest.TestCase):
-    def test_sohbet_composer_mirrors_every_agent_picker(self):
-        from ui.shell import SHELL_MARKUP
-        row = re.search(r'<div class="chat-models space-chat-only" id="chatModelRow".*?</div>', SHELL_MARKUP, re.S)
-        self.assertIsNotNone(row)
-        mirrors = re.findall(r'data-mirror="(\w+)"', row.group(0))
-        self.assertEqual(mirrors, ["agyModelSelect", "codexModelSelect", "claudeModelSelect"])
-        for target in mirrors:
-            self.assertIn(f'id="{target}"', SHELL_MARKUP)
-
-    def test_sohbet_does_not_hide_the_composer_pickers(self):
-        css = (ROOT / "assets/workspace.css").read_text(encoding="utf-8")
-        hidden = re.search(r':root\[data-space="chat"\] \.lane-col,.*?\{ display: none !important; \}', css, re.S).group(0)
-        self.assertNotIn("chat-model", hidden)
-        self.assertIn(".chat-models {", css)
-
-    def test_the_mirror_is_wired_into_selection_sync(self):
-        from ui.js_chat import JAVASCRIPT
-        self.assertIn("mirrorChatModels();\n  }", JAVASCRIPT)
-        self.assertIn("showChatModels(agent);", JAVASCRIPT)
-
-
 if __name__ == "__main__":
     unittest.main()

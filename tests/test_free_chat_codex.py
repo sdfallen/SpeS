@@ -842,16 +842,5 @@ class TurnTests(ChannelBase):
         self.assertTrue((self.base / "codex-home" / "auth.json").exists())
 
 
-class PageTests(unittest.TestCase):
-    def test_the_card_has_no_key_field_and_signs_in_through_the_channels_own_action(self):
-        from ui.js_free import JAVASCRIPT
-        start = JAVASCRIPT.index("ch.kind === 'account'")
-        card = JAVASCRIPT[start:JAVASCRIPT.index("} else if (!ch.connected)", start)]
-        self.assertNotIn("password", card)
-        self.assertIn("ChatGPT hesabımla bağlan", card)
-        self.assertIn("freeCall('account_login'", card)
-        self.assertNotIn("begin('account'", card)  # never the shared sign-in
-
-
 if __name__ == "__main__":
     unittest.main()

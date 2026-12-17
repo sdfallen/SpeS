@@ -339,7 +339,3 @@ class ScreenEvidenceTests(unittest.TestCase):
         service._bind_desktop(session, "claude", Mock(), {"id": "run-7"})
         session["bind"].assert_called_once()
         self.assertEqual(service._desktop_evidence["run-7"](), {"observations": 5, "folder": "f"})
-
-    def test_the_badge_names_screen_evidence(self):
-        import gui
-        self.assertIn("screen ? ['warn', 'Ekran kanıtı'] : ['warn', 'Kanıt yok']", gui._HTML)

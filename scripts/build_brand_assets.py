@@ -1,11 +1,10 @@
 """Build the SpeS mark from one geometry: SVG, PNG and multi-size ICO.
 
-Redesigned 27 Nov 2026 (the user did not like the sun-over-horizon mark). SpeS is Latin for
-hope; the mark is a hope star at dawn: a rounded tile whose night indigo turns to dawn coral, a
-four-pointed star of warm light, a small companion star and the first arc of the horizon.
-All geometry lives here so the window icon, packaged PNGs, the Android launcher and the SVG never
-drift apart. ``ui/shell.py`` holds the same polygons for the theme-aware in-app mark; tests keep
-them identical.
+SpeS v2 (18 Dec 2026): the Yörünge mark designed by Fides (design/brand/orbit.svg @ ab5ce2c):
+two ellipses crossing at ±40° around a small core, on the app's night tile so the taskbar and
+window icon read on light and dark Windows themes. All geometry lives here so the window icon,
+packaged PNGs, the Android launcher and the SVG never drift apart. ``ui/yorunge/shell.py`` holds
+the same 48-unit geometry for the theme-aware in-app mark; tests keep them identical.
 """
 import argparse
 import hashlib
@@ -18,24 +17,20 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 VIEW = 256
-# The tile: a rounded square (corner radius 64 of 256), night → dawn.
+# The night tile: a rounded square (corner radius 64 of 256).
 TILE = (12.0, 12.0, 244.0, 244.0)
 TILE_RADIUS = 64.0
-GRADIENT = (("#1B1650", 0.0), ("#4B34C9", 0.52), ("#FF7A59", 1.0))
-# The hope star and its small companion: concave four-pointed sparkles of warm light.
-STAR = ((122.0, 112.0), 76.0, 66.0)        # centre, vertical reach, horizontal reach
-COMPANION = ((184.0, 62.0), 24.0, 21.0)
-SPARKLE_POWER = 3.1                         # higher = thinner arms
-STAR_TONE = "#FFF4E3"
-COMPANION_TONE = "#FFD7A8"
-# The horizon: a thin arc of dawn across the lower tile.
-HORIZON_CENTER, HORIZON_R, HORIZON_W = (128.0, 380.0), 168.0, 11.0
-HORIZON_FROM, HORIZON_TO = 62.0, 118.0
-TAIL_TONE = "#FFB86B"
-STEPS = 64
-# Below this size the gradient and the horizon blur into noise: a flat tile and the star only.
-SOLID_BELOW = 32
-SOLID_TONE = "#3A2BA8"
+TILE_TONE = "#071311"
+# The mark in its own 48-unit box (orbit.svg), placed in the middle of the tile.
+MARK_VIEW = 48.0
+MARK_CENTER = 24.0
+RX, RY, ANGLE = 22.4, 10.4, 40.0
+STROKE = 5.3
+CORE_R = 4.25
+RING_TONE = "#6bf5c7"
+CORE_TONE = "#effbf6"
+MARK_BOX = (30.0, 30.0, 226.0, 226.0)   # where the 48-unit mark sits on the tile
+STEPS = 96
 
 
 def _rounded_rect(box, radius, steps=12):
@@ -50,75 +45,46 @@ def _rounded_rect(box, radius, steps=12):
     return tuple(points)
 
 
-def _sparkle(spec):
-    (cx, cy), ry, rx = spec
+def _scale():
+    x0, y0, x1, _ = MARK_BOX
+    return (x1 - x0) / MARK_VIEW, x0, y0
+
+
+def _ellipse(rx, ry, angle):
+    """An ellipse outline in tile units, rotated about the mark centre."""
+    s, ox, oy = _scale()
+    c, t = math.cos(math.radians(angle)), math.sin(math.radians(angle))
     points = []
     for k in range(STEPS):
-        t = 2 * math.pi * k / STEPS
-        c, s = math.cos(t), math.sin(t)
-        points.append((round(cx + rx * math.copysign(abs(c) ** SPARKLE_POWER, c), 2),
-                       round(cy - ry * math.copysign(abs(s) ** SPARKLE_POWER, s), 2)))
-    return tuple(points)
+        u = 2 * math.pi * k / STEPS
+        x, y = rx * math.cos(u), ry * math.sin(u)
+        points.append((round(ox + (MARK_CENTER + x * c - y * t) * s, 3), round(oy + (MARK_CENTER + x * t + y * c) * s, 3)))
+    return points
 
 
-def _arc_band():
-    (cx, cy), r, w = HORIZON_CENTER, HORIZON_R, HORIZON_W
-    outer = [(round(cx + (r + w / 2) * math.cos(math.radians(a)), 2),
-              round(cy - (r + w / 2) * math.sin(math.radians(a)), 2))
-             for a in [HORIZON_FROM + (HORIZON_TO - HORIZON_FROM) * k / 24 for k in range(25)]]
-    inner = [(round(cx + (r - w / 2) * math.cos(math.radians(a)), 2),
-              round(cy - (r - w / 2) * math.sin(math.radians(a)), 2))
-             for a in [HORIZON_TO - (HORIZON_TO - HORIZON_FROM) * k / 24 for k in range(25)]]
-    return tuple(outer + inner)
-
-
-TAIL = _arc_band()
-
-
-def facets():
-    """Tile, hope star, companion star (the horizon is ``TAIL``)."""
-    return [_rounded_rect(TILE, TILE_RADIUS), _sparkle(STAR), _sparkle(COMPANION)]
-
-
-FACET_TONES = ("url(#spesDawn)", STAR_TONE, COMPANION_TONE)
-
-
-def _points(polygon):
-    return " ".join(f"{x:.2f},{y:.2f}" for x, y in polygon)
+def rings():
+    """Outer and inner outlines of each stroked ellipse (the stroke straddles the path)."""
+    half = STROKE / 2
+    return [(_ellipse(RX + half, RY + half, a), _ellipse(RX - half, RY - half, a)) for a in (ANGLE, -ANGLE)]
 
 
 def svg():
-    stops = "".join(f'<stop offset="{offset:g}" stop-color="{tone}"/>' for tone, offset in GRADIENT)
-    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VIEW} {VIEW}" role="img" aria-label="SpeS">',
-             f'<defs><linearGradient id="spesDawn" x1="0" y1="0" x2="1" y2="1">{stops}</linearGradient></defs>']
-    tile, star, companion = facets()
-    parts.append(f'<polygon points="{_points(tile)}" fill="url(#spesDawn)"/>')
-    parts.append(f'<polygon points="{_points(TAIL)}" fill="{TAIL_TONE}"/>')
-    parts.append(f'<polygon points="{_points(star)}" fill="{STAR_TONE}"/>')
-    parts.append(f'<polygon points="{_points(companion)}" fill="{COMPANION_TONE}"/>')
-    parts.append("</svg>\n")
-    return "\n".join(parts)
+    s, ox, oy = _scale()
+    tile = " ".join(f"{x:.2f},{y:.2f}" for x, y in _rounded_rect(TILE, TILE_RADIUS))
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VIEW} {VIEW}" role="img" aria-label="SpeS">',
+        f'<polygon points="{tile}" fill="{TILE_TONE}"/>',
+        f'<g transform="translate({ox:g} {oy:g}) scale({s:g})" fill="none">',
+        f'<g stroke="{RING_TONE}" stroke-width="{STROKE:g}">',
+        f'<ellipse cx="{MARK_CENTER:g}" cy="{MARK_CENTER:g}" rx="{RX:g}" ry="{RY:g}" transform="rotate({ANGLE:g} {MARK_CENTER:g} {MARK_CENTER:g})"/>',
+        f'<ellipse cx="{MARK_CENTER:g}" cy="{MARK_CENTER:g}" rx="{RX:g}" ry="{RY:g}" transform="rotate({-ANGLE:g} {MARK_CENTER:g} {MARK_CENTER:g})"/>',
+        '</g>',
+        f'<circle cx="{MARK_CENTER:g}" cy="{MARK_CENTER:g}" r="{CORE_R:g}" fill="{CORE_TONE}"/>',
+        '</g>', '</svg>', ''])
 
 
 def _hex(tone):
     return tuple(int(tone[i:i + 2], 16) for i in (1, 3, 5))
-
-
-def _gradient(canvas):
-    """Diagonal night → dawn ramp, computed per diagonal band."""
-    image = Image.new("RGB", (canvas, canvas))
-    draw = ImageDraw.Draw(image)
-    stops = [(_hex(t), o) for t, o in GRADIENT]
-    span = 2 * canvas
-    for d in range(span):
-        f = d / (span - 1)
-        for (c0, o0), (c1, o1) in zip(stops, stops[1:]):
-            if o0 <= f <= o1:
-                u = (f - o0) / (o1 - o0)
-                color = tuple(round(a + (b - a) * u) for a, b in zip(c0, c1))
-                break
-        draw.line([(d, 0), (0, d)], fill=color, width=2)
-    return image
 
 
 def render(size):
@@ -126,43 +92,48 @@ def render(size):
     canvas = size * scale
     factor = canvas / VIEW
     scaled = lambda polygon: [(x * factor, y * factor) for x, y in polygon]
-    tile, star, companion = facets()
     image = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
-    mask = Image.new("L", (canvas, canvas), 0)
-    ImageDraw.Draw(mask).polygon(scaled(tile), fill=255)
-    solid = size < SOLID_BELOW
-    ground = Image.new("RGB", (canvas, canvas), _hex(SOLID_TONE)) if solid else _gradient(canvas)
-    image.paste(ground, (0, 0), mask)
     draw = ImageDraw.Draw(image)
-    if not solid:
-        draw.polygon(scaled(TAIL), fill=TAIL_TONE)
-    draw.polygon(scaled(star), fill=STAR_TONE)
-    if not solid:
-        draw.polygon(scaled(companion), fill=COMPANION_TONE)
-    # Box keeps the flat small frames free of resampling ringing.
+    draw.polygon(scaled(_rounded_rect(TILE, TILE_RADIUS)), fill=TILE_TONE)
+    ring = Image.new("L", (canvas, canvas), 0)
+    ring_draw = ImageDraw.Draw(ring)
+    for outer, inner in rings():
+        band = Image.new("L", (canvas, canvas), 0)
+        band_draw = ImageDraw.Draw(band)
+        band_draw.polygon(scaled(outer), fill=255)
+        band_draw.polygon(scaled(inner), fill=0)
+        ring.paste(255, (0, 0), band)
+    del ring_draw
+    image.paste(Image.new("RGBA", (canvas, canvas), _hex(RING_TONE) + (255,)), (0, 0), ring)
+    s, ox, oy = _scale()
+    cx, cy, r = (ox + MARK_CENTER * s) * factor, (oy + MARK_CENTER * s) * factor, CORE_R * s * factor
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=CORE_TONE)
     return image.resize((size, size), Image.Resampling.BOX if size < 64 else Image.Resampling.LANCZOS)
 
 
 def android_vector():
     """The launcher foreground for Android (108dp viewport, mark in the 72dp safe zone)."""
-    tile, star, companion = facets()
+    s, ox, oy = _scale()
     path = lambda polygon: "M" + " L".join(f"{x:.2f},{y:.2f}" for x, y in polygon) + " Z"
+    ellipse = (f"M{MARK_CENTER - RX:g},{MARK_CENTER:g} a{RX:g},{RY:g} 0 1,0 {2 * RX:g},0 "
+               f"a{RX:g},{RY:g} 0 1,0 {-2 * RX:g},0")
+    groups = "".join(
+        f'    <group android:translateX="{ox:g}" android:translateY="{oy:g}" android:scaleX="{s:g}" android:scaleY="{s:g}">\n'
+        f'      <group android:pivotX="{MARK_CENTER:g}" android:pivotY="{MARK_CENTER:g}" android:rotation="{a:g}">\n'
+        f'        <path android:strokeColor="{RING_TONE}" android:strokeWidth="{STROKE:g}" android:pathData="{ellipse}"/>\n'
+        '      </group>\n    </group>\n' for a in (ANGLE, -ANGLE))
+    core = (f"M{MARK_CENTER - CORE_R:g},{MARK_CENTER:g} a{CORE_R:g},{CORE_R:g} 0 1,0 {2 * CORE_R:g},0 "
+            f"a{CORE_R:g},{CORE_R:g} 0 1,0 {-2 * CORE_R:g},0")
     return ('<?xml version="1.0" encoding="utf-8"?>\n'
             '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
-            '    xmlns:aapt="http://schemas.android.com/aapt"\n'
             '    android:width="108dp" android:height="108dp"\n'
             '    android:viewportWidth="384" android:viewportHeight="384">\n'
             '  <group android:translateX="64" android:translateY="64">\n'
-            f'    <path android:pathData="{path(tile)}">\n'
-            '      <aapt:attr name="android:fillColor">\n'
-            '        <gradient android:type="linear" android:startX="0" android:startY="0"\n'
-            '            android:endX="256" android:endY="256">\n'
-            + "".join(f'          <item android:offset="{o:g}" android:color="{t}"/>\n' for t, o in GRADIENT)
-            + '        </gradient>\n      </aapt:attr>\n    </path>\n'
-            f'    <path android:fillColor="{TAIL_TONE}" android:pathData="{path(TAIL)}"/>\n'
-            f'    <path android:fillColor="{STAR_TONE}" android:pathData="{path(star)}"/>\n'
-            f'    <path android:fillColor="{COMPANION_TONE}" android:pathData="{path(companion)}"/>\n'
-            '  </group>\n</vector>\n')
+            f'    <path android:fillColor="{TILE_TONE}" android:pathData="{path(_rounded_rect(TILE, TILE_RADIUS))}"/>\n'
+            + groups +
+            f'    <group android:translateX="{ox:g}" android:translateY="{oy:g}" android:scaleX="{s:g}" android:scaleY="{s:g}">\n'
+            f'      <path android:fillColor="{CORE_TONE}" android:pathData="{core}"/>\n'
+            '    </group>\n  </group>\n</vector>\n')
 
 
 def build(target):
@@ -172,7 +143,7 @@ def build(target):
     frames = {size: render(size) for size in ICO_SIZES}
     render(1024).save(target / "spes-mark.png", optimize=True)
     frames[48].save(target / "spes-mark-48.png", optimize=True)
-    # Pillow scales one image unless given exact frames; small sizes must stay flat.
+    # Pillow scales one image unless given exact frames; every size is drawn from the geometry.
     frames[256].save(target / "spes-mark.ico", format="ICO", sizes=[(s, s) for s in ICO_SIZES],
                      append_images=[frames[s] for s in ICO_SIZES if s != 256])
     digest = lambda name: hashlib.sha256((target / name).read_bytes()).hexdigest()

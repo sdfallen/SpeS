@@ -282,6 +282,9 @@ JAVASCRIPT = r"""
     scene.appendChild(pair);
     var links = actions([go('Ortam sağlığı', 'health'), go('Güvenlik', 'guard'), go('Hafıza', 'memory')]);
     scene.appendChild(links);
+    var sign = SpeS.el('p', 'muted signature-mark', 'DESIGNED & ENGINEERED BY · CREATED BY ');
+    sign.appendChild(SpeS.el('strong', '', 'ALI MEHDI'));
+    scene.appendChild(SpeS.box('Hakkında', [SpeS.field('SpeS', 'Yörünge arayüzü · tasarım Fides, kod Fatum'), sign]));
   }
 
   SpeS.register('voice', { render: renderVoice, refresh: readVoice });

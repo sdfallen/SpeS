@@ -20,6 +20,13 @@ JAVASCRIPT = r"""
     var status = m.status || (m.metadata && m.metadata.status) || '';
     var user = m.role === 'user';
     var sender = String(m.sender || (user ? 'user' : 'spes')).toLowerCase();
+    var internal = m.metadata && m.metadata.job_internal;
+    if (internal && !user) {
+      var step = /(?:ŞU ANKİ TAŞ|TAŞ):\s*([^\n]+)/.exec(String(m.content || ''));
+      return { id: String(m.id || ''), kind: 'internal', name: 'SpeS', text: String(m.content || ''),
+               summary: (internal === 'review' ? 'Kabul denetimi istendi' : 'Kilometre taşı görevi verildi') +
+                        (step ? ': ' + step[1].trim().slice(0, 120) : '') };
+    }
     return { id: String(m.id || ''), kind: user ? 'user' : status === 'failed' ? 'err' : 'bot',
              name: user ? 'Sen' : (SENDERS[sender] || sender),
              text: m.content ? String(m.content) : (status === 'running' || status === 'starting' ? '…' : '') };
@@ -80,6 +87,16 @@ JAVASCRIPT = r"""
       var v = SpeS.messageView(m);
       if (v.kind === 'user') {
         box.appendChild(SpeS.el('div', 'bubble', v.text));
+        return;
+      }
+      if (v.kind === 'internal') {
+        // SpeS'in uzun işte ekibe verdiği kendi talimatı: tek katlanmış satır.
+        var fold = SpeS.el('details', 'muted');
+        fold.appendChild(SpeS.el('summary', '', v.summary));
+        var body = SpeS.el('pre', '', v.text);
+        body.style.whiteSpace = 'pre-wrap';
+        fold.appendChild(body);
+        box.appendChild(fold);
         return;
       }
       var who = SpeS.el('div', 'name', v.name);

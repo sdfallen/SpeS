@@ -24,9 +24,7 @@ from core.local_ipc import request_token, server_port
 from core.preview_url import PreviewUrlError, frame_policy, normalize_preview_url
 from core.ui_preferences import apply_to_document, load_ui_preferences, save_ui_preference, window_background
 from core.ui_window import full_window_rect, initial_geometry, maximized_window_rect
-from ui.document import BRAND_MARK, asset_root, build_document
-from ui.shell import SHELL_MARKUP
-from ui.app_js import SCRIPT_DOCUMENT
+from ui.yorunge.document import build_document
 
 # ── IPC ────────────────────────────────────────────────────────────────────
 IPC_HOST = "127.0.0.1"
@@ -1503,24 +1501,9 @@ class Api:
             pass
 
 
-# Application JavaScript. The body markup lives in ui/shell.py and the document
-# head, shell and ordered script fragments live in ui/. The JavaScript checker
-# reads that same static composition without importing this GUI bridge.
-_HTML_BODY = SHELL_MARKUP + SCRIPT_DOCUMENT
-
-
-_ASSET_ROOT = asset_root()
-_BRAND_MARK = _ASSET_ROOT / BRAND_MARK
-# Full document handed to pywebview; tests read this name.
-_HTML = build_document(_HTML_BODY, _ASSET_ROOT)
-
-
-def select_document() -> str:
-    """SpeS v2 Yörünge arayüzü geçiş süresince ``SPES_UI=yorunge`` ile açılır."""
-    if os.environ.get("SPES_UI", "").strip().lower() == "yorunge":
-        from ui.yorunge.document import build_document as build_yorunge
-        return build_yorunge()
-    return _HTML
+# SpeS v2 Yörünge arayüzü (ui/yorunge): baş, stiller, gövde ve tek betik tek dokümanda.
+# The JavaScript checker reads the same static composition without importing this bridge.
+_HTML = build_document()
 
 
 class SpeSUI:
@@ -1537,7 +1520,7 @@ class SpeSUI:
         self._desktop_glass = desktop_glass_wanted()
         self._window = webview.create_window(
             "SpeS",
-            html=apply_to_document(select_document()),
+            html=apply_to_document(_HTML),
             js_api=self._api,
             min_size=(360, 420),
             frameless=True,

@@ -135,9 +135,6 @@ class MessageIntentTests(unittest.TestCase):
                 service.dispatch_codex('hello', conversation_only=True, **{'chat_mode':True, **opts})
         runtime.start.assert_not_called()
 
-    def test_chat_ui_ignores_write_selector_for_conversation(self):
-        self.assertIn("const conversationOnly = coordinated.data?.intent === 'conversation'", gui._HTML)
-        self.assertIn("conversationOnly ? 'read-only'", gui._HTML)
 
     def test_simple_group_chat_is_one_parallel_round_with_no_tools(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -5,7 +5,6 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 import gui
 from ui.yorunge import document
@@ -78,11 +77,52 @@ class DocumentTests(unittest.TestCase):
             self.assertRegex(TOKENS_CSS, rf"--motion-{key}:\s*{re.escape(value)};")
         self.assertIn('html[data-theme="light"]', TOKENS_CSS)
 
-    def test_env_switch_selects_document(self):
-        with patch.dict("os.environ", {"SPES_UI": "yorunge"}):
-            self.assertEqual(gui.select_document(), document.build_document())
-        with patch.dict("os.environ", {"SPES_UI": ""}):
-            self.assertEqual(gui.select_document(), gui._HTML)
+    def test_gui_ships_the_yorunge_document(self):
+        self.assertEqual(gui._HTML, document.build_document())
+        self.assertFalse(hasattr(gui, "select_document"))
+
+
+# pywebview js_api yüzeyi (eski test_gui_frontend_boundary, taban 59e3533): ekleme serbest, silme/yeniden adlandırma yok.
+BASELINE_API = frozenset("""
+agent_center_cancel agent_center_dispatch agent_center_status cancel_request
+cancel_task chat_cancel chat_continue chat_delete chat_delete_project chat_models
+chat_new chat_poll chat_prepare_resume chat_response_detail chat_select chat_send
+chat_set_agent chat_set_model chat_set_project chat_status cleanup_before_exit
+clear_history close configure_api coordination_approve coordination_cancel_plan
+coordination_pick_app coordination_pick_log coordination_prepare coordination_route
+coordination_status coordination_stop copy_mobile_token desktop_operator_start
+desktop_operator_status desktop_operator_stop desktop_operator_windows
+desktop_task_status desktop_task_stop diagnostics_apply_repair diagnostics_cancel
+diagnostics_discard_repair diagnostics_learned_applications diagnostics_prepare_repair
+diagnostics_select_application diagnostics_start diagnostics_status get_stats health
+minimize mobile_access natural_approve natural_deny natural_start natural_status
+onboarding_begin onboarding_refresh onboarding_status ping project_pick_add
+project_select provider_probe push_to_talk quick_action send_chat set_compact
+set_full_access set_safe_mode set_screen_advisor set_tool_source set_tts_enabled tasks
+toggle_wake_word tool_permissions ui_events voice_status writer_recovery_acknowledge
+writer_recovery_inspect
+""".split())
+
+
+class BoundaryTests(unittest.TestCase):
+    def test_pywebview_api_surface_is_preserved(self):
+        current = {n for n in dir(gui.Api) if not n.startswith("_") and callable(getattr(gui.Api, n))}
+        self.assertEqual(sorted(BASELINE_API - current), [])
+
+    def test_ui_package_contains_only_python_modules(self):
+        files = [f for f in (ROOT / "ui").rglob("*") if f.is_file() and "__pycache__" not in f.parts]
+        self.assertTrue(files)
+        self.assertEqual([f.name for f in files if f.suffix != ".py"], [])
+
+    def test_document_keeps_the_content_security_policy(self):
+        html = document.build_document()
+        self.assertTrue(html.startswith(document.DOCUMENT_HEAD))
+        for part in ("object-src 'none'", "base-uri 'none'", "form-action 'none'"):
+            self.assertIn(part, document.DOCUMENT_POLICY)
+
+    def test_gui_imports_the_document_statically_for_pyinstaller(self):
+        source = (ROOT / "gui.py").read_text(encoding="utf-8")
+        self.assertIn("from ui.yorunge.document import build_document", source)
 
 
 class ScriptRuleTests(unittest.TestCase):

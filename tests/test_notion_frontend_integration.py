@@ -80,25 +80,3 @@ class NotionGuiRoutingTests(unittest.TestCase):
         self.assertNotIn('notion', result['data']['providers'])
         self.assertTrue(result['data']['needs_setup'])
         self.assertNotIn('notion', original['providers'])
-
-    def test_notion_checking_is_polled_even_with_setup_modal_closed(self):
-        source=gui._HTML
-        function=source[source.index('  function renderCliStatus(data)'):source.index('  async function refreshCliStatus(')]
-        harness=r'''
-const assert=require('node:assert/strict');let cliState=null,cliPollTimer=null;const timers=[];
-function node(){return {textContent:'',dataset:{},attrs:{},children:[],disabled:false,
- classList:{contains:()=>false},setAttribute(k,v){this.attrs[k]=v},append(...c){this.children.push(...c)},replaceChildren(){this.children=[]}}}
-const elements=new Map();function el(id){if(!elements.has(id))elements.set(id,node());return elements.get(id)}
-const notion=node();notion.dataset.agent='notion';
-const document={getElementById:el,createElement:node,querySelectorAll:()=>[notion]};
-function clearTimeout(){}function setTimeout(fn,ms){timers.push(ms);return timers.length}function refreshCliStatus(){}
-'''
-        checks=r'''
-renderCliStatus({providers:{notion:{installed:true,configured:true,checking:true,ready:false}}});
-assert.equal(notion.disabled,true);assert.deepEqual(timers,[]);
-renderCliStatus({providers:{notion:{ready:true,agent_name:'Test Agent'}}});
-assert.equal(notion.disabled,true);
-assert.equal(el('agentConnections').children.length,2);
-'''
-        result=subprocess.run(['node','-e',harness+function+checks],capture_output=True,text=True,timeout=10)
-        self.assertEqual(result.returncode,0,result.stderr)

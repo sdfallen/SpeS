@@ -17,17 +17,28 @@ html[data-theme="light"]{--mark-ring:#00654c;--mark-core:#071311}
 #scene .box>p>b{display:block;font-size:13px;color:var(--color-muted);margin-bottom:4px}
 """
 
-HEAD = """<!DOCTYPE html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SpeS</title>
-<style>
+# Gömülü eklenti, temel adres değişimi ve form gönderimi kapalı (eski arayüzden korunan politika).
+DOCUMENT_POLICY = "object-src 'none'; base-uri 'none'; form-action 'none'"
+
+DOCUMENT_HEAD = (
+    "<!DOCTYPE html>\n"
+    '<html lang="tr">\n'
+    "<head>\n"
+    '<meta charset="utf-8">\n'
+    f'<meta http-equiv="Content-Security-Policy" content="{DOCUMENT_POLICY}">\n'
+    '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    "<title>SpeS</title>\n"
+)
+
+# Masaüstü camı (core.window_glass): pencere bulanıklığı açıldığında yalnız işaretli sayfa zeminini inceltir.
+GLASS_CSS = """
+:root[data-desktop-glass="on"] body{background:color-mix(in oklab, var(--color-night) 58%, transparent)}
+:root[data-desktop-glass="on"] header{background:color-mix(in oklab, var(--color-night) 72%, transparent)}
+@media (prefers-reduced-transparency: reduce){:root[data-desktop-glass="on"] body,:root[data-desktop-glass="on"] header{background:var(--color-night)}}
 """
 
 
 def build_document() -> str:
     """pywebview'e verilen tam doküman."""
-    css = TOKENS_CSS + ORBIT_CSS + SUITE_CSS + MARK_CSS
-    return HEAD + css + "</style>\n</head>\n" + SHELL_MARKUP + SCRIPT_DOCUMENT
+    css = TOKENS_CSS + ORBIT_CSS + SUITE_CSS + MARK_CSS + GLASS_CSS
+    return DOCUMENT_HEAD + "<style>\n" + css + "</style>\n</head>\n" + SHELL_MARKUP + SCRIPT_DOCUMENT

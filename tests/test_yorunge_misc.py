@@ -9,6 +9,28 @@ from ui.yorunge.app_js import APPLICATION_JS
 from ui.yorunge.js_misc import JAVASCRIPT as MISC_JS
 
 
+# Eski arayüzün (silinmeden önceki son sürüm, 2723d74) kullandığı köprü çağrıları; design/functions.md.
+OLD_UI_CALLS = frozenset("""
+agent_center_cancel agent_center_dispatch agent_center_status agent_limits cancel_request
+cancel_task chat_attach_data chat_attach_list chat_attach_pick chat_attach_remove chat_cancel
+chat_continue chat_delete chat_delete_project chat_delete_space chat_new chat_open_space chat_poll
+chat_prepare_resume chat_response_detail chat_select chat_send chat_set_agent chat_set_model
+chat_set_team_member chat_status clear_history close configure_api coordination_route
+coordination_status copy_mobile_token desktop_operator_start desktop_operator_status
+desktop_operator_stop desktop_operator_windows desktop_task_status desktop_task_stop
+diagnostics_apply_repair diagnostics_cancel diagnostics_discard_repair diagnostics_start
+diagnostics_status environment_health free_chat get_stats investigation_grant_scope job_control
+memory_clear memory_forget memory_list minimize mobile_access natural_approve
+natural_refresh_permission natural_status onboarding_auto onboarding_begin onboarding_refresh
+onboarding_status open_external panel_read panel_result ping preview_check_url preview_frame_policy
+preview_open_window project_pick_add project_remove project_select provider_probe push_to_talk
+quick_action repair_plan_clear repair_plan_preview repair_plan_register security_act send_chat
+set_compact set_full_access set_safe_mode set_tool_source set_tts_enabled skill_override
+skills_list tasks toggle_maximize toggle_wake_word tool_permissions ui_events ui_preferences
+ui_set_preference voice_status window_state writer_recovery_acknowledge writer_recovery_inspect
+""".split())
+
+
 class StaticRuleTests(unittest.TestCase):
     def test_screens_registered(self):
         for key in ("voice", "mobile", "memory", "skills", "guard", "free", "settings"):
@@ -24,6 +46,18 @@ class StaticRuleTests(unittest.TestCase):
     def test_no_html_injection(self):
         self.assertNotIn("innerHTML", MISC_JS)
 
+    def test_creator_signature_is_kept(self):
+        self.assertIn("DESIGNED & ENGINEERED BY", MISC_JS)
+        self.assertIn("ALI MEHDI", MISC_JS)
+        self.assertIn("signature-mark", MISC_JS)
+
+    def test_full_access_explains_the_risk_before_turning_on(self):
+        start = MISC_JS.index("unit('Tam Yetki'")
+        block = MISC_JS[start:start + 900]
+        self.assertIn("Tam Yetki açılsın mı?", block)
+        self.assertIn("Windows yönetici yetkisi değildir", block)
+        self.assertLess(block.index("SpeS.confirm"), block.index("else apply()"))
+
     def test_free_key_field_is_password(self):
         self.assertIn("type = 'password'", MISC_JS)
 
@@ -32,11 +66,7 @@ class StaticRuleTests(unittest.TestCase):
         from ui.yorunge.shell import SHELL_MARKUP
         used = set(re.findall(r"""\b(?:call|write|act|teamWrite)\(\s*['"]([a-z_0-9]+)['"]""", APPLICATION_JS))
         used |= set(re.findall(r'data-win="([a-z_]+)"', SHELL_MARKUP))
-        old = set()
-        from ui.app_js import APPLICATION_JS as OLD_JS
-        old |= set(re.findall(r"\bapi\.([a-z_0-9]+)", OLD_JS))
-        old -= {"notion_tool_decide", "health"}  # Notion kaldırıldı; health yerine ping kullanılır
-        self.assertEqual(sorted(old - used), [])
+        self.assertEqual(sorted(OLD_UI_CALLS - used), [])
 
 
 @unittest.skipUnless(NODE, "node gerekli")

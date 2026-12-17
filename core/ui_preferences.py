@@ -40,4 +40,4 @@ def apply_to_document(html: str, path=None) -> str:
 
 
 def window_background(path=None) -> str:
-    return "#f5f6f3" if load_ui_preferences(path)["theme"] == "light" else "#121416"
+    return "#f2f8f5" if load_ui_preferences(path)["theme"] == "light" else "#071311"  # Yörünge zemini

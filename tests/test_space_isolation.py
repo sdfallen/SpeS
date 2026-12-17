@@ -166,10 +166,6 @@ class SecurityAlertsStayInWorkspaceTests(unittest.TestCase):
         self.assertNotIn("Kodlanmış PowerShell", single_ctx)
         self.assertNotIn("Süreç durduruldu", single_ctx)
 
-    def test_security_banner_is_present_and_visible_in_sohbet(self):
-        self.assertIn('id="securityBanner"', gui._HTML)
-        self.assertIn('id="securityBannerOpen"', gui._HTML)
-        self.assertNotIn(':root[data-space="chat"] #securityBanner', gui._HTML)
 
     def test_the_log_survives_a_restart_and_is_reused(self):
         self.alert("medium")
@@ -177,22 +173,6 @@ class SecurityAlertsStayInWorkspaceTests(unittest.TestCase):
         again = AgentChatService(MagicMock(), self.store.path)
         self.assertEqual(again.store.special_conversation("security", "Eos · Güvenlik"), first)
 
-    def test_the_environment_check_is_hidden_in_sohbet(self):
-        self.assertIn(':root[data-space="chat"] #envHealth { display: none !important; }', gui._HTML)
-
-
-class SpaceIsolationUiTests(unittest.TestCase):
-    def test_sohbet_hides_the_project_picker_and_cleans_only_sohbets(self):
-        html = gui._HTML
-        self.assertIn('class="side-section space-work-only" id="projectSection"', html)
-        self.assertIn("'Bütün sohbetleri temizle'", html)
-        self.assertIn("requestChatDeletion(navigationConversations.slice(), '*chat')", html)
-        self.assertIn("chat_delete_space('chat', ids, true)", html)
-
-    def test_sohbet_column_is_not_squeezed(self):
-        css = gui._HTML
-        self.assertNotIn(':root[data-space="chat"] .chat { max-width: 760px', css)
-        self.assertIn(':root[data-space="chat"] .chat { padding-inline: max(16px, calc((100% - var(--measure)) / 2)); }', css)
 
 
 if __name__ == "__main__":
@@ -211,10 +191,3 @@ class TaskListTests(unittest.TestCase):
             self.assertNotEqual(log, task["id"])
             self.assertEqual(service.store.latest_in_space("work")["id"], task["id"])
             self.assertEqual({c["id"]: c["kind"] for c in service.store.list()}[log], "security")
-
-    def test_the_list_filters_by_project_and_pins_logs(self):
-        html = gui._HTML
-        self.assertIn("items.filter(c => !c.kind && ((c.project_id || 'squad-pilot') === project || c.id === currentConvId))", html)
-        self.assertIn("for(const conv of [...pinned, ...items])", html)
-        self.assertIn("when.textContent=conversationWhen(conv.updated_at)", html)
-        self.assertIn("'Bu projede görev yok. + ile yeni görev aç.'", html)

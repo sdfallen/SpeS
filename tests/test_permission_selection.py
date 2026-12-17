@@ -86,58 +86,7 @@ class PermissionJavaScriptTests(unittest.TestCase):
         result=subprocess.run(['node','-e',source],capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
 
-    def test_selection_feedback_is_synchronous_and_does_not_grant_or_dispatch(self):
-        source=gui._HTML.split('  function updatePermissionSelectionHint()',1)[1].split('  let coordinationRouting',1)[0]
-        # Use the actual binding code, including the native change handler.
-        self.node(r'''
-const assert=require('assert');let changed;
-const select={value:'read-only',addEventListener:(kind,fn)=>{assert.equal(kind,'change');changed=fn}};
-const hint={textContent:''};global.window={__writeConfirmed:true};
-global.document={getElementById:id=>id==='mainPermissionLevel'?select:hint};
-'''+'function updatePermissionSelectionHint()'+source+r'''
-select.value='full';window.__writeConfirmed=true;changed();
-assert(hint.textContent.includes('Tam Yetki'));assert.equal(window.__writeConfirmed,false);
-select.value='project';changed();assert(hint.textContent.includes('Proje Yetkisi'));
-''')
 
-    def test_send_uses_selection_at_submit_not_a_later_dropdown_value(self):
-        # Complete function extraction is bounded by the actual following binding.
-        import re
-        matched=re.search(r'async function sendAgentMessage\(\)[\s\S]*?\n  }\n',gui._HTML)
-        self.assertIsNotNone(matched)
-        # This function shares task admission/Stop state with the application.
-        # Execute its real lifecycle state and receipt predicate as well; a
-        # detached function alone no longer represents the shipped script.
-        lifecycle_state=gui._HTML[gui._HTML.index('  let chatStopReceipt ='):
-                                 gui._HTML.index('  function ensureChatPolling()')]
-        self.node(r'''
-const assert=require('assert');const selected={value:'full'};let sent,confirmCalls=0,expectedLevel='full',routeIntent='task';
-global.coordinationRouting=false;global.inputEl={value:'Kodu düzelt'};
-global.currentConvId='c';global.mainProjectSelect={value:'p'};
-global.codexModelSelect=global.agyModelSelect={value:'model'};
-global.codexEffortSelect=global.agyEffortSelect={value:'low'};
-global.mainAgentSelect={value:'codex'};global.thinking=false;global.inpHistory=[];global.histCursor=0;global.msgCount=0;
-const confirmModal={hidden:true};
-const confirmTitle={textContent:''};
-const confirmMessage={textContent:''};
-const confirmCancel={textContent:'',onclick:null,focus(){confirmCalls++;Promise.resolve().then(()=>confirmAccept.onclick());}};
-const confirmAccept={textContent:'',onclick:null,classList:{toggle(){}},focus(){}};
-const confirmScrim={onclick:null};
-global.document={activeElement:null,getElementById:id=>({mainPermissionLevel:selected,confirmModal,confirmTitle,confirmMessage,confirmCancel,confirmAccept,confirmScrim})[id]||{textContent:''}};
-global.chatEl={querySelectorAll:()=>[]};global.appendMsg=()=>({dataset:{},querySelector:()=>({textContent:''})});
-global.setThinking=()=>{};global.logLine=()=>{};global.setOrb=()=>{};global.setTimeout=()=>{};
-global.window={__writeConfirmed:false,pywebview:{api:{
- coordination_route:async(...args)=>{assert.equal(args[4],expectedLevel);selected.value='read-only';return {status:'ok',data:{handled:false,intent:routeIntent}}},
- chat_send:async(...args)=>{sent=args;return {status:'error',data:'fixture stop after dispatch capture'}}}}};
-'''+lifecycle_state+matched.group(0)+r'''
-(async()=>{await sendAgentMessage();assert.equal(sent[5],'full');assert.equal(sent[6],'full');assert.equal(sent[3],true);assert.equal(confirmCalls,1);
-expectedLevel='project';selected.value='project';inputEl.value='Kodu düzelt';window.__writeConfirmed=false;
-await sendAgentMessage();assert.equal(sent[5],'project');assert.equal(sent[6],'project');assert.equal(sent[3],true);assert.equal(confirmCalls,2);
-expectedLevel='full';selected.value='full';routeIntent='conversation';inputEl.value='Merhaba';window.__writeConfirmed=false;
-await sendAgentMessage();assert.equal(sent[5],'read-only');assert.equal(sent[6],'full');assert.equal(sent[3],false);assert.equal(confirmCalls,2);
-})()
-.catch(e=>{console.error(e);process.exitCode=1});
-''')
 
 
 if __name__=='__main__':unittest.main()

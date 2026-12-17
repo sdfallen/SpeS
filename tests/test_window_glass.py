@@ -94,15 +94,15 @@ class WiringTests(unittest.TestCase):
         self.assertIn("except Exception", turn_on)
 
     def test_page_thins_its_ground_only_when_marked(self):
-        css = (ROOT / "assets" / "workspace.css").read_text(encoding="utf-8")
-        glass = css[css.index("Desktop glass (14 Dec 2026"):]
-        rules = [line for line in glass.splitlines() if "{" in line and not line.lstrip().startswith(("/*", "@media"))]
+        from ui.yorunge.document import GLASS_CSS, build_document
+        rules = [line for line in GLASS_CSS.splitlines() if "{" in line and not line.lstrip().startswith("@media")]
         self.assertTrue(rules)
         for line in rules:
             with self.subTest(line=line):
                 self.assertIn(':root[data-desktop-glass="on"]', line)
-        self.assertIn("color-mix(in oklab, var(--bg) 58%, transparent)", glass)
-        self.assertIn("@media (prefers-reduced-transparency: reduce)", glass)
+        self.assertIn("color-mix(in oklab, var(--color-night) 58%, transparent)", GLASS_CSS)
+        self.assertIn("@media (prefers-reduced-transparency: reduce)", GLASS_CSS)
+        self.assertIn(GLASS_CSS, build_document())
         self.assertEqual(wg.MARK_PAGE_JS, "document.documentElement.dataset.desktopGlass = 'on';")
 
     def test_form_gets_a_black_ground_on_its_own_thread(self):
