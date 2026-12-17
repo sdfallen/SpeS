@@ -645,9 +645,13 @@ class IPCServer:
             data = req.get("data", {}) or {}
             cid = str(data.get("conversation_id", "")).strip() or None
             version = data.get("expected_version")
-            res = self._get_agent_chat().set_team_lead(
-                cid, str(data.get("agent", "")),
-                expected_version=int(version) if isinstance(version, int) and not isinstance(version, bool) else None)
+            try:
+                res = self._get_agent_chat().set_team_lead(
+                    cid, str(data.get("agent", "")),
+                    expected_version=int(version) if isinstance(version, int) and not isinstance(version, bool) else None)
+            except ValueError as exc:  # v2: the screen re-reads on a stale team instead of retrying
+                return {"status": "error", "message": str(exc),
+                        "data": {"reason": getattr(exc, "reason", "invalid"), "message": str(exc)}}
             return {"status": "ok", "data": res}
 
         if action == "chat_models":

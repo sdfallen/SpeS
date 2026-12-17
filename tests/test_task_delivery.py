@@ -177,3 +177,38 @@ class RequestOnceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PublicSnapshotTests(unittest.TestCase):
+    """IR-C01: arayüz görev kanıtını ve teslimleri görür; dosya listesi ve ham rapor gövdesi gitmez."""
+    setUp, tearDown, job = DeliveryTests.setUp, DeliveryTests.tearDown, DeliveryTests.job
+
+    def test_public_carries_task_proof_fields(self):
+        job = self.job(lambda ledger, m, writer, stop: {"status": "completed", "report": "bitti"}, milestones=1)
+        job.run()
+        [task] = job.ledger.public()["milestones"]
+        self.assertEqual(task["status"], "done")
+        self.assertIs(task["verified"], True)
+        self.assertEqual(task["evidence"], "test")
+        self.assertEqual(task["acceptance"], "ok")
+        for key in ("source_head", "reviewer", "last_failure"):
+            self.assertIn(key, task)
+        self.assertNotIn("files", task)
+        self.assertNotIn("history", task)
+
+    def test_public_carries_delivery_summary_without_paths(self):
+        job = self.job(lambda ledger, m, writer, stop: {"status": "completed", "report": "R" * 5000}, milestones=1)
+        job.add_task("m1", "Alt", "ok", owner="codex")
+        job.run()
+        public = job.ledger.public()
+        [entry] = public["deliveries"]
+        self.assertEqual((entry["key"], entry["task"], entry["parent"], entry["status"]), ("m2#1", "m2", "m1", "pending"))
+        self.assertLessEqual(len(entry["report"]), 600)
+        self.assertEqual(entry["check"], "testler geçti")
+        self.assertEqual(public["detached"], [])
+        self.assertEqual(public["pending_detach"], [])
+
+    def test_last_failure_is_shortened(self):
+        job = self.job(lambda ledger, m, writer, stop: {"status": "completed"}, milestones=1)
+        job.ledger.data["milestones"][0]["last_failure"] = "x" * 2000
+        self.assertLessEqual(len(job.ledger.public()["milestones"][0]["last_failure"]), 300)

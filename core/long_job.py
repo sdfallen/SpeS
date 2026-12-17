@@ -443,9 +443,20 @@ class JobLedger:
         d = self.data
         return {k: d.get(k) for k in ("id", "goal", "status", "deadline", "writer", "auto_resume", "git_branch", "permission_level",
                                   "project_path", "conversation_id", "created_at")} | {
+            # v2 IR-C01: the screen shows each task's proof (verified only from SpeS's own
+            # check), delivery state and team detach state; no file lists, history or full reports.
             "milestones": [{k: m.get(k) for k in ("id", "title", "status", "attempts", "writer", "commit",
-                                                  "parent", "owner", "permission")}
+                                                  "parent", "owner", "permission", "source_head",
+                                                  "verified", "reviewer", "evidence")}
+                           | {"last_failure": str(m.get("last_failure") or "")[-300:],
+                              "acceptance": str(m.get("acceptance") or "")[:300]}
                            for m in d["milestones"]],
+            "deliveries": [{k: e.get(k) for k in ("key", "task", "parent", "attempt", "result", "status",
+                                                  "at", "delivered_at", "delivered_to")}
+                           | {"report": str(e.get("report") or "")[-600:], "check": str(e.get("check") or "")[-600:]}
+                           for e in d.get("deliveries") or []][-50:],
+            "detached": list(d.get("detached") or []),
+            "pending_detach": list(d.get("pending_detach") or []),
             "events": d["events"][-20:]}
 
 

@@ -3,7 +3,7 @@ import unittest
 from contextlib import nullcontext
 from pathlib import Path
 
-from core.conversation_store import ConversationStore
+from core.conversation_store import ConversationStore, StaleTeamError
 from core.long_job import JobLedger, LongJob
 from core.task_policy import TaskPolicyError
 
@@ -32,9 +32,10 @@ class TeamLeadTests(unittest.TestCase):
     def test_stale_version_is_refused(self):
         v0 = self.store.team_version(self.cid)
         self.store.set_team_member(self.cid, "codex", False)
-        with self.assertRaises(ValueError):
+        with self.assertRaises(StaleTeamError):
             self.store.set_team_lead(self.cid, "antigravity", expected_version=v0)
         self.assertEqual(self.store.get_team_lead(self.cid), "claude")
+        self.assertTrue(issubclass(StaleTeamError, ValueError))
 
     def test_a_detached_agent_cannot_lead(self):
         self.store.set_team_member(self.cid, "codex", False)

@@ -15,6 +15,11 @@ from core.atomic_json import atomic_write_json, load_json
 from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODEL
 
 
+class StaleTeamError(ValueError):
+    """The team changed since the screen read it; the screen re-reads instead of retrying."""
+    reason = "stale_team"
+
+
 class ConversationStore:
     DEFAULT_MODELS = {
         "antigravity": {
@@ -426,7 +431,7 @@ class ConversationStore:
                 raise KeyError(f"Conversation not found: {conversation_id}")
             conv = self._conversations[conversation_id]
             if expected_version is not None and int(conv.get("team_version") or 0) != int(expected_version):
-                raise ValueError("Ekip bu arada değişti; lider seçimini yeniden yap.")
+                raise StaleTeamError("Ekip bu arada değişti; lider seçimini yeniden yap.")
             if agent_key in set(conv.get("team_passive") or ()):
                 raise ValueError("Ekipten ayrılmış bir ajan lider olamaz; önce ekibe kat.")
             conv["team_lead"] = agent_key
