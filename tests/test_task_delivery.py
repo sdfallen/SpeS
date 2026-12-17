@@ -125,5 +125,55 @@ class DeliveryTests(unittest.TestCase):
         self.assertTrue(job.ledger.data["deliveries"][0]["report"].endswith("SON"))
 
 
+class RequestOnceTests(unittest.TestCase):
+    def service(self):
+        import threading
+        from core.agent_chat import AgentChatService
+        chat = object.__new__(AgentChatService)
+        chat._lock = threading.RLock()
+        chat.calls = []
+
+        def once(text, **kwargs):
+            chat.calls.append(text)
+            return {"conversation_id": "c1", "assistant_message": {"id": f"a{len(chat.calls)}", "content": "tamam"}}
+
+        chat._send_message = once
+        return chat
+
+    def test_duplicate_request_has_one_effect(self):
+        chat = self.service()
+        first = chat.send_message("dur", conversation_id="c1", client_request_id="r-1")
+        second = chat.send_message("dur", conversation_id="c1", client_request_id="r-1")
+        self.assertEqual(chat.calls, ["dur"])
+        self.assertTrue(second["duplicate"])
+        self.assertEqual(second["assistant_message"], first["assistant_message"])
+        self.assertNotIn("duplicate", first)
+
+    def test_without_an_id_every_message_counts(self):
+        chat = self.service()
+        chat.send_message("dur", conversation_id="c1")
+        chat.send_message("dur", conversation_id="c1")
+        self.assertEqual(chat.calls, ["dur", "dur"])
+
+    def test_a_failed_request_can_be_retried(self):
+        chat = self.service()
+        real = chat._send_message
+        chat._send_message = lambda text, **kw: (_ for _ in ()).throw(RuntimeError("meşgul"))
+        with self.assertRaises(RuntimeError):
+            chat.send_message("dur", conversation_id="c1", client_request_id="r-2")
+        chat._send_message = real
+        chat.send_message("dur", conversation_id="c1", client_request_id="r-2")
+        self.assertEqual(chat.calls, ["dur"])
+
+    def test_memory_is_bounded(self):
+        from core.agent_chat import REQUEST_MEMORY
+        chat = self.service()
+        for i in range(REQUEST_MEMORY + 5):
+            chat.send_message(f"m{i}", conversation_id="c1", client_request_id=f"r{i}")
+        self.assertEqual(len(chat._request_memory), REQUEST_MEMORY)
+        chat.send_message("m0", conversation_id="c1", client_request_id="r0")   # forgotten: runs again
+        self.assertEqual(chat.calls[-1], "m0")
+
+
 if __name__ == "__main__":
     unittest.main()

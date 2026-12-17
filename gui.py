@@ -1184,11 +1184,13 @@ class Api:
 
     def chat_send(self, message: str, agent: str = "", conversation_id: str = "",
                   write: bool = False, confirm_write: bool = False,
-                  permission_level: str = "read-only", requested_permission_level: str | None = None) -> dict:
+                  permission_level: str = "read-only", requested_permission_level: str | None = None,
+                  client_request_id: str = "") -> dict:
         import re
         if agent == "notion" or re.match(r"^\s*@notion\b", message, re.I):
             return {"status": "error", "data": "Notion ajanı kaldırıldı. Codex veya Antigravity seçin; eski sohbetler korunur."}
         return ipc_send("chat_send", {
+            "client_request_id": str(client_request_id or "")[:80],
             "message": message, "agent": agent or None,
             "conversation_id": conversation_id or None,
             "write": bool(write), "confirm_write": bool(confirm_write),

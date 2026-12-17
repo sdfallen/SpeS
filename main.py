@@ -672,6 +672,7 @@ class IPCServer:
                 confirm_write=confirmed,
                 full_access=level == "full",
                 requested_permission_level=data.get('requested_permission_level') or level,
+                client_request_id=str(data.get("client_request_id") or "")[:80] or None,
             )
             return {"status": "ok", "data": res}
 

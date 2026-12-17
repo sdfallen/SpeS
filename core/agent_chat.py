@@ -21,6 +21,7 @@ from core.team_turn import TEAM, TeamTurnMixin
 from core.agent_activity import describe_activity, kind_of, plain_step
 
 STEP_CARD_LIMIT = 8  # rows in the chat's step card
+REQUEST_MEMORY = 200  # client_request_id values remembered per process (SpeS v2, A2)
 from core.async_snapshot import AsyncSnapshot
 from core.task_outcome import execution_outcome, group_execution_status
 
@@ -1237,11 +1238,39 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
             )
         return f"{role_rules}\nKullanıcı mesajı: {user_text}"
 
-    def send_message(self, text: str, agent: str | None = None,
-                     conversation_id: str | None = None, write: bool = False,
-                     confirm_write: bool = False, full_access: bool = False,
-                     requested_permission_level: str | None = None, origin: str | None = None,
-                     read_root: str | None = None) -> dict:
+    def send_message(self, text: str, agent: str | None = None, conversation_id: str | None = None,
+                     client_request_id: str | None = None, **kwargs) -> dict:
+        """SpeS v2 (A2): a message the interface sends again with the same ``client_request_id``
+        (a lost reply, a double click) has one effect; the first answer comes back marked
+        ``duplicate``. The memory is this process's last REQUEST_MEMORY ids; a request that
+        failed is not remembered, so it can be sent again."""
+        rid = str(client_request_id or "").strip()[:80]
+        if not rid:
+            return self._send_message(text, agent=agent, conversation_id=conversation_id, **kwargs)
+        from collections import OrderedDict
+        with self._lock:
+            memory = self.__dict__.setdefault("_request_memory", OrderedDict())
+            if rid in memory:
+                seen = memory[rid]
+                return {**seen, "duplicate": True} if seen is not None else {"duplicate": True, "pending": True}
+            memory[rid] = None  # in flight: a second copy now waits for nothing and runs nothing
+        try:
+            result = self._send_message(text, agent=agent, conversation_id=conversation_id, **kwargs)
+        except BaseException:
+            with self._lock:
+                memory.pop(rid, None)
+            raise
+        with self._lock:
+            memory[rid] = result
+            while len(memory) > REQUEST_MEMORY:
+                memory.popitem(last=False)
+        return result
+
+    def _send_message(self, text: str, agent: str | None = None,
+                      conversation_id: str | None = None, write: bool = False,
+                      confirm_write: bool = False, full_access: bool = False,
+                      requested_permission_level: str | None = None, origin: str | None = None,
+                      read_root: str | None = None) -> dict:
         """``origin="long_job"`` marks a milestone SpeS itself sends; it is never planned again
         and never read as the user talking to the job."""
         text = str(text or "").strip()
