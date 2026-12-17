@@ -314,6 +314,7 @@ JAVASCRIPT = r"""
     var dark = theme === 'dark' || (theme === 'system' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
     root.dataset.theme = dark ? 'dark' : 'light';
   }
+  SpeS.applyTheme = applyTheme;
   function toggleTheme() {
     var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     applyTheme(next);
@@ -402,6 +403,9 @@ JAVASCRIPT = r"""
     });
     SpeS.emit('boot');
     SpeS.route('tree');
+    SpeS.call('window_state', []).then(function (r) {
+      if (r.ok && r.data && typeof r.data.maximized === 'boolean') maximized = r.data.maximized;
+    });
   }
   SpeS.boot = boot;
   if (typeof document.addEventListener === 'function') {

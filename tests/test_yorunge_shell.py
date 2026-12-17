@@ -87,7 +87,7 @@ class DocumentTests(unittest.TestCase):
 
 class ScriptRuleTests(unittest.TestCase):
     def test_api_names_are_public_gui_methods(self):
-        names = set(re.findall(r"""\bcall\(\s*['"]([a-z_0-9]+)['"]""", APPLICATION_JS))
+        names = set(re.findall(r"""\b(?:call|write|act|teamWrite)\(\s*['"]([a-z_0-9]+)['"]""", APPLICATION_JS))
         names |= set(re.findall(r"\bapi\.([a-z_0-9]+)", APPLICATION_JS))
         public = {n for n in dir(gui.Api) if not n.startswith("_") and callable(getattr(gui.Api, n))}
         self.assertTrue(names)

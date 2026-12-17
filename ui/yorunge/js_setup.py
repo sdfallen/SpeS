@@ -326,6 +326,17 @@ JAVASCRIPT = r"""
       }, 'risk');
       remove.disabled = current.id === 'squad-pilot';
       acts.appendChild(remove);
+      var purge = SpeS.button('Proje sohbetlerini sil', function () {
+        SpeS.confirm('Projenin sohbetleri silinsin mi?', [SpeS.field(current.name || current.id, ids.length + ' konuşma silinir. Klasör ve dosyalar kalır.')],
+          'Sohbetleri sil', function () {
+            act('chat_delete_project', [current.id, ids, true, '']).then(function (r) {
+              if (r.ok) SpeS.toast('Proje sohbetleri silindi.');
+              return readStatus();
+            }).then(function () { SpeS.loadStatus(); rerender(); });
+          });
+      }, 'risk');
+      purge.disabled = !ids.length;
+      acts.appendChild(purge);
       side = SpeS.box('Seçili proje', [stamp('PROJE', current.name || current.id, 'Dosyalar cihazında kalır.'),
         SpeS.field('Sohbetler', ids.length + ' konuşma'), acts]);
     }

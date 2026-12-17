@@ -8,7 +8,8 @@ from ui.yorunge.js_start import JAVASCRIPT as START
 from ui.yorunge.js_setup import JAVASCRIPT as SETUP
 from ui.yorunge.js_work import JAVASCRIPT as WORK
 from ui.yorunge.js_tools import JAVASCRIPT as TOOLS
+from ui.yorunge.js_misc import JAVASCRIPT as MISC
 
-SCRIPT_PARTS = (CORE, ORBIT, TREE, CHAT, START, SETUP, WORK, TOOLS)
+SCRIPT_PARTS = (CORE, ORBIT, TREE, CHAT, START, SETUP, WORK, TOOLS, MISC)
 APPLICATION_JS = "".join(SCRIPT_PARTS)
 SCRIPT_DOCUMENT = "<script>" + APPLICATION_JS + "</script>\n</body>\n</html>\n"

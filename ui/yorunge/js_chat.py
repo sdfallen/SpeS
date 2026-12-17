@@ -86,6 +86,29 @@ JAVASCRIPT = r"""
       box.appendChild(who);
       box.appendChild(SpeS.el('p', v.kind === 'err' ? 'no' : '', v.text || 'Yanıt yok.'));
       if (v.kind === 'err') box.appendChild(SpeS.button('Devam taslağı hazırla', function () { prepareResume(v.id); }));
+      var meta = m.metadata || {};
+      var alertActs = SpeS.alertActions ? SpeS.alertActions(meta.security_alert) : [];
+      if (alertActs.length) {
+        var row = SpeS.el('div', 'actions');
+        alertActs.forEach(function (a) {
+          row.appendChild(SpeS.button(a[1], function () {
+            SpeS.confirm(a[1] + '?', [SpeS.field('Uyarı', meta.security_alert.title || meta.security_alert.summary || meta.security_alert.id)],
+              a[1], function () {
+                SpeS.call('security_act', [String(meta.security_alert.id), a[0]], { write: true }).then(function (r) {
+                  SpeS.toast(r.ok ? 'İşlem uygulandı.' : r.error); return readStatus().then(rerender);
+                });
+              });
+          }, a[0] === 'ignore' || a[0] === 'undo' ? '' : 'risk'));
+        });
+        box.appendChild(row);
+      }
+      if (meta.skill_override && meta.skill_override.id) {
+        box.appendChild(SpeS.button('Yine de kur', function () {
+          SpeS.call('skill_override', [conv().id || '', String(meta.skill_override.id)], { write: true }).then(function (r) {
+            SpeS.toast(r.ok ? 'Beceri kuruluyor.' : r.error);
+          });
+        }));
+      }
     });
     if (near || st.pinned) box.scrollTop = box.scrollHeight;
     st.pinned = false;
@@ -244,6 +267,22 @@ JAVASCRIPT = r"""
         });
       });
   }
+  // Yapıştırılan veya bırakılan dosyalar: host boyut ve tür sınırını uygular (14 MB).
+  function addFiles(list) {
+    var cid = conv().id;
+    Array.prototype.slice.call(list, 0, 10).forEach(function (file) {
+      if (file.size > 10 * 1024 * 1024) { notice(file.name + ' çok büyük; Dosya seç düğmesini kullan.'); return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data = String(reader.result || '').split(',')[1] || '';
+        SpeS.call('chat_attach_data', [cid, file.name, data], { write: true }).then(function (r) {
+          if (r.ok && r.data && Array.isArray(r.data.items)) st.staged = r.data.items; else if (!r.ok) notice(r.error);
+          renderChips();
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
   function pickFiles() {
     var cid = conv().id;
     if (!cid) return;
@@ -289,10 +328,10 @@ JAVASCRIPT = r"""
     });
     var head = SpeS.el('div', 'actions');
     head.appendChild(SpeS.button(target === 'work' ? 'Yeni iş konuşması' : 'Yeni sohbet', newConversation));
-    var items = list().filter(function (x) { return x.space === target && !x.free; });
+    var items = list().filter(function (x) { return x.space === target; });
     var rows = items.slice(0, 40).map(function (item) {
       var row = SpeS.el('div', 'unit'), info = SpeS.el('div');
-      info.appendChild(SpeS.el('strong', '', item.title || 'Sohbet'));
+      info.appendChild(SpeS.el('strong', '', (item.title || 'Sohbet') + (item.free ? ' · ücretsiz' : '')));
       info.appendChild(SpeS.el('p', 'muted', (item.message_count || 0) + ' mesaj' + (item.is_active ? ' · açık' : '')));
       row.appendChild(info);
       var acts = SpeS.el('div', 'actions');
@@ -324,12 +363,23 @@ JAVASCRIPT = r"""
     ui.draft.value = st.draftText || '';
     ui.draft.addEventListener('input', function () { st.draftText = ui.draft.value; });
     ui.draft.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); send(); } });
+    if (!c.free) {
+      ui.draft.addEventListener('paste', function (e) {
+        var files = e.clipboardData && e.clipboardData.files;
+        if (files && files.length) { e.preventDefault(); addFiles(files); }
+      });
+      ui.draft.addEventListener('dragover', function (e) { e.preventDefault(); });
+      ui.draft.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); }
+      });
+    }
     draftLabel.appendChild(ui.draft);
     var acts = SpeS.el('div', 'actions');
     ui.send = SpeS.button('Gönder', send, 'accent');
     acts.appendChild(ui.send);
-    acts.appendChild(SpeS.button('Dosya seç', pickFiles));
-    if (!work) acts.appendChild(SpeS.button('İş olarak aç', function () { SpeS.route('start', { text: ui.draft.value }); }));
+    if (!c.free) acts.appendChild(SpeS.button('Dosya seç', pickFiles));
+    if (c.free) { var fb = SpeS.button('Kanallar', null); fb.dataset.go = 'free'; acts.appendChild(fb); }
+    else if (!work) acts.appendChild(SpeS.button('İş olarak aç', function () { SpeS.route('start', { text: ui.draft.value }); }));
     else { var tree = SpeS.button('İş ağacı', null); tree.dataset.go = 'tree'; acts.appendChild(tree); }
     ui.chips = SpeS.el('div');
     var turn = SpeS.el('div', 'actions');
@@ -339,18 +389,13 @@ JAVASCRIPT = r"""
     ui.notice = SpeS.el('p', 'muted', st.notice);
     ui.notice.setAttribute('role', 'status');
     var title = c.title || (work ? 'İş konuşması' : 'Sohbet');
-    return SpeS.box(title, [ui.signal, work ? 'İş konuşması. Yeni iş Yeni iş ekranından başlar; buradaki mesajlar salt okuma iznindedir.'
+    if (c.free) recipient.wrap.hidden = true;
+    return SpeS.box(title, [ui.signal, c.free ? 'Ücretsiz sohbet · kendi anahtarınla, işlem başlatmaz.' : work ? 'İş konuşması. Yeni iş Yeni iş ekranından başlar; buradaki mesajlar salt okuma iznindedir.'
       : 'Burada yanıt alırsın. Dosya işlemi veya masaüstü görevi başlamaz.', ui.dialogue, recipient.wrap, draftLabel, acts,
       ui.chips, turn, ui.notice]);
   }
   function render(scene) {
     var c = conv();
-    if (c.free) {
-      var b = SpeS.button('Ücretsiz sohbete git', null, 'accent');
-      b.dataset.go = 'free';
-      scene.appendChild(SpeS.box('Ücretsiz sohbet açık', ['Bu konuşma kendi anahtarınla çalışan ücretsiz kanalda.', b]));
-      return;
-    }
     var pair = SpeS.el('div', 'pair');
     pair.appendChild(talkBox());
     pair.appendChild(conversationsBox());
