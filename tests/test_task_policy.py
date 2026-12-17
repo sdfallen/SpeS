@@ -1,3 +1,4 @@
+import os
 import sys
 import tempfile
 import unittest
@@ -46,7 +47,7 @@ class TaskPolicyTests(unittest.TestCase):
 
     def test_scope_inside(self):
         check_scope(str(self.root), str(self.root / "src"))
-        check_scope(str(self.root), str(self.root) + "\\")
+        check_scope(str(self.root), str(self.root) + os.sep)  # trailing separator of this platform
         check_scope(str(self.root), None)
 
     @unittest.skipUnless(sys.platform == "win32", "Windows paths ignore case")
