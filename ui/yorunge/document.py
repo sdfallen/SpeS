@@ -13,6 +13,7 @@ MARK_CSS = """
 html[data-theme="light"]{--mark-ring:#00654c;--mark-core:#071311}
 .brand svg{flex:none}
 #leader .core-mark{position:relative;width:27%;height:auto}
+#scene .box>p>b{display:block;font-size:13px;color:var(--color-muted);margin-bottom:4px}
 """
 
 HEAD = """<!DOCTYPE html>
