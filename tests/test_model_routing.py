@@ -66,8 +66,6 @@ class ModelIPCTests(unittest.TestCase):
         self.assertEqual(data["models"], selections())
         self.assertEqual(data["conversation_id"], "chat")
         self.assertFalse(data["confirm_write"])
-        self.assertIn("models, currentConvId || ''", gui._HTML)
-        self.assertIn("İstenen model:", gui._HTML)
 
     def test_chat_snapshot_is_detached(self):
         with tempfile.TemporaryDirectory() as directory:

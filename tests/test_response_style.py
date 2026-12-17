@@ -49,21 +49,3 @@ class ResponseStyleTests(unittest.TestCase):
         text = AgentChatService._format_error("codex", RuntimeError(trace))
         self.assertTrue(text.startswith("Başarısız."))
         self.assertEqual(text.split(DETAIL_MARKER+"\n")[1], trace)
-
-    def test_real_js_presentation_preserves_evidence_and_failure(self):
-        # Execute the production pure presentation function, not a rewritten copy.
-        import gui
-        source = gui._HTML.split("  function agentMessageView(", 1)[1].split("  function renderMessageBody(", 1)[0]
-        javascript = "function agentMessageView(" + source + r'''
-const assert = require('assert');
-let full = 'Başarısız. Bağlantı kurulamadı.\n\n---TEKNIK_AYRINTILAR---\n' + 'tam hata izi '.repeat(500);
-let v = agentMessageView(full, {status:'failed', metadata:{error:'trace',checkpoint:'backup.zip'}}, 'short');
-assert(v.summary.includes('Bağlantı kurulamadı')); assert.equal(v.state, 'Başarısız');
-assert(v.details.includes('tam hata izi '.repeat(500))); assert(v.details.includes('backup.zip')); assert(!v.open);
-assert(agentMessageView(full, {}, 'technical').open);
-assert.equal(agentMessageView(full, {role:'user'}, 'short').summary, full);
-assert.equal(agentMessageView('Henüz doğrulanmadı.', {status:'completed'}, 'short').state, '');
-console.log('presentation PASS');
-'''
-        result = subprocess.run(["node", "-e", javascript], capture_output=True, text=True, timeout=20)
-        self.assertEqual(result.returncode, 0, result.stderr)

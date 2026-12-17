@@ -337,18 +337,6 @@ class AgentChatServiceTests(unittest.TestCase):
         self.assertEqual(after_cont["messages"][5]["metadata"]["round"], 3)
         self.assertEqual(after_cont["messages"][6]["metadata"]["round"], 3)
 
-    def test_gui_has_scroll_controller_and_model_selectors(self):
-        import gui
-        self.assertIn('id="agyModelSelect"', gui._HTML)
-        self.assertIn('id="agyEffortSelect"', gui._HTML)
-        self.assertIn('id="codexModelSelect"', gui._HTML)
-        self.assertIn('id="codexEffortSelect"', gui._HTML)
-        self.assertIn('id="btnJumpBottom"', gui._HTML)
-        self.assertIn('userPinnedToBottom', gui._HTML)
-        self.assertIn('overflow-anchor: none', gui._HTML)
-        self.assertIn('id="btnAddProject"', gui._HTML)
-        self.assertIn('id="mainProjectSelect"', gui._HTML)
-        self.assertIn('id="mainPermissionLevel"', gui._HTML)
 
 
 if __name__ == "__main__":

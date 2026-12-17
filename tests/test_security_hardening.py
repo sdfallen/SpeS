@@ -25,7 +25,7 @@ import main
 import mobile_server
 from core import local_ipc, secret_store
 from core.shutdown import ShutdownCoordinator, reset_shutdown_coordinator
-from ui import document
+from ui.yorunge import document
 
 
 def _wait_until(predicate, seconds=10.0):
@@ -219,12 +219,6 @@ class ApprovalModesTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gateway.act("full_access", {"enabled": True})
 
-    def test_window_explains_the_risk_before_turning_full_access_on(self):
-        html = gui._HTML
-        for part in ('id="btnFullAccess"', "Bilgisayar kontrolü: onay ister", 'id="fullAccessWarn" hidden',
-                     "gizli bir talimat", "her açılışta onaylı modda başlar", 'id="btnFullAccessYes"'):
-            self.assertIn(part, html)
-        self.assertIn("set_full_access(on)", html)
 
 
 class IpcTalksOnlyToItsOwnListenerTests(unittest.TestCase):

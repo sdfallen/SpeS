@@ -304,6 +304,7 @@ class LongJobChatMixin:
         return LongJob(ledger, run_milestone=self._job_run_milestone, limits=snapshot, accept=self._job_accept,
                        launch=self._job_launch,
                        writers=lambda: self._job_members(cid),
+                       lead=lambda: self._team_lead(cid),
                        notify=lambda text, urgent=False, report=False: self._job_note(ledger, text, urgent=urgent,
                                                                                       report=report))
 
@@ -482,6 +483,13 @@ class LongJobChatMixin:
             return None
         return agent if agent in PERSONA else None
 
+    def _team_lead(self, cid):
+        """The conversation's lead (v2), the first agent when the store cannot say."""
+        try:
+            return self.store.get_team_lead(cid)
+        except Exception:
+            return "claude"
+
     def _job_members(self, cid) -> list:
         """The conversation's active Birlikte members (all three when the chat has no team setting),
         the agent the user selected first (live 26 Nov: "Yalnız Codex" was written by Fatum)."""
@@ -506,8 +514,12 @@ class LongJobChatMixin:
         sent, text = None, "SpeS yeni turu başlatamadı."
         for _ in range(SETTLE_TRIES):
             try:
-                sent = self.send_message(prompt, agent=agent, conversation_id=cid, write=True, confirm_write=True,
-                                         full_access=ledger.data.get("permission_level") == "full",
+                # v2: the task's own permission (core.task_policy), never more than the job's.
+                level = milestone.get("permission") or ledger.data.get("permission_level")
+                writes = level in {"project", "full"}
+                sent = self.send_message(prompt, agent=agent, conversation_id=cid, write=writes,
+                                         confirm_write=writes,
+                                         full_access=level == "full" and ledger.data.get("permission_level") == "full",
                                          origin="long_job")
                 break
             except Exception as exc:

@@ -24,9 +24,7 @@ from core.local_ipc import request_token, server_port
 from core.preview_url import PreviewUrlError, frame_policy, normalize_preview_url
 from core.ui_preferences import apply_to_document, load_ui_preferences, save_ui_preference, window_background
 from core.ui_window import full_window_rect, initial_geometry, maximized_window_rect
-from ui.document import BRAND_MARK, asset_root, build_document
-from ui.shell import SHELL_MARKUP
-from ui.app_js import SCRIPT_DOCUMENT
+from ui.yorunge.document import build_document
 
 # ── IPC ────────────────────────────────────────────────────────────────────
 IPC_HOST = "127.0.0.1"
@@ -1173,6 +1171,10 @@ class Api:
         return ipc_send("chat_set_team_member", {"conversation_id": conversation_id or None,
                                                  "agent": agent, "active": active is True})
 
+    def chat_set_team_lead(self, conversation_id: str, agent: str, expected_version: int | None = None) -> dict:
+        return ipc_send("chat_set_team_lead", {"conversation_id": conversation_id or None, "agent": agent,
+                                               "expected_version": expected_version})
+
     def chat_models(self, force: bool = False) -> dict:
         return ipc_send("chat_models", {"force": bool(force)})
 
@@ -1184,11 +1186,13 @@ class Api:
 
     def chat_send(self, message: str, agent: str = "", conversation_id: str = "",
                   write: bool = False, confirm_write: bool = False,
-                  permission_level: str = "read-only", requested_permission_level: str | None = None) -> dict:
+                  permission_level: str = "read-only", requested_permission_level: str | None = None,
+                  client_request_id: str = "") -> dict:
         import re
         if agent == "notion" or re.match(r"^\s*@notion\b", message, re.I):
             return {"status": "error", "data": "Notion ajanı kaldırıldı. Codex veya Antigravity seçin; eski sohbetler korunur."}
         return ipc_send("chat_send", {
+            "client_request_id": str(client_request_id or "")[:80],
             "message": message, "agent": agent or None,
             "conversation_id": conversation_id or None,
             "write": bool(write), "confirm_write": bool(confirm_write),
@@ -1497,16 +1501,9 @@ class Api:
             pass
 
 
-# Application JavaScript. The body markup lives in ui/shell.py and the document
-# head, shell and ordered script fragments live in ui/. The JavaScript checker
-# reads that same static composition without importing this GUI bridge.
-_HTML_BODY = SHELL_MARKUP + SCRIPT_DOCUMENT
-
-
-_ASSET_ROOT = asset_root()
-_BRAND_MARK = _ASSET_ROOT / BRAND_MARK
-# Full document handed to pywebview; tests read this name.
-_HTML = build_document(_HTML_BODY, _ASSET_ROOT)
+# SpeS v2 Yörünge arayüzü (ui/yorunge): baş, stiller, gövde ve tek betik tek dokümanda.
+# The JavaScript checker reads the same static composition without importing this bridge.
+_HTML = build_document()
 
 
 class SpeSUI:

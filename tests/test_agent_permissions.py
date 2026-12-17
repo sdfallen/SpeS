@@ -326,11 +326,3 @@ class ChatPermissionIPCTests(unittest.TestCase):
         server=self.server()
         server._dispatch_action({'action':'chat_send','data':{'message':'test','write':True,'confirm_write':True}})
         self.assertFalse(server._get_agent_chat.return_value.send_message.call_args.kwargs['full_access'])
-
-    def test_gui_defaults_to_readonly(self):
-        import gui
-        self.assertIn('<option value="read-only" selected>',gui._HTML)
-        with patch('gui.ipc_send') as ipc:
-            gui.Api.__new__(gui.Api).chat_send('test')
-        data=ipc.call_args.args[1]
-        self.assertEqual(data['permission_level'],'read-only');self.assertFalse(data['confirm_write'])

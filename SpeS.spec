@@ -8,7 +8,7 @@ if not brand_icon.is_file(): brand_icon = root/'spes.ico'
 datas = [(str(root/'build/desktop-helper/SpeSDesktopMCP.exe'), 'operator'), (str(root/'spes.ico'), '.')]
 # Explicit release resources: never copy an entire mutable assets/profile tree.
 # In particular the development brand manifest contains local source paths.
-for relative in ('workspace.css', 'branding/spes-mark.ico', 'branding/spes-mark.png',
+for relative in ('branding/spes-mark.ico', 'branding/spes-mark.png',
                  'branding/spes-mark-48.png', 'bin/squad.exe', 'bin/SQUAD-LICENSE.txt',
                  'bin/SQUAD-PROVENANCE.json'):
     asset = root/'assets'/relative
@@ -30,7 +30,7 @@ hiddenimports += ['core.tool_workbench', 'core.tool_workbench.acquisition', 'cor
                   'core.tool_workbench.contracts', 'core.tool_workbench.errors', 'core.tool_workbench.execution', 'core.tool_workbench.workbench']
 hiddenimports += ['core.rea_analysis', 'core.rea_analysis.binary', 'core.rea_analysis.managed',
                   'core.rea_analysis.packages', 'core.rea_analysis.service']
-hiddenimports += ['core.notion_cli', 'core.notion_runtime', 'ui', 'ui.document', 'ui.styles', 'ui.theme']
+hiddenimports += ['core.notion_cli', 'core.notion_runtime', 'ui', 'ui.yorunge', 'ui.yorunge.document', 'ui.yorunge.app_js']
 # Main-chat read-only Notion Worker fixture (lazy imports; pywin32 Credential Manager).
 hiddenimports += ['core.notion_worker_task', 'core.notion_worker_bridge', 'win32cred']
 tmp_ret = collect_all('webview')

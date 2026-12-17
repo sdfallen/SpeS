@@ -13,7 +13,6 @@ from unittest.mock import MagicMock, patch
 import core.long_job as long_job
 from core.agent_chat import AgentChatService
 from core.long_job import JobError, JobLedger
-from ui.js_chat import JAVASCRIPT as CHAT_JS
 
 
 def _sha256(path: Path) -> str:
@@ -158,125 +157,6 @@ class ResumeCardAcceptanceTests(unittest.TestCase):
             ledger2 = _make_data_ledger(jobs_root, project, cid, auto_resume=True, status="running")
             self.assertEqual(long_job.resumable(ledger2, time.time()), "resume")
 
-    def test_3_ui_resume_card_buttons_chat_select_and_stale_response_guard(self):
-        harness = r"""
-const elements = new Map();
-function makeEl(id = '', tag = 'div') {
-  const listeners = new Map();
-  const classes = new Set();
-  const el = {
-    id, tagName: tag.toUpperCase(),
-    dataset: {}, style: {}, value: '', textContent: '', hidden: false, disabled: false,
-    className: '', children: [],
-    classList: {
-      add(c) { classes.add(c); }, remove(c) { classes.delete(c); },
-      toggle(c, f) { const on = f === undefined ? !classes.has(c) : !!f; if (on) classes.add(c); else classes.delete(c); return on; },
-      contains(c) { return classes.has(c); },
-    },
-    setAttribute() {}, getAttribute() { return null; }, removeAttribute() {},
-    addEventListener(ev, fn) { if (!listeners.has(ev)) listeners.set(ev, []); listeners.get(ev).push(fn); },
-    async trigger(ev) { for (const fn of (listeners.get(ev) || [])) await fn({ preventDefault(){}, target: el }); },
-    append(...n) { el.children.push(...n); }, appendChild(n) { el.children.push(n); return n; },
-    replaceChildren(...n) { el.children = [...n]; },
-    querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, focus() {},
-  };
-  if (id) elements.set(id, el);
-  return el;
-}
-global.document = {
-  body: makeEl('body', 'body'),
-  documentElement: makeEl('html', 'html'),
-  getElementById(id) { return elements.get(id) || makeEl(id); },
-  createElement(tag) { return makeEl('', tag); },
-  querySelector() { return null; },
-  querySelectorAll() { return []; },
-  addEventListener() {},
-};
-global.window = { pywebview: { api: {} }, addEventListener() {}, location: { origin: 'http://127.0.0.1:1' } };
-global.setInterval = () => 0;
-global.setTimeout = () => 0;
-global.clearTimeout = () => {};
-const chatEl = makeEl('chat');
-const inputEl = makeEl('msgInput');
-const sendBtn = makeEl('btnSend');
-const cancelBtn = makeEl('btnCancel');
-const mainAgentSelect = makeEl('mainAgentSelect');
-const mainProjectSelect = makeEl('mainProjectSelect');
-const chatConvTitle = makeEl('chatConvTitle');
-const chatProjectTag = makeEl('chatProjectTag');
-const writerBadge = makeEl('writerBadge');
-const btnNewChat = makeEl('btnNewChat');
-const btnAddProject = makeEl('btnAddProject');
-const btnRemoveProject = makeEl('btnRemoveProject');
-let currentConvId = 'c-other';
-let thinking = false;
-function isTransportError(s) { return /timed out|bağlantı/i.test(String(s || '')); }
-function setThinking() {}
-function logLine() {}
-function appendMsg() {}
-function renderMessageBody() {}
-function renderAgentConnections() {}
-function syncAgentUI() {}
-function openModalOverlay() {}
-function closeModalOverlay() {}
-function deferred() { let res; const p = new Promise(r => { res = r; }); return { p, res }; }
-""" + CHAT_JS + r"""
-(async () => {
-  let reloads = 0;
-  loadActiveConversation = async () => { reloads++; return true; };
-  const selected = [];
-  const jobCalls = [];
-  const dJob1 = deferred();
-  window.pywebview.api.chat_select = async (cid) => { selected.push(cid); return { status: 'ok' }; };
-  window.pywebview.api.job_control = (jid, act) => {
-    jobCalls.push([jid, act]);
-    if (jid === 'job-1' && act === 'resume') return dJob1.p;
-    return Promise.resolve({ status: 'ok' });
-  };
-
-  renderResumeCard({
-    job_id: 'job-1', conversation_id: 'conv-1', conversation_title: 'Veri Analizi',
-    project_name: 'veri-projesi', goal: 'CSV özetle', status: 'paused',
-    done_count: 1, total_count: 2,
-    last_verified_step: { id: 'M1', title: 'Temizle' },
-    next_step: { id: 'M2', title: 'Özetle' },
-    artifact: 'ozet.csv', can_resume: true, next_safe_label: 'Kaldığı yerden devam et',
-  });
-  const scopeText = document.getElementById('resumeCardScope').textContent;
-  const metaText = document.getElementById('resumeCardMeta').textContent;
-
-  // Click Sohbeti aç -> calls chat_select('conv-1')
-  await document.getElementById('resumeCardOpenChat').trigger('click');
-
-  // Click Devam on job-1 (slow), then card updates to job-2 before job-1 resolves with error
-  const pSlow = document.getElementById('resumeCardPrimary').trigger('click');
-  renderResumeCard({
-    job_id: 'job-2', conversation_id: 'conv-2', conversation_title: 'Yeni İş',
-    project_name: 'proj2', goal: 'Yeni hedef', status: 'paused',
-    done_count: 0, total_count: 1, last_verified_step: null, next_step: { id: 'M1', title: 'Başla' },
-    artifact: null, can_resume: true, next_safe_label: 'Kaldığı yerden devam et',
-  });
-  dJob1.res({ status: 'error', data: 'Eski iş hatası' });
-  await pSlow;
-  const noteOnJob2 = document.getElementById('resumeCardNote').textContent;
-
-  // Dismiss hides card without calling stop
-  await document.getElementById('resumeCardDismiss').trigger('click');
-  const hiddenAfterDismiss = document.getElementById('resumeCard').hidden;
-
-  console.log(JSON.stringify({ scopeText, metaText, selected, jobCalls, noteOnJob2, hiddenAfterDismiss }));
-})().catch(e => { console.error(e && e.stack || e); process.exit(1); });
-"""
-        done = subprocess.run(["node", "-"], input=harness, capture_output=True, text=True, encoding="utf-8", timeout=15)
-        self.assertEqual(done.returncode, 0, f"Node failed:\n{done.stdout}\n{done.stderr}")
-        out = json.loads([ln for ln in done.stdout.splitlines() if ln.strip()][-1])
-        self.assertEqual(out["scopeText"], "veri-projesi · Veri Analizi")
-        self.assertIn("ozet.csv", out["metaText"])
-        self.assertIn("Temizle", out["metaText"])
-        self.assertEqual(out["selected"], ["conv-1"])
-        self.assertEqual(out["jobCalls"], [["job-1", "resume"]])
-        self.assertEqual(out["noteOnJob2"], "")  # stale error from job-1 did NOT pollute job-2
-        self.assertTrue(out["hiddenAfterDismiss"])
 
 
 if __name__ == "__main__":

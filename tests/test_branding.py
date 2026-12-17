@@ -29,25 +29,25 @@ class BrandingTests(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertTrue(result.stdout.strip().endswith('text: unset'),result.stdout)
     def test_small_icon_frames_are_generated_not_downscaled(self):
-        # 27 Nov mark: below 32 px a flat tile and the star only (no gradient, no horizon).
-        from scripts.build_brand_assets import ICO_SIZES,SOLID_TONE,STAR_TONE
+        # SpeS v2 Yörünge mark: every frame is drawn from the geometry (night tile, mint rings, core).
+        from scripts.build_brand_assets import ICO_SIZES,TILE_TONE,RING_TONE,CORE_TONE
         with Image.open(ROOT/'assets/branding/spes-mark.ico') as icon:
             self.assertEqual(sorted(icon.ico.sizes()),[(s,s) for s in ICO_SIZES])
             small=icon.ico.getimage((16,16)).convert('RGBA')
-        tones=[[int(t[i:i+2],16) for i in (1,3,5)] for t in (SOLID_TONE,STAR_TONE)]
+        tones=[[int(t[i:i+2],16) for i in (1,3,5)] for t in (TILE_TONE,RING_TONE,CORE_TONE)]
         opaque=[small.getpixel((x,y))[:3] for x in range(16) for y in range(16) if small.getpixel((x,y))[3]==255]
         self.assertTrue(opaque)
-        # Every fully opaque pixel lies on the line between the two flat tones (edge blending only).
-        for pixel in opaque:
-            a,b=tones
-            span=sum((q-p)**2 for p,q in zip(a,b))
-            u=max(0,min(1,sum((c-p)*(q-p) for c,p,q in zip(pixel,a,b))/span))
-            nearest=[p+(q-p)*u for p,q in zip(a,b)]
-            self.assertLessEqual(max(abs(c-n) for c,n in zip(pixel,nearest)),6)
+        # Every opaque pixel is a blend of the mark's own tones; no stray colours from resampling.
+        def inside(pixel):
+            return all(min(t[i] for t in tones)-6<=pixel[i]<=max(t[i] for t in tones)+6 for i in range(3))
+        self.assertTrue(all(inside(p) for p in opaque))
+        self.assertTrue(any(max(abs(a-b) for a,b in zip(p,tones[1]))<40 for p in opaque))
     def test_in_app_mark_uses_the_same_geometry(self):
-        from scripts.build_brand_assets import facets,TAIL,_points
-        from ui.shell import SHELL_MARKUP
-        for polygon in [*facets(),TAIL]: self.assertIn(_points(polygon),SHELL_MARKUP)
+        from scripts.build_brand_assets import RX,RY,ANGLE,STROKE,CORE_R
+        from ui.yorunge.shell import LOGO_SYMBOL
+        for fragment in (f'rx="{RX:g}"',f'ry="{RY:g}"',f'rotate({ANGLE:g} 24 24)',f'rotate({-ANGLE:g} 24 24)',
+                         f'stroke-width="{STROKE:g}"',f'r="{CORE_R:g}"'):
+            self.assertIn(fragment,LOGO_SYMBOL)
     def test_required_sizes_present_and_decodable(self):
         path=ROOT/'assets/branding/spes-mark.ico'
         sizes={tuple(e['size']) for e in ico_entries(path)}
@@ -81,8 +81,8 @@ class BrandingTests(unittest.TestCase):
             self.assertFalse(target.exists())
     def test_gui_header_embeds_small_local_q_mark(self):
         import gui
-        self.assertIn('aria-label="SpeS"',gui._HTML)
-        self.assertIn('brand-icon"',gui._HTML)
+        self.assertIn('<symbol id="spes-mark"',gui._HTML)
+        self.assertIn('<div class="brand"><svg',gui._HTML)
         self.assertNotIn('fonts.googleapis.com',gui._HTML)
     @unittest.skipUnless(os.name=='nt','Windows shell-link file test')
     def test_shortcut_created_read_back_and_backed_up_before_update(self):

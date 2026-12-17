@@ -641,6 +641,19 @@ class IPCServer:
                                                          data.get("active") is True)
             return {"status": "ok", "data": res}
 
+        if action == "chat_set_team_lead":
+            data = req.get("data", {}) or {}
+            cid = str(data.get("conversation_id", "")).strip() or None
+            version = data.get("expected_version")
+            try:
+                res = self._get_agent_chat().set_team_lead(
+                    cid, str(data.get("agent", "")),
+                    expected_version=int(version) if isinstance(version, int) and not isinstance(version, bool) else None)
+            except ValueError as exc:  # v2: the screen re-reads on a stale team instead of retrying
+                return {"status": "error", "message": str(exc),
+                        "data": {"reason": getattr(exc, "reason", "invalid"), "message": str(exc)}}
+            return {"status": "ok", "data": res}
+
         if action == "chat_models":
             force = bool((req.get("data", {}) or {}).get("force", False))
             return {"status": "ok", "data": self._get_agent_center().list_models(force=force)}
@@ -672,6 +685,7 @@ class IPCServer:
                 confirm_write=confirmed,
                 full_access=level == "full",
                 requested_permission_level=data.get('requested_permission_level') or level,
+                client_request_id=str(data.get("client_request_id") or "")[:80] or None,
             )
             return {"status": "ok", "data": res}
 

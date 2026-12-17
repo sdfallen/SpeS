@@ -3,7 +3,7 @@
 The preview shows an application the user or an agent is building on this
 computer. It is limited to loopback web addresses so that a reply, a page or a
 log line can never turn the preview into a general browser inside SpeS.
-Standard library only; the JavaScript twin lives in ``ui/js_preview.py``.
+Standard library only; the preview screen lives in ``ui/yorunge/js_tools.py``.
 """
 import urllib.error
 import urllib.parse

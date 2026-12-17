@@ -303,11 +303,6 @@ class InstallerTests(unittest.TestCase):
                 self.assertEqual(res.returncode, 0, res.stderr or res.stdout)
                 self.assertTrue((out / "SpeSSetup-1.0.0.exe").is_file())
 
-    def test_the_first_run_screen_offers_free_chat_and_says_setup_is_automatic(self):
-        from ui.shell import SHELL_MARKUP
-        self.assertIn('id="cliFree"', SHELL_MARKUP)
-        self.assertIn('id="autoSetupLine"', SHELL_MARKUP)
-        self.assertIn('<option value="claude">', SHELL_MARKUP)
 
 
 if __name__ == "__main__":

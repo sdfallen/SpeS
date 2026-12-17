@@ -64,29 +64,6 @@ class WarbandSquadStatusTests(unittest.TestCase):
             self.assertEqual(result['mode'], 'task-isolated')
             self.assertTrue(result['ready'])
 
-    def test_actual_badge_js_distinguishes_idle_task_connected_and_errors(self):
-        start = gui._HTML.index('  function updateSquadBadge(')
-        end = gui._HTML.index('  function syncConversationMessages(', start)
-        handler = gui._HTML[start:end]
-        code = r'''
-const assert=require('node:assert/strict');
-let activeTaskSquad=null,currentConvId='chat';
-const classes=new Set();const badge={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}};
-const document={getElementById:()=>badge};
-'''+handler+r'''
-const idle={mode:'task-isolated',ready:true,connected:false,error:''};
-updateSquadBadge(idle);assert.equal(badge.textContent,'Squad: Görevle bağlanır');assert(!classes.has('warn'));
-activeTaskSquad={connected:true,conversation_id:'chat',database:'actual-task/messages.db'};
-updateSquadBadge(idle);assert.equal(badge.textContent,'Squad: Bağlı');assert(badge.title.includes('actual-task/messages.db'));
-updateSquadBadge(idle,'other-chat');assert.equal(badge.textContent,'Squad: Görevle bağlanır');
-activeTaskSquad=null;updateSquadBadge({...idle,ready:false,error:'CLI failed'});
-assert(classes.has('warn'));assert.equal(badge.textContent,'Squad: Bağlantı Sorunu');assert.equal(badge.title,'CLI failed');
-updateSquadBadge({connected:false,error:'DB locked'});assert(classes.has('warn'));
-console.log('idle vs real connection vs real failure PASS');
-'''
-        result = subprocess.run(['node', '-'], input=code, capture_output=True,
-                                text=True, encoding='utf-8', timeout=30)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == '__main__':

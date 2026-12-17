@@ -21,6 +21,7 @@ from core.team_turn import TEAM, TeamTurnMixin
 from core.agent_activity import describe_activity, kind_of, plain_step
 
 STEP_CARD_LIMIT = 8  # rows in the chat's step card
+REQUEST_MEMORY = 200  # client_request_id values remembered per process (SpeS v2, A2)
 from core.async_snapshot import AsyncSnapshot
 from core.task_outcome import execution_outcome, group_execution_status
 
@@ -714,7 +715,26 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         with self._lock:
             cid = conversation_id or self.store.get_active()["id"]
             team = self.store.set_team_member(cid, agent, bool(active))
-            return {"conversation_id": cid, "team": team, "active_conversation": self.store.get(cid)}
+            # v2: a running long job of this conversation hears it too. A writing agent leaves at
+            # the safe end of its turn ("deferred"); its open tasks lose their owner.
+            job, membership = self._active_job_in(cid), None
+            if job is not None:
+                if active:
+                    job.join_agent(agent)
+                    membership = "joined"
+                else:
+                    membership = job.detach_agent(agent)
+            return {"conversation_id": cid, "team": team, "lead": self.store.get_team_lead(cid),
+                    "team_version": self.store.team_version(cid), "membership": membership,
+                    "active_conversation": self.store.get(cid)}
+
+    def set_team_lead(self, conversation_id: str | None, agent: str, expected_version: int | None = None) -> dict:
+        """v2: the user picks the team's lead; refused when the team changed since the page saw it."""
+        with self._lock:
+            cid = conversation_id or self.store.get_active()["id"]
+            lead = self.store.set_team_lead(cid, agent, expected_version=expected_version)
+            return {"conversation_id": cid, "team": self.store.get_team(cid), "lead": lead,
+                    "team_version": self.store.team_version(cid), "active_conversation": self.store.get(cid)}
 
     def _team_members(self, cid) -> list:
         """The active Birlikte members the user kept, minus any whose usage limit is full until it
@@ -1237,11 +1257,39 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
             )
         return f"{role_rules}\nKullanıcı mesajı: {user_text}"
 
-    def send_message(self, text: str, agent: str | None = None,
-                     conversation_id: str | None = None, write: bool = False,
-                     confirm_write: bool = False, full_access: bool = False,
-                     requested_permission_level: str | None = None, origin: str | None = None,
-                     read_root: str | None = None) -> dict:
+    def send_message(self, text: str, agent: str | None = None, conversation_id: str | None = None,
+                     client_request_id: str | None = None, **kwargs) -> dict:
+        """SpeS v2 (A2): a message the interface sends again with the same ``client_request_id``
+        (a lost reply, a double click) has one effect; the first answer comes back marked
+        ``duplicate``. The memory is this process's last REQUEST_MEMORY ids; a request that
+        failed is not remembered, so it can be sent again."""
+        rid = str(client_request_id or "").strip()[:80]
+        if not rid:
+            return self._send_message(text, agent=agent, conversation_id=conversation_id, **kwargs)
+        from collections import OrderedDict
+        with self._lock:
+            memory = self.__dict__.setdefault("_request_memory", OrderedDict())
+            if rid in memory:
+                seen = memory[rid]
+                return {**seen, "duplicate": True} if seen is not None else {"duplicate": True, "pending": True}
+            memory[rid] = None  # in flight: a second copy now waits for nothing and runs nothing
+        try:
+            result = self._send_message(text, agent=agent, conversation_id=conversation_id, **kwargs)
+        except BaseException:
+            with self._lock:
+                memory.pop(rid, None)
+            raise
+        with self._lock:
+            memory[rid] = result
+            while len(memory) > REQUEST_MEMORY:
+                memory.popitem(last=False)
+        return result
+
+    def _send_message(self, text: str, agent: str | None = None,
+                      conversation_id: str | None = None, write: bool = False,
+                      confirm_write: bool = False, full_access: bool = False,
+                      requested_permission_level: str | None = None, origin: str | None = None,
+                      read_root: str | None = None) -> dict:
         """``origin="long_job"`` marks a milestone SpeS itself sends; it is never planned again
         and never read as the user talking to the job."""
         text = str(text or "").strip()

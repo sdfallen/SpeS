@@ -15,6 +15,11 @@ from core.atomic_json import atomic_write_json, load_json
 from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODEL
 
 
+class StaleTeamError(ValueError):
+    """The team changed since the screen read it; the screen re-reads instead of retrying."""
+    reason = "stale_team"
+
+
 class ConversationStore:
     DEFAULT_MODELS = {
         "antigravity": {
@@ -377,14 +382,65 @@ class ConversationStore:
 
     TEAM_AGENTS = ("claude", "codex", "antigravity")
 
+    TEAM_EVENTS = 50
+
     def get_team(self, conversation_id: str) -> list:
-        """Active Birlikte members of this conversation, in team order (all by default)."""
+        """Active Birlikte members of this conversation, the lead first (all by default)."""
         with self._lock:
-            passive = set(self.get(conversation_id).get("team_passive") or ())
-            return [a for a in self.TEAM_AGENTS if a not in passive]
+            conv = self.get(conversation_id)
+            passive = set(conv.get("team_passive") or ())
+            members = [a for a in self.TEAM_AGENTS if a not in passive]
+            lead = self._lead_of(conv)
+            return ([lead] if lead in members else []) + [a for a in members if a != lead]
+
+    def _lead_of(self, conv: dict):
+        """SpeS v2: the team's lead. Unset means the first agent (v1 behaviour); None means the lead
+        was detached and nobody leads until the user picks one."""
+        if "team_lead" not in conv:
+            return self.TEAM_AGENTS[0]
+        lead = conv.get("team_lead")
+        return lead if lead in self.TEAM_AGENTS and lead not in set(conv.get("team_passive") or ()) else None
+
+    def get_team_lead(self, conversation_id: str):
+        with self._lock:
+            return self._lead_of(self.get(conversation_id))
+
+    def team_version(self, conversation_id: str) -> int:
+        with self._lock:
+            return int(self.get(conversation_id).get("team_version") or 0)
+
+    def team_events(self, conversation_id: str) -> list:
+        with self._lock:
+            return [dict(e) for e in self.get(conversation_id).get("team_events") or []]
+
+    def _team_changed(self, conv: dict, kind: str, agent: str) -> None:
+        conv["team_version"] = int(conv.get("team_version") or 0) + 1
+        conv["team_events"] = (list(conv.get("team_events") or []) + [
+            {"at": time.time(), "kind": kind, "agent": agent, "version": conv["team_version"]}])[-self.TEAM_EVENTS:]
+        conv["updated_at"] = time.time()
+        self._save()
+
+    def set_team_lead(self, conversation_id: str, agent: str, expected_version: int | None = None) -> str:
+        """The user makes an active member the lead. With ``expected_version`` the change is refused
+        when the team changed meanwhile (two windows, a late click)."""
+        agent_key = str(agent or "").strip().lower()
+        if agent_key not in self.TEAM_AGENTS:
+            raise ValueError(f"Geçersiz ajan türü: {agent}")
+        with self._lock:
+            if conversation_id not in self._conversations:
+                raise KeyError(f"Conversation not found: {conversation_id}")
+            conv = self._conversations[conversation_id]
+            if expected_version is not None and int(conv.get("team_version") or 0) != int(expected_version):
+                raise StaleTeamError("Ekip bu arada değişti; lider seçimini yeniden yap.")
+            if agent_key in set(conv.get("team_passive") or ()):
+                raise ValueError("Ekipten ayrılmış bir ajan lider olamaz; önce ekibe kat.")
+            conv["team_lead"] = agent_key
+            self._team_changed(conv, "lead", agent_key)
+            return agent_key
 
     def set_team_member(self, conversation_id: str, agent: str, active: bool) -> list:
-        """Make an agent passive (out of Birlikte turns) or active again; one must stay active."""
+        """Make an agent passive (out of Birlikte turns) or active again; one must stay active.
+        v2: detaching the lead leaves the team without one; joining never makes an agent lead."""
         agent_key = str(agent or "").strip().lower()
         if agent_key not in self.TEAM_AGENTS:
             raise ValueError(f"Geçersiz ajan türü: {agent}")
@@ -393,15 +449,24 @@ class ConversationStore:
                 raise KeyError(f"Conversation not found: {conversation_id}")
             conv = self._conversations[conversation_id]
             passive = [a for a in self.TEAM_AGENTS if a in set(conv.get("team_passive") or ())]
+            changed = None
             if active:
-                passive = [a for a in passive if a != agent_key]
+                if agent_key in passive:
+                    passive = [a for a in passive if a != agent_key]
+                    changed = "joined"
             elif agent_key not in passive:
                 if len(passive) + 1 >= len(self.TEAM_AGENTS):
                     raise ValueError("En az bir ajan aktif kalmalı.")
+                if self._lead_of(conv) == agent_key:
+                    conv["team_lead"] = None
                 passive.append(agent_key)
+                changed = "detached"
             conv["team_passive"] = [a for a in self.TEAM_AGENTS if a in passive]
-            conv["updated_at"] = time.time()
-            self._save()
+            if changed:
+                self._team_changed(conv, changed, agent_key)
+            else:
+                conv["updated_at"] = time.time()
+                self._save()
             return [a for a in self.TEAM_AGENTS if a not in passive]
 
     def get_agent_model(self, conversation_id: str, agent: str) -> dict:
