@@ -37,10 +37,35 @@ LIMIT_FALLBACK_SECONDS = 60 * 60
 UNAVAILABLE_SECONDS = 10 * 60
 ACTIVE = {"running", "waiting_limit"}
 FINAL = {"done", "stopped", "expired", "failed"}
+# SpeS v2 (17 Dec): milestones are tasks with a parent, an owner and their own permission.
+LEDGER_SCHEMA = 2
 
 
 class JobError(ValueError):
     """The job cannot be created or changed."""
+
+
+def _tree_fields(permission: str) -> dict:
+    return {"parent": None, "owner": None, "permission": permission, "source_head": None}
+
+
+def migrate_ledger(data: dict) -> bool:
+    """v1 -> v2 in place: every milestone becomes a root task with the job's permission.
+    Idempotent; True when something changed. A damaged permission counts as read-only."""
+    from core.task_policy import normalize
+    changed = data.get("schema") != LEDGER_SCHEMA
+    job_level = data.get("permission_level") if data.get("permission_level") == "full" else "project"
+    for milestone in data.get("milestones") or []:
+        for key, value in _tree_fields(job_level).items():
+            if key not in milestone:
+                milestone[key] = value
+                changed = True
+        clean = normalize(milestone["permission"])
+        if clean != milestone["permission"]:
+            milestone["permission"] = clean
+            changed = True
+    data["schema"] = LEDGER_SCHEMA
+    return changed
 
 
 def jobs_root() -> Path:
@@ -81,6 +106,7 @@ def validate_spec(spec: dict) -> dict:
     if not root.is_dir():
         raise JobError("Proje klasörü bulunamadı.")
     milestones = []
+    permission = "full" if spec.get("permission_level") == "full" else "project"
     for index, item in enumerate(spec.get("milestones") or [], 1):
         title = str((item or {}).get("title") or "").strip()
         acceptance = str((item or {}).get("acceptance") or "").strip()
@@ -88,7 +114,8 @@ def validate_spec(spec: dict) -> dict:
             raise JobError(f"{index}. kilometre taşının başlığı ve kabul ölçütü olmalı.")
         milestones.append({"id": f"m{index}", "title": title[:200], "acceptance": acceptance[:2000],
                            "status": "pending", "attempts": 0, "crashes": 0, "writer": None,
-                           "commit": None, "checkpoint": None, "last_failure": "", "history": []})
+                           "commit": None, "checkpoint": None, "last_failure": "", "history": [],
+                           **_tree_fields(permission)})
     if not milestones:
         raise JobError("En az bir kilometre taşı gerekli.")
     hours = float(spec.get("hours") or 0)
@@ -125,8 +152,9 @@ def validate_spec(spec: dict) -> dict:
             "source_manifest": {str(k)[:600]: str(v)[:80] for k, v in
                                 list((spec.get("source_manifest") or {}).items())[:MANIFEST_FILES]}
             if isinstance(spec.get("source_manifest"), dict) else {},
-            "permission_level": "full" if spec.get("permission_level") == "full" else "project",
-            "permissions": dict(spec.get("permissions") or {})}
+            "permission_level": permission,
+            "permissions": dict(spec.get("permissions") or {}),
+            "schema": LEDGER_SCHEMA}
 
 
 MANIFEST_FILES = 2000
@@ -349,7 +377,10 @@ class JobLedger:
         data = load_json(path, None)
         if not isinstance(data, dict) or not data.get("id"):
             raise JobError("İş defteri okunamadı.")
-        return cls(path, data)
+        ledger = cls(path, data)
+        if migrate_ledger(data):
+            ledger.save()
+        return ledger
 
     @classmethod
     def all(cls, root: Path | None = None):
@@ -390,7 +421,8 @@ class JobLedger:
         d = self.data
         return {k: d.get(k) for k in ("id", "goal", "status", "deadline", "writer", "auto_resume", "git_branch", "permission_level",
                                   "project_path", "conversation_id", "created_at")} | {
-            "milestones": [{k: m[k] for k in ("id", "title", "status", "attempts", "writer", "commit")}
+            "milestones": [{k: m.get(k) for k in ("id", "title", "status", "attempts", "writer", "commit",
+                                                  "parent", "owner", "permission")}
                            for m in d["milestones"]],
             "events": d["events"][-20:]}
 
@@ -699,7 +731,9 @@ class LongJob:
             milestone = {"id": f"m{len(milestones) + 1}", "title": request[:200],
                          "acceptance": "Kullanıcının sonradan eklediği istek yapıldı ve denendi: " + request,
                          "status": "pending", "attempts": 0, "crashes": 0, "writer": None, "commit": None,
-                         "checkpoint": None, "last_failure": "", "history": [], "added_by_user": True}
+                         "checkpoint": None, "last_failure": "", "history": [], "added_by_user": True,
+                         **_tree_fields(self.ledger.data.get("permission_level")
+                                        if self.ledger.data.get("permission_level") == "full" else "project")}
             milestones.append(milestone)
             self.ledger.save()
         self.ledger.event(f"{milestone['id']} kullanıcının isteğiyle plana eklendi: {milestone['title']}")
