@@ -1515,6 +1515,14 @@ _BRAND_MARK = _ASSET_ROOT / BRAND_MARK
 _HTML = build_document(_HTML_BODY, _ASSET_ROOT)
 
 
+def select_document() -> str:
+    """SpeS v2 Yörünge arayüzü geçiş süresince ``SPES_UI=yorunge`` ile açılır."""
+    if os.environ.get("SPES_UI", "").strip().lower() == "yorunge":
+        from ui.yorunge.document import build_document as build_yorunge
+        return build_yorunge()
+    return _HTML
+
+
 class SpeSUI:
     """Thin wrapper that boots a pywebview window running the
     HTML/CSS/JS interface above, bridged to the backend via
@@ -1529,7 +1537,7 @@ class SpeSUI:
         self._desktop_glass = desktop_glass_wanted()
         self._window = webview.create_window(
             "SpeS",
-            html=apply_to_document(_HTML),
+            html=apply_to_document(select_document()),
             js_api=self._api,
             min_size=(360, 420),
             frameless=True,
