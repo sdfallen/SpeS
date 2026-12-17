@@ -740,6 +740,49 @@ class LongJob:
         self.wake.set()
         return milestone
 
+    def add_task(self, parent_id: str, title: str, acceptance: str, owner: str, permission: str | None = None, *,
+                 role: str = "lead", target: str | None = None) -> dict:
+        """SpeS v2: a sub-task under an open task. The host decides its permission
+        (core.task_policy); a refusal is written to the ledger and nothing runs."""
+        from core.task_policy import TaskPolicyError, agent_ceiling, check_scope, may_spawn, resolve_permission
+        title = " ".join(str(title or "").split())[:200]
+        acceptance = " ".join(str(acceptance or "").split())[:2000]
+        if not title or not acceptance:
+            raise JobError("Alt görevin başlığı ve kabul ölçütü olmalı.")
+        with self.ledger._lock:
+            data = self.ledger.data
+            if data.get("stopped") or data.get("status") in FINAL:
+                raise JobError("İş bitmiş ya da durdurulmuş; alt görev açılamaz.")
+            milestones = data["milestones"]
+            parent = next((m for m in milestones if m["id"] == parent_id), None)
+            if parent is None:
+                raise JobError(f"Üst görev bulunamadı: {parent_id}")
+            if parent["status"] not in {"pending", "running"}:
+                raise JobError(f"{parent_id} açık değil ({parent['status']}); altına görev eklenemez.")
+            if len(milestones) >= 20:
+                raise JobError("Plan 20 adımı geçemez.")
+            try:
+                may_spawn(role)
+                check_scope(data["project_path"], target)
+                granted = resolve_permission(parent.get("permission"), permission, agent_ceiling(owner))
+            except TaskPolicyError as exc:
+                refusal, error = f"Alt görev reddedildi ({exc.reason}): {title}", exc
+            else:
+                refusal, error = None, None
+                task = {"id": f"m{len(milestones) + 1}", "title": title, "acceptance": acceptance,
+                        "status": "pending", "attempts": 0, "crashes": 0, "writer": None, "commit": None,
+                        "checkpoint": None, "last_failure": "", "history": [],
+                        **_tree_fields(granted), "parent": parent_id, "owner": owner}
+                milestones.append(task)
+                self.ledger.save()
+        if refusal:
+            self.ledger.event(refusal)
+            raise error
+        self.ledger.event(f"{task['id']} alt görev olarak açıldı ({parent_id} altında, "
+                          f"{PERSONA.get(owner, owner)}, {granted}): {title}")
+        self.wake.set()
+        return task
+
     def rewind_milestone(self, target, note: str = "") -> dict:
         """Time Capsule (28 Nov): rewind the job's Git branch to a completed milestone's commit,
         preserving a backup ref (refs/spes-rewind/...) and leaving the user's own uncommitted files
@@ -902,8 +945,17 @@ class LongJob:
             return reset if reset else now + LIMIT_FALLBACK_SECONDS
         return 0
 
-    def pick_writer(self):
-        """(agent, None) or (None, wake_at) when all three are at their limit."""
+    def pick_writer(self, only: str | None = None):
+        """(agent, None) or (None, wake_at) when all three are at their limit.
+        A task with an owner waits for that owner instead of moving to another writer (v2)."""
+        if only:
+            now = self.clock()
+            try:
+                snapshot = self.limits() or {}
+            except Exception:
+                snapshot = {}
+            until = self._limited_until(only, snapshot, now)
+            return (only, None) if not until else (None, until)
         now = self.clock()
         try:
             snapshot = self.limits() or {}
@@ -1010,11 +1062,13 @@ class LongJob:
                 # User request 15 Nov: "bitince arasınlar" — the phone rings for a report.
                 self.notify(text, urgent=True, report=True)
                 return
-            writer, wake_at = self.pick_writer()
+            writer, wake_at = self.pick_writer(milestone.get("owner"))
             if writer is None:
                 self._set(status="waiting_limit")
                 at = time.strftime("%H:%M", time.localtime(wake_at))
-                ledger.event(f"Üç ajanın da limiti dolu; {at}'te devam edilecek.")
+                owner = milestone.get("owner")
+                ledger.event(f"{PERSONA.get(owner, owner)} limitte; görevi onu bekliyor, {at}'te devam edilecek."
+                             if owner else f"Üç ajanın da limiti dolu; {at}'te devam edilecek.")
                 self.notify(f"Uzun iş limit nedeniyle bekliyor; {at}'te devam edecek.")
                 self._wait(max(30.0, wake_at - self.clock()))
                 continue
@@ -1033,12 +1087,18 @@ class LongJob:
         checkpoint = self.checkpoint() or {}
         if checkpoint.get("status") == "error":
             raise JobError("Yedek alınamadı: " + str(checkpoint.get("warning") or ""))
+        # v2: the source version the task starts from (none outside Git).
+        try:
+            head = _git(ledger.data["project_path"], "rev-parse", "HEAD")
+            source_head = head.stdout.strip() if head.returncode == 0 and head.stdout.strip() else None
+        except (OSError, subprocess.SubprocessError):
+            source_head = None
         with ledger._lock:
             if (self.pause_event.is_set() or self.stop_event.is_set() or self._halt
                     or milestone.get("status") != "pending" or ledger.current() is not milestone):
                 return
             milestone.update(status="running", writer=writer, attempts=milestone["attempts"] + 1,
-                             checkpoint=checkpoint.get("ref"))
+                             checkpoint=checkpoint.get("ref"), source_head=source_head)
             ledger.data.update(status="running", writer=writer)
             ledger.save()
         ledger.event(f"{milestone['id']} başladı ({PERSONA.get(writer, writer)} yazıyor, deneme {milestone['attempts']}).")

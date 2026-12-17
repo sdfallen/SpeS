@@ -506,8 +506,12 @@ class LongJobChatMixin:
         sent, text = None, "SpeS yeni turu başlatamadı."
         for _ in range(SETTLE_TRIES):
             try:
-                sent = self.send_message(prompt, agent=agent, conversation_id=cid, write=True, confirm_write=True,
-                                         full_access=ledger.data.get("permission_level") == "full",
+                # v2: the task's own permission (core.task_policy), never more than the job's.
+                level = milestone.get("permission") or ledger.data.get("permission_level")
+                writes = level in {"project", "full"}
+                sent = self.send_message(prompt, agent=agent, conversation_id=cid, write=writes,
+                                         confirm_write=writes,
+                                         full_access=level == "full" and ledger.data.get("permission_level") == "full",
                                          origin="long_job")
                 break
             except Exception as exc:
