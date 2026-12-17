@@ -134,6 +134,27 @@ Kullanıcı yönü onayladı ("Tamam bu büyük bir upgrade olacak… coding kı
 - Paralel salt okuma görevlerinin üst sınırı (önerim 2).
 - Gölge karar için hangi hızlı model: liderin seçili modeli, yoksa ilk erişilebilir ajan.
 
+## Ek (17 Ara akşamı): ajanı ekipten ayırma / geri katma
+
+Kullanıcı Yörünge yönünü seçti ve bir etkileşim istedi:
+- ajan fareyle çekiştirilir;
+- fazla çekilince bağı kopar ve ekipten ayrılır;
+- ayrılmış ajana tıklanınca ona ayrı bir görev verilir;
+- sağ tıkla basılı tutup yörüngeye bırakınca ekibe geri katılır;
+- hepsi 60 fps.
+
+Motor kuralları (Fides'e önerildi, tasarımla kesinleşecek):
+
+- **Ayırma** ajanı ekip turlarından ve uzun işin yazıcı sırasından çıkarır. Bu, kayıtlı bir olaydır. Ekip üyeliğini kapatma bugün `chat_set_team_member` ile var.
+- **Açık alt görevi olan ajan:** ayrılmadan önce sorulur. Evet derse alt görev durdurulur ve "sahipsiz, bekliyor" olur (`owner=None`). Ajan o an dosya yazıyorsa ayırma turun güvenli sonunu bekler. Tek yazıcı kuralı bozulmaz.
+- **Ayrılmış ajanın görevi** ayrı bir sohbet/iştir:
+  - yetkisi o sohbette seçilen yetkiyi geçemez;
+  - ekibin proje klasörüne yazamaz (`check_scope` ile ayrı kapsam).
+- **Geri katma:** Ajanın kendi işi sürüyorsa sorulur: iş bitince mi katılsın, şimdi durdurulup mu?
+- **Dur** her zaman modelsiz ve görünür.
+
+Bu, A2'den sonra ayrı bir PR olur (A5: üyelik olayları + sahipsiz görev + ayrı görev kapsamı). Arayüzü Aşama B/C tasarımıyla gelir.
+
 ## Sıra ve PR'lar
 
 Her madde ayrı PR, her biri kendi testleriyle:
