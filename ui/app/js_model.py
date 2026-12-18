@@ -20,7 +20,9 @@ JAVASCRIPT = r"""
   var OPEN = { pending: 1, running: 1 };
   // Liste ve panel başlığı için hedefin ilk cümlesi; tam hedef panelde ayrıca gösterilir.
   SpeS.jobTitle = function (goal) {
-    var text = String(goal || '').trim(), first = text.split(/(?<=[.!?])\s|\n/)[0] || text;
+    // Geriye bakan düzenli ifade kullanılmaz (eski WebKit'te tüm betiği durdurur).
+    var text = String(goal || '').trim(), cut = text.search(/[.!?]\s|\n/);
+    var first = cut === -1 ? text : text.slice(0, text.charAt(cut) === '\n' ? cut : cut + 1);
     return first.length > 90 ? first.slice(0, 89).trimEnd() + '…' : first;
   };
   SpeS.agentName = function (agent) { return NAMES[agent] || String(agent || 'Bilinmiyor'); };
