@@ -53,7 +53,7 @@ class StaticRuleTests(unittest.TestCase):
         self.assertIn("signature-mark", MISC_JS)
 
     def test_full_access_explains_the_risk_before_turning_on(self):
-        start = MISC_JS.index("unit('Tam Yetki'")
+        start = MISC_JS.index("SpeS.item('Tam Yetki'")
         block = MISC_JS[start:start + 900]
         self.assertIn("Tam Yetki açılsın mı?", block)
         self.assertIn("Windows yönetici yetkisi değildir", block)

@@ -94,7 +94,12 @@ Aynı pencerede açılır. Solda başlıklı bölüm listesi, sağda içerik, "�
 | Güvenlik | Erişim ve izleyici · Hafıza · Beceriler · İstekler |
 | Uygulama | Görünüm · Ortam sağlığı · Hakkında |
 
-Bölümlerin içeriği Yörünge'deki ekranların davranışını aynen taşır. Yalnız görünüm Kâğıt'a uyar.
+Bölümlerin içeriği Yörünge'deki ekranların davranışını aynen taşır. Görünüm sadeleştirildi (kullanıcı kararı, 18 Ara: "sadeleştir"):
+
+- **Tek sütun, ayar listesi:** Yan yana kutu yok. Her bölüm başlığın altında tek satırlık açıklamayla başlar; içerik başlıklı gruplarda satır satır listelenir. Her satırda ad, kısa açıklama ve sağda tek kontrol (anahtar, düğme ya da durum etiketi) bulunur.
+- **Durum satırı yalnız gerektiğinde:** Yükleniyor, hata, izin bekliyor gibi durumlar görünür; "boş" durumu ayrıca yazılmaz.
+- **Seyrek seçenekler katlanır:** Tek ajana doğrudan görev, klasik asistan, onarım test planı, köprü ve olay araçları, seçili projeyi kaldırma "Gelişmiş" katının içindedir.
+- **Ayrıntı panelde:** Model seçimi, iş ayrıntısı ve iş denetimleri, API anahtarı girişi satırdaki düğmeyle ortada açılan panelde yapılır.
 
 ## Sanat yönü
 

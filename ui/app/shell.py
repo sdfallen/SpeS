@@ -65,6 +65,7 @@ SHELL_MARKUP = f"""<body>
     <section id="settingsBody"><div class="inner">
       <button type="button" id="back"><svg {_I}><path d="m15 18-6-6 6-6"/></svg>Konuşmaya dön</button>
       <h1 id="screenTitle" tabindex="-1"></h1>
+      <p id="screenLead" class="lead"></p>
       <div id="scene"></div>
     </div></section>
   </main>

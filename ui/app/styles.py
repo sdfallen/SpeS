@@ -181,7 +181,33 @@ h1,h2,h3,p{margin:0}
 #back:hover{color:var(--ink)}
 #screenTitle{font:500 30px/1.2 var(--font-title);letter-spacing:-.015em}
 #screenTitle:focus{outline:none}
-#scene{display:grid;gap:var(--s4);min-width:0}
+#scene{display:grid;gap:var(--s5);min-width:0}
+.lead{color:var(--muted);margin-top:-8px;max-width:62ch}
+/* Ayarlar tek sütundur: yan yana kutu yok. */
+#scene .pair,#scene .triplet{grid-template-columns:minmax(0,1fr)}
+.group-wrap{display:grid;gap:8px}
+.group-title{font:600 13px var(--font-ui);color:var(--muted);padding:0 4px}
+.group{border:1px solid var(--line);background:var(--panel);border-radius:var(--r-lg);overflow:hidden}
+.item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.group>.item:first-child,.group>:first-child{border-top:0}
+.item-text{flex:1 1 220px;min-width:0;display:grid;gap:2px}
+.item-text strong{font-weight:600}
+.item-text small{color:var(--muted);font-size:13px;line-height:1.45}
+.item .actions{flex:none}
+.item-note{padding:12px 18px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+.item-form{display:grid;gap:10px;padding:14px 18px;border-top:1px solid var(--line)}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}
+.bars progress{height:5px}
+.more{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
+.more>summary{cursor:pointer;padding:12px 18px;font-size:14px;font-weight:500;color:var(--muted);list-style:none}
+.more>summary::before{content:"▸ ";color:var(--faint)}
+.more[open]>summary::before{content:"▾ "}
+.more-body{display:grid;gap:12px;padding:0 18px 16px}
+#scene .signal.tone0,#scene .signal.tone1{font-size:13px}
+.group>.item.sub{padding-left:34px;background:color-mix(in srgb,var(--side) 35%,transparent)}
+#scene .box>h2{font:600 15px/1.3 var(--font-ui)}
+.box>.item{padding:10px 0;border-top:1px solid var(--line)}
+.box>h2+.item,.box>p+.item{border-top:0}
 
 /* Ayarlar bölümlerinin ortak parçaları (bölüm modülleri bu sınıfları kullanır) */
 .signal{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
@@ -216,6 +242,8 @@ progress::-webkit-progress-value{background:var(--accent)}
 .flip{min-width:64px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--muted);background:var(--bg)}
 .flip[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #scene label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+#scene label.check,#content label.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);cursor:pointer}
+label.check input{width:16px;height:16px;accent-color:var(--accent);margin:0}
 #scene input:not([type=checkbox]),#scene textarea,#scene select{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 12px;color:var(--ink);font-size:14px;max-width:100%}
 #scene textarea{resize:vertical}
 #scene pre{white-space:pre-wrap;font:12px/1.5 var(--font-code);margin:0}

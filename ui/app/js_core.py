@@ -106,17 +106,32 @@ JAVASCRIPT = r"""
 
   // ---- yüzeyler ----
   // Ayarlar bölümleri: [anahtar, ad, başlık]. Konuşma ('chat') ana yüzeydir, burada yok.
+  // [anahtar, ad, bölümün tek satırlık açıklaması]
   var SECTIONS = [
-    ['Ekip', [['team', 'Ekip ve modeller'], ['limits', 'Limitler'], ['jobs', 'İş defteri']]],
-    ['Hesaplar', [['accounts', 'Bağlantılar'], ['free', 'Ücretsiz sohbet'], ['setup', 'Kurulum']]],
-    ['Çalışma', [['projects', 'Projeler'], ['preview', 'Önizleme']]],
-    ['Araçlar', [['desktop', 'Masaüstü'], ['inspect', 'Tanılama'], ['repair', 'Onarım'], ['voice', 'Ses'], ['mobile', 'Telefon']]],
-    ['Güvenlik', [['guard', 'Erişim ve izleyici'], ['memory', 'Hafıza'], ['skills', 'Beceriler'], ['inbox', 'İstekler']]],
-    ['Uygulama', [['settings', 'Görünüm'], ['health', 'Ortam sağlığı'], ['about', 'Hakkında']]]
+    ['Ekip', [['team', 'Ekip ve modeller', 'Lider ve modeller. Lider yeni alt işleri açar; liderlik yetki yükseltmez.'],
+              ['limits', 'Limitler', 'Ajanların kalan kullanım hakkı; yerel kayıtlardan okunur.'],
+              ['jobs', 'İş defteri', 'Uzun işler ve arka plan görevleri.']]],
+    ['Hesaplar', [['accounts', 'Bağlantılar', 'Her ajan ayrı bağlanır; biri yeterli.'],
+                  ['free', 'Ücretsiz sohbet', 'Kendi API anahtarınla, iş başlatmayan sohbet kanalı.'],
+                  ['setup', 'Kurulum', 'SpeS’in kendi araçlarını hazırlar. Hesap girişi Bağlantılar’da yapılır.']]],
+    ['Çalışma', [['projects', 'Projeler', 'Ekibin çalıştığı klasörler. Dosyalar bilgisayarında kalır.'],
+                 ['preview', 'Önizleme', 'İşin ürettiği dosyalar ve yerel sayfalar.']]],
+    ['Araçlar', [['desktop', 'Masaüstü', 'Bir ajanın tek bir pencereyi kontrol etmesi; her seferinde izin ister.'],
+                 ['inspect', 'Tanılama', 'SpeS’in kendisini inceler; dosya değiştirmez.'],
+                 ['repair', 'Onarım', 'Bozulan uygulama dosyalarını sağlam pakete göre geri yükler.'],
+                 ['voice', 'Ses', 'Bas-konuş ve sesli yanıt.'],
+                 ['mobile', 'Telefon', 'SpeS’e telefondan yerel ağ üzerinden erişim.']]],
+    ['Güvenlik', [['guard', 'Erişim ve izleyici', 'Araç izinleri, güvenli mod ve Tam Yetki.'],
+                  ['memory', 'Hafıza', 'SpeS’in senin hakkında hatırladıkları.'],
+                  ['skills', 'Beceriler', 'Ekibin kullanabileceği hazır görev becerileri.'],
+                  ['inbox', 'İstekler', 'Kararını bekleyen izinler.']]],
+    ['Uygulama', [['settings', 'Görünüm', 'Tema, yanıt ayrıntısı ve pencere.'],
+                  ['health', 'Ortam sağlığı', 'Python, Git, proje klasörü ve ajan araçlarının durumu.'],
+                  ['about', 'Hakkında', '']]]
   ];
   var screens = Object.create(null);
   screens.chat = { key: 'chat', label: 'Konuşma', group: '' };
-  SECTIONS.forEach(function (g) { g[1].forEach(function (s) { screens[s[0]] = { key: s[0], label: s[1], group: g[0] }; }); });
+  SECTIONS.forEach(function (g) { g[1].forEach(function (s) { screens[s[0]] = { key: s[0], label: s[1], lead: s[2] || '', group: g[0] }; }); });
   SpeS.sections = SECTIONS;
   SpeS.catalog = SECTIONS.reduce(function (all, g) { return all.concat(g[1].map(function (s) { return [s[0], s[1], s[1], g[0]]; })); }, []);
   // Bir yüzey modülü kendini kaydeder: {render(scene), refresh(), leave()}.
@@ -155,9 +170,37 @@ JAVASCRIPT = r"""
       });
     });
   }
+  // Ayarlar listesi parçaları: satır (ad, açıklama, sağda tek kontrol), başlıklı grup, katlanır alan.
+  SpeS.item = function (title, sub, control) {
+    var row = SpeS.el('div', 'item'), text = SpeS.el('div', 'item-text');
+    if (title && title.nodeType) text.appendChild(title); else text.appendChild(SpeS.el('strong', '', title));
+    if (sub) text.appendChild(sub.nodeType ? sub : SpeS.el('small', '', sub));
+    row.appendChild(text);
+    if (control) row.appendChild(control);
+    return row;
+  };
+  SpeS.group = function (title, rows) {
+    var wrap = SpeS.el('section', 'group-wrap');
+    if (title) wrap.appendChild(SpeS.el('h2', 'group-title', title));
+    var group = SpeS.el('div', 'group');
+    (rows || []).forEach(function (r) { if (r) group.appendChild(typeof r === 'string' ? SpeS.el('p', 'item-note', r) : r); });
+    wrap.appendChild(group);
+    return wrap;
+  };
+  SpeS.more = function (summary, children) {
+    var d = SpeS.el('details', 'more');
+    d.appendChild(SpeS.el('summary', '', summary));
+    var body = SpeS.el('div', 'more-body');
+    (children || []).forEach(function (c) { if (c) body.appendChild(typeof c === 'string' ? SpeS.el('p', 'muted', c) : c); });
+    d.appendChild(body);
+    return d;
+  };
+  SpeS.tag = function (text, tone) { return SpeS.el('span', 'tag ' + (tone || 'muted'), text); };
   function renderDesk(meta) {
     var scene = SpeS.clear($('#scene'));
     $('#screenTitle').textContent = meta.label;
+    $('#screenLead').textContent = meta.lead || '';
+    $('#screenLead').hidden = !meta.lead;
     if (typeof meta.render === 'function') meta.render(scene);
     else scene.appendChild(SpeS.box(meta.label, ['Bu bölüm henüz hazır değil.']));
   }
