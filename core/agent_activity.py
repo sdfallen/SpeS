@@ -15,6 +15,7 @@ TOOL_LABELS = {
     "desktop_focus": "Pencereyi öne alıyor",
     "desktop_observe": "Ekranı inceliyor",
     "desktop_act": "Pencerede işlem yapıyor",
+    "desktop_act_steps": "Pencerede birkaç adımı art arda yapıyor",
     "desktop_verify": "Sonucu doğruluyor",
     "desktop_windows": "Açık pencerelere bakıyor",
     "task_context": "Görev durumunu okuyor",

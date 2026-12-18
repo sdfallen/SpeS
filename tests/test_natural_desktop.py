@@ -182,7 +182,7 @@ class NaturalTaskTests(unittest.TestCase):
     def test_collaborator_never_gets_input_or_screenshot(self):
         with self.assertRaises(PermissionError):self.call("desktop_request_access",{"handles":[1],"reason":"please"},"review")
         self.approve()
-        for name in ("desktop_focus","desktop_observe","desktop_act"):
+        for name in ("desktop_focus","desktop_observe","desktop_act","desktop_act_steps"):
             with self.assertRaises(PermissionError):self.call(name,token="review")
 
     def test_squad_is_real_transport_not_fabricated_dialogue(self):

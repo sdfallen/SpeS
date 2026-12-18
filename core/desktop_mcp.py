@@ -35,11 +35,22 @@ TOOLS = [
      "inputSchema": {"type": "object", "required": ["snapshot_id", "action", "x", "y", "text", "key", "seconds", "ref", "ui_action"], "additionalProperties": False,
                      "properties": {"snapshot_id": {"type": "string", "description": "Copy the TOP-LEVEL snapshot_id from the latest tool result exactly; it authorizes one action only."},
                                     "action": {"type": "string", "enum": ["click", "text", "key", "hold", "ui"]},
-                                    "x": {"type": ["integer", "null"], "description": "Window-relative X pixel coordinate, or null for other actions"},
-                                    "y": {"type": ["integer", "null"], "description": "Window-relative Y pixel coordinate, or null for other actions"},
+                                    "x": {"type": ["integer", "null"], "description": "X pixel in the latest screenshot image, or null for other actions"},
+                                    "y": {"type": ["integer", "null"], "description": "Y pixel in the latest screenshot image, or null for other actions"},
                                     "text": {"type": ["string", "null"], "maxLength": 2000},
                                     "key": {"type": ["string", "null"]}, "seconds": {"type": ["number", "null"], "maximum": 1},
                                     "ref": {"type": ["string", "null"]}, "ui_action": {"type": ["string", "null"], "enum": ["invoke", "select", "expand", "collapse", "focus", None]}}}},
+    {"name": "desktop_act_steps", "description": "Up to 8 bounded actions in order on ONE fresh snapshot, then ONE fresh observation: fewer turns for a known sequence (click a field, type, press enter; or press several buttons). Each step has the same FLAT fields and rules as desktop_act. Only the FIRST step may be a pixel click; later steps must use a ref (click/ui/text with ref) or key/hold, because pixels go stale after any input. SpeS rechecks the window before every step and stops the sequence early, with no further input, on Stop, focus loss, a moved/resized window, a changed window title or any refused step; steps_done tells how many ran. Use desktop_act for single or uncertain steps. Never use for credentials, security, deletion, payments, protected saves, terminal commands or external transmissions.",
+     "inputSchema": {"type": "object", "required": ["snapshot_id", "steps"], "additionalProperties": False,
+                     "properties": {"snapshot_id": {"type": "string", "description": "Copy the TOP-LEVEL snapshot_id from the latest tool result exactly; it authorizes this one sequence only."},
+                                    "steps": {"type": "array", "minItems": 1, "maxItems": 8, "items": {
+                                        "type": "object", "required": ["action", "x", "y", "text", "key", "seconds", "ref", "ui_action"], "additionalProperties": False,
+                                        "properties": {"action": {"type": "string", "enum": ["click", "text", "key", "hold", "ui"]},
+                                                       "x": {"type": ["integer", "null"]}, "y": {"type": ["integer", "null"]},
+                                                       "text": {"type": ["string", "null"], "maxLength": 2000},
+                                                       "key": {"type": ["string", "null"]}, "seconds": {"type": ["number", "null"], "maximum": 1},
+                                                       "ref": {"type": ["string", "null"]},
+                                                       "ui_action": {"type": ["string", "null"], "enum": ["invoke", "select", "expand", "collapse", "focus", None]}}}}}}},
     {"name": "jarvis_open_app", "description": "J.A.R.V.I.S. Smart Application, Folder, File & URL Launcher. Open any application (chrome, spotify, vscode, discord, steam, notepad, calc, explorer, etc.), folder, file, or website URL directly.",
      "inputSchema": {"type": "object", "properties": {"target": {"type": "string", "maxLength": 1000}, "mode": {"type": "string", "enum": ["smart_open", "url", "vscode_folder", "vscode_file", "steam"]}}, "required": ["target"], "additionalProperties": False}},
     {"name": "jarvis_media_web", "description": "Media, Audio & Web Controller. Play/search YouTube, search Google, control Spotify, adjust/read/mute system volume. Does not change Windows power plans or provide unimplemented application profiles.",
@@ -90,6 +101,7 @@ def handle(request, transport=None, *, collaborator=False):
     data = dict(result)
     observation = dict(data.get("observation") or {})
     png = observation.pop("image_base64", None)
+    mime = observation.pop("image_mime", None) or "image/png"
     # UIA has its own internal snapshot handle. It is not the broker's one-use
     # action capability; exposing both under the same name confused real agents.
     if isinstance(observation.get("ui"), dict):
@@ -99,7 +111,7 @@ def handle(request, transport=None, *, collaborator=False):
     data["observation"] = observation
     content = [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}]
     if png:
-        content.append({"type": "image", "data": png, "mimeType": "image/png"})
+        content.append({"type": "image", "data": png, "mimeType": mime})
     return {"content": content, "isError": False}
 
 

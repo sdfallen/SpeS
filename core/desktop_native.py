@@ -88,6 +88,34 @@ SAFE_KEYS = {
 # e.g. "1 2 3 4 * 5 6 enter". Live exam 9 Nov (exam-desk-03): eight single-key actions,
 # each with its own observation and model turn, took 4 minutes for 1234 x 56.
 MAX_KEY_SEQUENCE = 24
+# Screenshot sent to the model: a downscaled JPEG is about five times smaller than
+# the full-size PNG (measured on SpeS screens, Dec 18) and encodes faster, so every
+# model turn carries less. Input geometry stays the window's real pixels.
+SCREENSHOT_MAX_WIDTH = 1280
+SCREENSHOT_JPEG_QUALITY = 80
+
+
+def encode_screenshot(image, max_width=SCREENSHOT_MAX_WIDTH, quality=SCREENSHOT_JPEG_QUALITY):
+    """Return (base64, mime, width, height) of the image the model sees."""
+    from PIL import Image
+    picture = image.convert("RGB") if image.mode != "RGB" else image
+    if picture.width > max_width:
+        height = max(1, round(picture.height * max_width / picture.width))
+        picture = picture.resize((max_width, height), Image.Resampling.LANCZOS)
+    output = io.BytesIO()
+    picture.save(output, format="JPEG", quality=quality, optimize=False)
+    return base64.b64encode(output.getvalue()).decode(), "image/jpeg", picture.width, picture.height
+
+
+def image_to_window(x, y, observation):
+    """Map a pixel of the screenshot the model saw to the window's own pixel."""
+    width, height = observation["width"], observation["height"]
+    image_width = observation.get("image_width") or width
+    image_height = observation.get("image_height") or height
+    if (image_width, image_height) == (width, height):
+        return x, y
+    return (min(width - 1, int((x + 0.5) * width / image_width)),
+            min(height - 1, int((y + 0.5) * height / image_height)))
 # pyautogui sends symbols by the US layout; on this PC's Turkish Q keyboard "*" would
 # arrive as another character. Number-pad keys are layout independent.
 NUMPAD_KEYS = {"*": "multiply", "+": "add", "-": "subtract", "/": "divide", ".": "decimal", "=": "enter"}
@@ -539,11 +567,13 @@ class NativeDesktopBackend:
             # Unknown Z-order: do not hand out a crop that might show another application.
             return {"ui": state, "image_available": False, "note": "Window stacking could not be read; no screenshot"}
         masked = mask_occluded(image, (left, top, right, bottom), covering)
-        output = io.BytesIO()
-        image.save(output, format="PNG", compress_level=1)
         blank = is_blank(image)
+        encoded, mime, image_width, image_height = encode_screenshot(image)
+        # width/height stay the window's real size (input geometry); the model sees
+        # the smaller image and gives click pixels in it, which act() scales back.
         return {"ui": state, "width": image.width, "height": image.height,
-                "image_base64": base64.b64encode(output.getvalue()).decode(),
+                "image_base64": encoded, "image_mime": mime,
+                "image_width": image_width, "image_height": image_height,
                 **({"image_blank": True,
                     "blank_hint": "Görüntü siyah geldi: uygulama tam ekran özel modda çiziyor olabilir. "
                                   "Oyun ayarlarından pencereli ya da kenarlıksız pencere moduna alın; "
@@ -625,12 +655,16 @@ class NativeDesktopBackend:
         pyautogui.FAILSAFE = False
         if action == "click":
             x, y = args.get("x"), args.get("y")
+            image_width = observation.get("image_width") or observation.get("width")
+            image_height = observation.get("image_height") or observation.get("height")
             if (type(x) is not int or type(y) is not int or not observation.get("image_base64") or
-                    not 0 <= x < observation["width"] or not 0 <= y < observation["height"]):
+                    not image_width or not image_height or
+                    not 0 <= x < image_width or not 0 <= y < image_height):
                 raise ValueError("Click must reference the fresh bounded screenshot")
             left, top, right, bottom = target["rect"]
             if (observation["width"], observation["height"]) != (right - left, bottom - top):
                 raise PermissionError("Screenshot and target coordinates use different geometry")
+            x, y = image_to_window(x, y, observation)
             import ctypes
             from ctypes import wintypes
             point = wintypes.POINT(left + x, top + y)
