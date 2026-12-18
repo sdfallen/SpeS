@@ -406,11 +406,23 @@ JAVASCRIPT = r"""
     rec.closest('.chip').hidden = !!c.free;
     var perm = $('#perm');
     if (!perm.options.length) LEVELS.forEach(function (l) { var o = SpeS.el('option', '', l[1]); o.value = l[0]; perm.appendChild(o); });
-    if (!perm.dataset.touched) perm.value = 'project';
+    // Seçim konuşmada saklanır (chat_set_permission); kayıtlı seçim yoksa Proje. Gönderim yine ayrı onay ister.
+    perm.value = permissionOf(c);
     $('#permChip').hidden = !work || !!c.free;
     $('#attach').hidden = !!c.free;
     $('#draft').placeholder = c.free ? 'Ücretsiz kanala yaz…' : work ? 'Ekibe bir iş ver…' : 'Ekiple sohbet et…';
     renderFiles();
+  }
+  function permissionOf(c) {
+    var level = c && c.permission_level;
+    return LEVELS.some(function (l) { return l[0] === level; }) ? level : 'project';
+  }
+  function savePermission(c, level) {
+    if (!c || !c.id) return Promise.resolve();
+    c.permission_level = level;  // yoklama yanıtı gelmeden seçici geri dönmesin
+    return SpeS.call('chat_set_permission', [c.id, level], { write: true }).then(function (r) {
+      if (!r.ok) { notice(r.error, true); return readAll(); }
+    });
   }
   function renderFiles() {
     var box = SpeS.clear($('#files'));
@@ -477,7 +489,7 @@ JAVASCRIPT = r"""
       if (!r.ok) { notice(r.error, true); return; }
       st.messages = null;
       return readAll().then(function () {
-        $('#draft').value = text; $('#perm').value = 'read-only'; $('#perm').dataset.touched = '1'; $('#draft').focus();
+        $('#draft').value = text; $('#perm').value = 'read-only'; savePermission(conv(), 'read-only'); $('#draft').focus();
       });
     });
   }
@@ -609,7 +621,7 @@ JAVASCRIPT = r"""
       var c = conv(); if (!c.id) return;
       SpeS.call('chat_set_agent', [c.id, $('#recipient').value], { write: true, reread: readAll }).then(function (r) { if (!r.ok) notice(r.error, true); });
     });
-    $('#perm').addEventListener('change', function () { $('#perm').dataset.touched = '1'; });
+    $('#perm').addEventListener('change', function () { savePermission(conv(), $('#perm').value); });
     $('#thread').addEventListener('scroll', trackScroll, { passive: true });
     var draft = $('#draft');
     draft.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });

@@ -691,6 +691,12 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         with self._lock:
             self.store.update_agent(conversation_id, agent)
 
+    def set_permission_level(self, conversation_id: str, level: str) -> dict:
+        """İş kutusundaki yetki seçimini konuşmada saklar; kendi başına hiçbir yetki vermez."""
+        with self._lock:
+            saved = self.store.set_permission_level(str(conversation_id or ""), level)
+        return {"conversation_id": conversation_id, "permission_level": saved}
+
     def set_agent_model(self, conversation_id: str | None, agent: str,
                         model: str | None = None, effort: str | None = None) -> dict:
         agent_key = str(agent or "").strip().lower()

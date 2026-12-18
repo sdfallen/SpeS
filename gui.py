@@ -1159,6 +1159,11 @@ class Api:
     def chat_set_agent(self, conversation_id: str, agent: str) -> dict:
         return ipc_send("chat_set_agent", {"conversation_id": conversation_id, "agent": agent})
 
+    def chat_set_permission(self, conversation_id: str, permission_level: str) -> dict:
+        """İş kutusundaki Salt okuma / Proje / Tam Yetki seçimini konuşmada saklar (yetki vermez)."""
+        return ipc_send("chat_set_permission", {"conversation_id": conversation_id,
+                                                "permission_level": permission_level})
+
     def chat_set_model(self, conversation_id: str, agent: str, model: str = "", effort: str = "") -> dict:
         return ipc_send("chat_set_model", {
             "conversation_id": conversation_id or None,
