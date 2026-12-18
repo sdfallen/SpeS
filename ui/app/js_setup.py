@@ -18,8 +18,9 @@ JAVASCRIPT = r"""
   ];
   var STATE_TEXT = { ready: 'Hazır', pending: 'Giriş penceresi açık', unverified: 'Doğrulanmadı', missing: 'Giriş gerekli',
                      not_installed: 'Araç kurulmadı', unknown: 'Bilinmiyor' };
-  var CHECK_LABEL = { python: 'Python', git: 'Git', folder: 'Proje klasörü', squad: 'Squad', codex: 'Codex (Fides)',
-                      antigravity: 'Antigravity (Eos)', agy: 'Antigravity (Eos)', claude: 'Claude Code (Fatum)' };
+  var CHECK_LABEL = { python: 'Python', git: 'Git', folder: 'Proje klasörü', project_folder: 'Proje klasörü', squad: 'Squad',
+                      codex: 'Codex (Fides)', codex_cli: 'Codex (Fides)', antigravity: 'Antigravity (Eos)', agy: 'Antigravity (Eos)',
+                      antigravity_cli: 'Antigravity (Eos)', claude: 'Claude Code (Fatum)', claude_cli: 'Claude Code (Fatum)' };
 
   SpeS.providerCards = function (onboarding) {
     var providers = (onboarding && onboarding.providers) || null;
@@ -37,6 +38,12 @@ JAVASCRIPT = r"""
   SpeS.healthSummary = function (health) {
     var checks = health && Array.isArray(health.checks) ? health.checks : [];
     if (!health || !health.checked_at || !checks.length) {
+      var diag = (health && health.diagnostics) || {};
+      if (diag.error) return { phase: 'error', text: 'Denetim yapılamadı: ' + diag.error, rows: [] };
+      // Motor, proje seçili değilken denetlenecek bir şey olmadığını boş ve "ok" yanıtla bildirir.
+      if (health && health.status === 'ok' && !checks.length && !diag.refreshing) {
+        return { phase: 'empty', text: 'Bu konuşmada proje seçili değil; yalnız bilgisayar ölçümleri gösteriliyor', rows: [] };
+      }
       return { phase: 'empty', text: 'Henüz kontrol edilmedi', rows: [] };
     }
     var tone = { ok: 'yes', warn: 'warn', blocked: 'no', unknown: '' };
@@ -92,70 +99,31 @@ JAVASCRIPT = r"""
     });
   }
   function goButton(label, key, cls) { var b = SpeS.button(label, null, cls || ''); b.dataset.go = key; return b; }
-  function unit(title, sub, control) {
-    var row = SpeS.el('div', 'unit'), info = SpeS.el('div');
-    info.appendChild(SpeS.el('strong', '', title));
-    if (sub) info.appendChild(SpeS.el('p', 'muted', sub));
-    row.appendChild(info);
-    if (control) row.appendChild(control);
-    return row;
-  }
-  function stamp(eyebrow, big, sub) {
-    var s = SpeS.el('div', 'stamp');
-    s.appendChild(SpeS.el('span', '', eyebrow));
-    s.appendChild(SpeS.el('strong', '', big));
-    if (sub) s.appendChild(SpeS.el('p', 'muted', sub));
-    return s;
-  }
   function noticeLine() { return st.notice ? SpeS.el('p', 'muted', st.notice) : null; }
 
-  // ---- İlk açılış ----
+  // ---- Kurulum ----
   function renderSetup(scene) {
     var auto = (st.onboarding && st.onboarding.auto_setup) || {};
-    var hero = SpeS.el('section', 'hero'), halo = SpeS.el('div', 'halo');
-    var mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    mark.setAttribute('viewBox', '0 0 48 48');
-    mark.setAttribute('width', '72'); mark.setAttribute('height', '72');
-    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', '#spes-mark');
-    mark.appendChild(use);
-    halo.appendChild(mark);
-    hero.appendChild(halo);
-    var text = SpeS.el('div');
-    text.appendChild(SpeS.el('div', 'eyebrow', 'BAŞLANGIÇ'));
-    text.appendChild(SpeS.el('h2', '', 'Tek bir ajan yeter.'));
-    text.appendChild(SpeS.el('p', 'muted', 'Tek bir hesapla sohbet edebilir, diğerlerini sonra ekleyebilirsin. ' +
-      'Otomatik hazırlık ' + (auto.download || 'gerekli araçları indirir') + '.'));
-    var acts = SpeS.el('div', 'actions');
     var running = auto.state === 'running' || auto.state === 'stopping';
-    if (running) acts.appendChild(SpeS.button('Hazırlığı durdur', function () { act('onboarding_auto', ['stop']).then(function () { return readOnboarding(true); }).then(rerender); }, 'risk'));
-    else acts.appendChild(SpeS.button('Otomatik hazırla', function () {
+    if (running) scene.appendChild(SpeS.signal('running', 'Hazırlanıyor · ' + (auto.current_label || 'sıradaki araç') +
+      ' (' + ((auto.done || []).length) + '/' + (auto.total || 0) + ')'));
+    else if (auto.state === 'partial' || Object.keys(auto.failed || {}).length) scene.appendChild(SpeS.signal('limited', 'Bazı araçlar kurulamadı'));
+    var control;
+    if (running) control = SpeS.button('Durdur', function () { act('onboarding_auto', ['stop']).then(function () { return readOnboarding(true); }).then(rerender); }, 'risk');
+    else if (auto.state === 'ready' || auto.state === 'done') control = SpeS.tag('Hazır', 'ok');
+    else control = SpeS.button('Hazırla', function () {
       SpeS.confirm('Araçlar indirilsin mi?', [SpeS.field('İndirme', auto.download || 'Bilinmiyor'),
         SpeS.field('Kapsam', 'Yalnız SpeS’in kendi araçları kurulur. Hesap girişi ayrıca yapılır.')], 'Hazırla', function () {
         act('onboarding_auto', ['prepare']).then(function () { return readOnboarding(true); }).then(rerender);
       });
-    }, 'accent'));
-    acts.appendChild(goButton('Adım adım bağla', 'accounts'));
-    text.appendChild(acts);
-    hero.appendChild(text);
-    var phase = running ? SpeS.signal('running', 'Hazırlanıyor · ' + (auto.current_label || 'sıradaki araç') +
-      ' (' + ((auto.done || []).length) + '/' + (auto.total || 0) + ')')
-      : auto.state === 'ready' || auto.state === 'done' ? SpeS.signal('verified', 'Araçlar hazır')
-      : auto.state === 'partial' || Object.keys(auto.failed || {}).length ? SpeS.signal('limited', 'Bazı araçlar kurulamadı')
-      : !st.onboarding ? SpeS.signal('loading', 'Bu bilgisayar okunuyor')
-      : SpeS.signal('empty', 'Kurulum yöntemini seç');
-    scene.appendChild(phase);
-    scene.appendChild(hero);
-    var cards = SpeS.providerCards(st.onboarding);
-    var ready = cards.filter(function (c) { return c.state === 'ready'; }).length;
-    var pair = SpeS.el('div', 'pair');
-    pair.appendChild(SpeS.box('Bu bilgisayar', [
-      unit('Sağlayıcı araçları', st.onboarding ? ready + ' / 3 ajan hazır' : 'Bilinmiyor', goButton('Bağlantılar', 'accounts')),
-      unit('Ortam', 'Python, Git ve proje klasörü denetimi', goButton('Kontrol et', 'health')),
-      noticeLine()]));
-    pair.appendChild(SpeS.box('Yalnız sohbet', ['Kendi anahtarınla ücretsiz kanaldan da sohbet edebilirsin. Ücretsiz kota sağlayıcının koşullarına bağlıdır.',
-      goButton('Ücretsiz sohbet', 'free')]));
-    scene.appendChild(pair);
+    }, 'accent');
+    var ready = SpeS.providerCards(st.onboarding).filter(function (c) { return c.state === 'ready'; }).length;
+    scene.appendChild(SpeS.group('', [
+      SpeS.item('Otomatik hazırlık', 'Codex, Antigravity ve Claude Code araçlarını kurar · ' + (auto.download || 'boyut bilinmiyor'), control),
+      SpeS.item('Ajan hesapları', st.onboarding ? ready + ' / 3 ajan bağlı' : 'Okunuyor…', goButton('Bağlantılar', 'accounts')),
+      SpeS.item('Ortam', 'Python, Git ve proje klasörü', goButton('Kontrol et', 'health')),
+      SpeS.item('Ücretsiz sohbet', 'Kendi anahtarınla, kurulum gerekmeden', goButton('Aç', 'free'))]));
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
 
   // ---- Bağlantılar ----
@@ -190,85 +158,85 @@ JAVASCRIPT = r"""
   }
   function renderAccounts(scene) {
     var job = (st.onboarding && st.onboarding.job) || {};
-    scene.appendChild(job.state === 'running' ? SpeS.signal('running', job.message || 'Bağlantı hazırlanıyor')
-      : job.state === 'failed' ? SpeS.signal('error', job.message || 'Bağlantı kurulamadı')
-      : !st.onboarding ? SpeS.signal('loading', 'Oturumlar okunuyor')
-      : SpeS.signal('empty', 'Her ajan ayrı bağlanır; biri yeterli.'));
-    var grid = SpeS.el('div', 'triplet');
-    SpeS.providerCards(st.onboarding).forEach(function (card, i) {
-      var acts = SpeS.el('div', 'actions'), busy = job.state === 'running' || card.state === 'pending';
-      if (card.state === 'not_installed') {
-        var install = SpeS.button('Aracı kur', function () {
-          act('onboarding_begin', [card.install, card.id, '']).then(function () { return readOnboarding(true); }).then(rerender);
-        }, 'accent');
-        install.disabled = busy;
-        acts.appendChild(install);
-      } else if (card.state !== 'ready') {
-        var login = SpeS.button('Hesapla bağlan', function () {
-          act('onboarding_begin', [card.account, card.id, '']).then(function () { return readOnboarding(true); }).then(rerender);
-        }, 'accent');
-        login.disabled = busy;
-        acts.appendChild(login);
+    if (job.state === 'running') scene.appendChild(SpeS.signal('running', job.message || 'Bağlantı hazırlanıyor'));
+    else if (job.state === 'failed') scene.appendChild(SpeS.signal('error', job.message || 'Bağlantı kurulamadı'));
+    else if (!st.onboarding) scene.appendChild(SpeS.signal('loading', 'Oturumlar okunuyor'));
+    var rows = SpeS.providerCards(st.onboarding).map(function (card) {
+      var busy = job.state === 'running' || card.state === 'pending';
+      var acts = SpeS.el('div', 'actions');
+      if (!st.onboarding) acts.appendChild(SpeS.tag('Okunuyor…'));
+      else if (card.state === 'ready') acts.appendChild(SpeS.tag('Bağlı', 'ok'));
+      else if (card.state === 'pending') acts.appendChild(SpeS.tag('Giriş penceresi açık', 'warn'));
+      else {
+        var main = card.state === 'not_installed'
+          ? SpeS.button('Aracı kur', function () { act('onboarding_begin', [card.install, card.id, '']).then(function () { return readOnboarding(true); }).then(rerender); })
+          : SpeS.button('Bağlan', function () { act('onboarding_begin', [card.account, card.id, '']).then(function () { return readOnboarding(true); }).then(rerender); });
+        main.disabled = busy;
+        acts.appendChild(main);
+        if (card.key) {
+          var key = SpeS.button('Anahtarla', function () { SpeS.panel.open(card.name + ' · API anahtarı', [keyForm(card)], { center: true }); });
+          key.disabled = busy;
+          acts.appendChild(key);
+        }
       }
-      if (card.key && card.state !== 'ready') {
-        var key = SpeS.button('Anahtar gir', function () { SpeS.panel.open(card.name + ' · API anahtarı', [keyForm(card)]); });
-        key.disabled = busy;
-        acts.appendChild(key);
-      }
-      var box = SpeS.box(card.name, [SpeS.el('p', 'muted', card.vendor),
-        stamp('OTURUM', card.label, card.message || (card.method && card.method !== 'none' ? 'Yöntem: ' + (card.method === 'account' ? 'hesap' : 'API anahtarı') : '')),
-        acts], 'vendor v' + i);
-      grid.appendChild(box);
+      var sub = !st.onboarding ? card.vendor : card.vendor + (card.state === 'ready' ? (card.method === 'account' ? ' · hesapla' : card.method && card.method !== 'none' ? ' · API anahtarıyla' : '')
+        : card.message ? ' · ' + card.message : ' · ' + card.label);
+      return SpeS.item(card.name, sub, acts);
     });
-    scene.appendChild(grid);
-    var tail = SpeS.el('div', 'actions');
-    tail.appendChild(SpeS.button('Yenile', function () {
+    var refresh = SpeS.button('Yeniden denetle', function () {
       act('onboarding_refresh', []).then(function () { return readOnboarding(true); }).then(rerender);
-    }));
-    tail.appendChild(goButton('Ortam sağlığı', 'health'));
-    tail.appendChild(goButton('Sohbete geç', 'chat', 'accent'));
-    scene.appendChild(tail);
+    });
+    scene.appendChild(SpeS.group('', rows));
+    var tail = SpeS.el('div', 'actions'); tail.appendChild(refresh); scene.appendChild(tail);
     var n = noticeLine(); if (n) scene.appendChild(n);
   }
 
   // ---- Ortam sağlığı ----
   function renderHealth(scene) {
-    var sum = SpeS.healthSummary(st.health);
-    scene.appendChild(SpeS.signal(st.busy === 'environment_health' ? 'loading' : sum.phase,
-      st.busy === 'environment_health' ? 'Ortam okunuyor' : sum.text));
-    var pair = SpeS.el('div', 'pair');
+    var sum = SpeS.healthSummary(st.health), checking = st.busy === 'environment_health';
+    scene.appendChild(SpeS.signal(checking ? 'loading' : sum.phase, checking ? 'Ortam okunuyor' : sum.text));
+    var tone = { ok: 'ok', warn: 'warn', blocked: 'no' }, word = { ok: 'Hazır', warn: 'Dikkat', blocked: 'Engel' };
     var rows = sum.rows.map(function (row) {
-      var badge = SpeS.el('span', 'proof ' + row.tone, row.status === 'ok' ? '✓ Hazır' : row.status === 'warn' ? 'Dikkat'
-        : row.status === 'blocked' ? 'Engel' : 'Bilinmiyor');
-      return unit(row.label, row.summary + (row.fix && row.status !== 'ok' ? ' · ' + row.fix : ''), badge);
+      return SpeS.item(row.label, row.summary + (row.fix && row.status !== 'ok' ? ' · ' + row.fix : ''),
+                       SpeS.tag(word[row.status] || 'Bilinmiyor', tone[row.status] || 'muted'));
     });
+    if (rows.length) scene.appendChild(SpeS.group('', rows));
     var acts = SpeS.el('div', 'actions');
-    acts.appendChild(SpeS.button('Yeniden kontrol et', function () { checkHealth(true); }, 'accent'));
-    acts.appendChild(SpeS.button('Bağlantıyı sına', function () {
-      act('provider_probe', []).then(function (r) { SpeS.toast(r.ok ? 'Sağlayıcı bağlantısı yanıt verdi.' : 'Sınama başarısız: ' + r.error); rerender(); });
-    }));
-    acts.appendChild(goButton('Bağlantılar', 'accounts'));
-    pair.appendChild(SpeS.box('Ortam denetimi', (rows.length ? rows : ['Kontrol sonucu yok. “Yeniden kontrol et” ile başlat.'])
-      .concat([acts, noticeLine()])));
+    var again = SpeS.button('Yeniden kontrol et', function () { checkHealth(true); });
+    again.disabled = checking;
+    acts.appendChild(again);
+    scene.appendChild(acts);
     var s = st.stats;
     var pct = function (v) { return '%' + Number(v || 0).toLocaleString('tr-TR', { maximumFractionDigits: 1 }); };
-    var local = s ? [stamp('BELLEK', pct(s.mem), 'İşlemci ' + pct(s.cpu) + ' · Disk ' + pct(s.disk) + (s.low_spec ? ' · düşük donanım modu' : ''))]
-      : ['Henüz ölçüm yok.'];
-    var tail = SpeS.el('div', 'actions');
-    tail.appendChild(SpeS.button('Yerel köprüyü sına', function () {
+    scene.appendChild(SpeS.group('Bu bilgisayar', s ? [
+      SpeS.item('Bellek', pct(s.mem) + ' kullanımda' + (s.low_spec ? ' · düşük donanım modu' : '')),
+      SpeS.item('İşlemci', pct(s.cpu)), SpeS.item('Disk', pct(s.disk) + ' dolu')] : ['Henüz ölçüm yok.']));
+    var tools = SpeS.el('div', 'actions');
+    tools.appendChild(SpeS.button('Ajan bağlantısını sına', function () {
+      act('provider_probe', []).then(function (r) { SpeS.toast(r.ok ? 'Sağlayıcı bağlantısı yanıt verdi.' : 'Sınama başarısız: ' + r.error); rerender(); });
+    }));
+    tools.appendChild(SpeS.button('Yerel köprüyü sına', function () {
       SpeS.call('ping', []).then(function (r) { SpeS.toast(r.ok && r.data && r.data.online ? 'Yerel köprü yanıt veriyor.' : 'Yerel köprü yanıt vermedi.'); });
     }));
-    tail.appendChild(SpeS.button('Olayları aç', openUiEvents));
-    pair.appendChild(SpeS.box('Yerel ölçümler', local.concat([tail])));
-    scene.appendChild(pair);
+    tools.appendChild(SpeS.button('Uygulama olayları', openUiEvents));
+    scene.appendChild(SpeS.more('Gelişmiş', [tools]));
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
-  function checkHealth(force) {
+  // Motor denetimi arka planda yapar: ilk yanıt "kontrol ediliyor" olabilir. Ekran açıkken
+  // sonuç gelene dek kısa aralıklarla yeniden sorulur (yeniden denetim başlatmadan).
+  function checkHealth(force, tries) {
+    tries = tries || 0;
     st.busy = 'environment_health';
-    if (SpeS.state.screen === 'health') rerender();
-    return Promise.all([SpeS.call('environment_health', [!!force]), SpeS.call('get_stats', [])]).then(function (r) {
-      st.busy = '';
-      if (r[0].ok) st.health = r[0].data || null; else notice(r[0].error);
+    if (!tries && SpeS.state.screen === 'health') rerender();
+    return Promise.all([SpeS.call('environment_health', [!!force && !tries]), SpeS.call('get_stats', [])]).then(function (r) {
+      var data = r[0].ok ? r[0].data || null : null;
+      if (r[0].ok) st.health = data; else notice(r[0].error);
       if (r[1].ok && r[1].data && typeof r[1].data.cpu === 'number') st.stats = r[1].data;
+      if (data && data.diagnostics && data.diagnostics.refreshing && tries < 20 && SpeS.state.screen === 'health') {
+        setTimeout(function () { checkHealth(false, tries + 1); }, 1500);
+        return;
+      }
+      st.busy = '';
       rerender();
     });
   }
@@ -286,21 +254,18 @@ JAVASCRIPT = r"""
   function renderProjects(scene) {
     var status = SpeS.state.status || {}, list = Array.isArray(status.projects) ? status.projects : [];
     var current = SpeS.currentProject();
-    scene.appendChild(list.length ? SpeS.signal('empty', list.length + ' proje · dosyalar cihazında kalır')
-      : SpeS.signal('empty', 'Listede proje yok'));
-    var pair = SpeS.el('div', 'pair');
     var rows = list.map(function (p) {
-      var control = SpeS.el('div', 'actions');
-      if (current && current.id === p.id) control.appendChild(SpeS.el('span', 'proof yes', 'Seçili'));
+      var control;
+      if (current && current.id === p.id) control = SpeS.tag('Seçili', 'ok');
       else {
-        var pick = SpeS.button('Seç', function () {
+        control = SpeS.button('Seç', function () {
           act('project_select', [p.id]).then(readStatus).then(function () { SpeS.loadStatus(); rerender(); });
         });
-        pick.disabled = !p.exists;
-        control.appendChild(pick);
+        control.disabled = !p.exists;
       }
-      return unit(p.name || p.id, p.exists ? (p.workflow === 'warband' ? 'Korumalı proje' : 'Yerel proje') : 'Klasör bulunamadı', control);
+      return SpeS.item(p.name || p.id, p.exists ? (p.workflow === 'warband' ? 'Korumalı proje' : 'Yerel klasör') : 'Klasör bulunamadı', control);
     });
+    scene.appendChild(SpeS.group('', rows.length ? rows : ['Listede proje yok.']));
     var add = SpeS.el('div', 'actions');
     add.appendChild(SpeS.button('Klasör ekle', function () {
       act('project_pick_add', []).then(function (r) {
@@ -308,12 +273,9 @@ JAVASCRIPT = r"""
         return readStatus();
       }).then(function () { SpeS.loadStatus(); rerender(); });
     }, 'accent'));
-    pair.appendChild(SpeS.box('Çalışma klasörleri', (rows.length ? rows : ['Bir klasör ekle.']).concat([add, noticeLine()])));
-    var side;
-    if (!current) side = SpeS.box('Seçili proje', ['Bir klasör seç.']);
-    else {
+    scene.appendChild(add);
+    if (current) {
       var ids = SpeS.projectConversations(status, current.id);
-      var acts = SpeS.el('div', 'actions');
       var remove = SpeS.button('Listeden kaldır', function () {
         SpeS.confirm('Proje listeden kaldırılsın mı?', [
           SpeS.field(current.name || current.id, 'Klasör ve dosyaları silinmez; yalnız SpeS listesinden çıkar.'),
@@ -325,8 +287,7 @@ JAVASCRIPT = r"""
         });
       }, 'risk');
       remove.disabled = current.id === 'squad-pilot';
-      acts.appendChild(remove);
-      var purge = SpeS.button('Proje sohbetlerini sil', function () {
+      var purge = SpeS.button('Sohbetlerini sil', function () {
         SpeS.confirm('Projenin sohbetleri silinsin mi?', [SpeS.field(current.name || current.id, ids.length + ' konuşma silinir. Klasör ve dosyalar kalır.')],
           'Sohbetleri sil', function () {
             act('chat_delete_project', [current.id, ids, true, '']).then(function (r) {
@@ -336,12 +297,11 @@ JAVASCRIPT = r"""
           });
       }, 'risk');
       purge.disabled = !ids.length;
-      acts.appendChild(purge);
-      side = SpeS.box('Seçili proje', [stamp('PROJE', current.name || current.id, 'Dosyalar cihazında kalır.'),
-        SpeS.field('Sohbetler', ids.length + ' konuşma'), acts]);
+      scene.appendChild(SpeS.more('Seçili proje: ' + (current.name || current.id), [
+        SpeS.item('Listeden kaldır', 'Klasör yerinde kalır; ' + ids.length + ' konuşma silinir.', remove),
+        SpeS.item('Sohbetlerini sil', ids.length + ' konuşma; dosyalara dokunulmaz.', purge)]));
     }
-    pair.appendChild(side);
-    scene.appendChild(pair);
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
 
   SpeS.register('setup', { render: renderSetup, refresh: function () { return readOnboarding(false).then(rerender); },

@@ -30,7 +30,7 @@ hiddenimports += ['core.tool_workbench', 'core.tool_workbench.acquisition', 'cor
                   'core.tool_workbench.contracts', 'core.tool_workbench.errors', 'core.tool_workbench.execution', 'core.tool_workbench.workbench']
 hiddenimports += ['core.rea_analysis', 'core.rea_analysis.binary', 'core.rea_analysis.managed',
                   'core.rea_analysis.packages', 'core.rea_analysis.service']
-hiddenimports += ['core.notion_cli', 'core.notion_runtime', 'ui', 'ui.yorunge', 'ui.yorunge.document', 'ui.yorunge.app_js']
+hiddenimports += ['core.notion_cli', 'core.notion_runtime', 'ui', 'ui.app', 'ui.app.document', 'ui.app.app_js']
 # Main-chat read-only Notion Worker fixture (lazy imports; pywin32 Credential Manager).
 hiddenimports += ['core.notion_worker_task', 'core.notion_worker_bridge', 'win32cred']
 tmp_ret = collect_all('webview')

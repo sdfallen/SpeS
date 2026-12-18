@@ -1,6 +1,6 @@
-"""Yörünge çekirdeği: köprü adaptörü, rota, menü, tema, pencere ve global Durdur.
+"""SpeS çekirdeği: köprü adaptörü, iki yüzeyli gezinme, arama paleti, panel, Durdur.
 
-Kurallar (design/CONTRACT.md @ ab5ce2c):
+Kurallar:
 - Host yanıtı ``{ok, data, error, error_code, duplicate}`` olarak normalize edilir.
 - Yazma isteği zaman aşımı, kayıp yanıt veya Durdur sonrası geç yanıtta tekrar
   gönderilmez; durum yeniden okunur ve sonuç "doğrulanamadı" sayılır.
@@ -16,7 +16,7 @@ JAVASCRIPT = r"""
   var TIMEOUT = {};
   var epoch = 0, seq = 0, listeners = Object.create(null);
   SpeS.timeoutMs = 20000;
-  SpeS.state = { screen: 'tree', status: null, desktopStopRef: '' };
+  SpeS.state = { screen: 'chat', status: null, desktopStopRef: '' };
 
   // ---- köprü ----
   function bridge() { return window.pywebview && window.pywebview.api; }
@@ -104,50 +104,47 @@ JAVASCRIPT = r"""
   };
   SpeS.clear = function (node) { while (node && node.firstChild) node.removeChild(node.firstChild); return node; };
 
-  // ---- ekranlar ----
-  // [anahtar, menü adı, başlık, grup] · design/screens/suite.js katalog sırası.
-  var CATALOG = [
-    ['setup', 'İlk açılış', 'SpeS’e hoş geldin', 'Kurulum'],
-    ['accounts', 'Bağlantılar', 'Hesaplar ve bağlantılar', 'Kurulum'],
-    ['health', 'Ortam sağlığı', 'Sorun var mı?', 'Kurulum'],
-    ['projects', 'Projeler', 'Projelerini yönet', 'Kurulum'],
-    ['chat', 'Sohbet', 'Sohbet', 'Ekip'],
-    ['start', 'Yeni iş', 'Neyi birlikte yapalım?', 'Ekip'],
-    ['tree', 'İş ağacı', 'İş ağacı', 'Ekip'],
-    ['team', 'Ekip', 'Ekip ve modeller', 'Ekip'],
-    ['jobs', 'İş defteri', 'İş defteri', 'Ekip'],
-    ['inbox', 'İstekler', 'Bekleyen izinler', 'Ekip'],
-    ['limits', 'Limitler', 'Kalan haklar', 'Ekip'],
-    ['desktop', 'Masaüstü', 'Masaüstü denetimi', 'Araçlar'],
-    ['inspect', 'Tanılama', 'Uygulamayı incele', 'Araçlar'],
-    ['repair', 'Onarım', 'Onarım ve sınama', 'Araçlar'],
-    ['preview', 'Önizleme', 'İş ürünleri', 'Araçlar'],
-    ['voice', 'Ses', 'Ses ve konuşma', 'Araçlar'],
-    ['mobile', 'Telefon', 'Telefon erişimi', 'Araçlar'],
-    ['memory', 'Hafıza', 'Hatırlananlar', 'Tercihler'],
-    ['skills', 'Beceriler', 'Görev becerileri', 'Tercihler'],
-    ['guard', 'Güvenlik', 'Güvenlik ve erişim', 'Tercihler'],
-    ['free', 'Ücretsiz sohbet', 'Kendi anahtarınla sohbet', 'Tercihler'],
-    ['settings', 'Ayarlar', 'SpeS ayarları', 'Tercihler']
+  // ---- yüzeyler ----
+  // Ayarlar bölümleri: [anahtar, ad, başlık]. Konuşma ('chat') ana yüzeydir, burada yok.
+  // [anahtar, ad, bölümün tek satırlık açıklaması]
+  var SECTIONS = [
+    ['Ekip', [['team', 'Ekip ve modeller', 'Lider ve modeller. Lider yeni alt işleri açar; liderlik yetki yükseltmez.'],
+              ['limits', 'Limitler', 'Ajanların kalan kullanım hakkı; yerel kayıtlardan okunur.'],
+              ['jobs', 'İş defteri', 'Uzun işler ve arka plan görevleri.']]],
+    ['Hesaplar', [['accounts', 'Bağlantılar', 'Her ajan ayrı bağlanır; biri yeterli.'],
+                  ['free', 'Ücretsiz sohbet', 'Kendi API anahtarınla, iş başlatmayan sohbet kanalı.'],
+                  ['setup', 'Kurulum', 'SpeS’in kendi araçlarını hazırlar. Hesap girişi Bağlantılar’da yapılır.']]],
+    ['Çalışma', [['projects', 'Projeler', 'Ekibin çalıştığı klasörler. Dosyalar bilgisayarında kalır.'],
+                 ['preview', 'Önizleme', 'İşin ürettiği dosyalar ve yerel sayfalar.']]],
+    ['Araçlar', [['desktop', 'Masaüstü', 'Bir ajanın tek bir pencereyi kontrol etmesi; her seferinde izin ister.'],
+                 ['inspect', 'Tanılama', 'SpeS’in kendisini inceler; dosya değiştirmez.'],
+                 ['repair', 'Onarım', 'Bozulan uygulama dosyalarını sağlam pakete göre geri yükler.'],
+                 ['voice', 'Ses', 'Bas-konuş ve sesli yanıt.'],
+                 ['mobile', 'Telefon', 'SpeS’e telefondan yerel ağ üzerinden erişim.']]],
+    ['Güvenlik', [['guard', 'Erişim ve izleyici', 'Araç izinleri, güvenli mod ve Tam Yetki.'],
+                  ['memory', 'Hafıza', 'SpeS’in senin hakkında hatırladıkları.'],
+                  ['skills', 'Beceriler', 'Ekibin kullanabileceği hazır görev becerileri.'],
+                  ['inbox', 'İstekler', 'Kararını bekleyen izinler.']]],
+    ['Uygulama', [['settings', 'Görünüm', 'Tema, yanıt ayrıntısı ve pencere.'],
+                  ['health', 'Ortam sağlığı', 'Python, Git, proje klasörü ve ajan araçlarının durumu.'],
+                  ['about', 'Hakkında', '']]]
   ];
-  var GROUPS = ['Kurulum', 'Ekip', 'Araçlar', 'Tercihler'];
   var screens = Object.create(null);
-  CATALOG.forEach(function (row) { screens[row[0]] = { key: row[0], label: row[1], title: row[2], group: row[3] }; });
-  SpeS.catalog = CATALOG;
-  // Bir ekran modülü kendini kaydeder: {render(scene), refresh(), leave()}.
+  screens.chat = { key: 'chat', label: 'Konuşma', group: '' };
+  SECTIONS.forEach(function (g) { g[1].forEach(function (s) { screens[s[0]] = { key: s[0], label: s[1], lead: s[2] || '', group: g[0] }; }); });
+  SpeS.sections = SECTIONS;
+  SpeS.catalog = SECTIONS.reduce(function (all, g) { return all.concat(g[1].map(function (s) { return [s[0], s[1], s[1], g[0]]; })); }, []);
+  // Bir yüzey modülü kendini kaydeder: {render(scene), refresh(), leave()}.
   SpeS.register = function (key, impl) {
     if (!screens[key]) throw new Error('Bilinmeyen ekran: ' + key);
     Object.keys(impl).forEach(function (k) { screens[key][k] = impl[k]; });
   };
 
-  var PHASES = {
-    empty: ['tone0', ''], loading: ['tone1', ''], running: ['tone2', ''], awaiting_approval: ['tone3', ''],
-    limited: ['tone4', ''], error: ['tone5', ''], stopped: ['tone6', ''], verified: ['tone7', '']
-  };
-  // Durum şeridi: phase sekiz durumdan biri; proof yalnız host kanıtıyla verilir.
+  var PHASES = { empty: 'tone0', loading: 'tone1', running: 'tone2', awaiting_approval: 'tone3', limited: 'tone4',
+                 error: 'tone5', stopped: 'tone6', verified: 'tone7' };
+  // Durum satırı: phase sekiz durumdan biri; proof yalnız host kanıtıyla verilir.
   SpeS.signal = function (phase, text, proof) {
-    var tone = (PHASES[phase] || PHASES.empty)[0];
-    var row = SpeS.el('div', 'signal ' + tone);
+    var row = SpeS.el('div', 'signal ' + (PHASES[phase] || 'tone0'));
     row.setAttribute('role', 'status');
     row.appendChild(SpeS.el('span', 'lamp'));
     row.appendChild(SpeS.el('strong', '', text));
@@ -161,42 +158,85 @@ JAVASCRIPT = r"""
     return box;
   };
 
+  function renderNav() {
+    var nav = $('#settingsNav'), keep = nav.scrollTop, current = null;
+    SpeS.clear(nav);
+    SECTIONS.forEach(function (g) {
+      nav.appendChild(SpeS.el('h2', '', g[0]));
+      g[1].forEach(function (s) {
+        var b = SpeS.button(s[1], null);
+        b.dataset.go = s[0];
+        if (s[0] === SpeS.state.screen) { b.setAttribute('aria-current', 'true'); current = b; }
+        nav.appendChild(b);
+      });
+    });
+    nav.scrollTop = keep;
+    if (current && current.scrollIntoView) current.scrollIntoView({ block: 'nearest' });
+  }
+  // Ayarlar listesi parçaları: satır (ad, açıklama, sağda tek kontrol), başlıklı grup, katlanır alan.
+  SpeS.item = function (title, sub, control) {
+    var row = SpeS.el('div', 'item'), text = SpeS.el('div', 'item-text');
+    if (title && title.nodeType) text.appendChild(title); else text.appendChild(SpeS.el('strong', '', title));
+    if (sub) text.appendChild(sub.nodeType ? sub : SpeS.el('small', '', sub));
+    row.appendChild(text);
+    if (control) row.appendChild(control);
+    return row;
+  };
+  SpeS.group = function (title, rows) {
+    var wrap = SpeS.el('section', 'group-wrap');
+    if (title) wrap.appendChild(SpeS.el('h2', 'group-title', title));
+    var group = SpeS.el('div', 'group');
+    (rows || []).forEach(function (r) { if (r) group.appendChild(typeof r === 'string' ? SpeS.el('p', 'item-note', r) : r); });
+    wrap.appendChild(group);
+    return wrap;
+  };
+  // Katlı alanların açıklığı yeniden çizimde korunur (anahtar: başlık).
+  var openFolds = Object.create(null);
+  SpeS.more = function (summary, children, open) {
+    var d = SpeS.el('details', 'more');
+    d.open = !!(open || openFolds[summary]);
+    d.addEventListener('toggle', function () { openFolds[summary] = d.open; });
+    d.appendChild(SpeS.el('summary', '', summary));
+    var body = SpeS.el('div', 'more-body');
+    (children || []).forEach(function (c) { if (c) body.appendChild(typeof c === 'string' ? SpeS.el('p', 'muted', c) : c); });
+    d.appendChild(body);
+    return d;
+  };
+  SpeS.tag = function (text, tone) { return SpeS.el('span', 'tag ' + (tone || 'muted'), text); };
   function renderDesk(meta) {
     var scene = SpeS.clear($('#scene'));
-    $('#group').textContent = 'SpeS / ' + meta.group;
-    $('#screenTitle').textContent = meta.title;
-    if (typeof meta.render === 'function') {
-      meta.render(scene);
-    } else {
-      scene.appendChild(SpeS.signal('empty', 'Bu ekran henüz yeni arayüze bağlanmadı'));
-      scene.appendChild(SpeS.box(meta.label, ['Bağlantı sonraki dilimde gelir. Bu sırada hiçbir işlem yapılmaz.']));
-    }
+    $('#screenTitle').textContent = meta.label;
+    $('#screenLead').textContent = meta.lead || '';
+    $('#screenLead').hidden = !meta.lead;
+    if (typeof meta.render === 'function') meta.render(scene);
+    else scene.appendChild(SpeS.box(meta.label, ['Bu bölüm henüz hazır değil.']));
   }
-  // params: başka ekranın bıraktığı tek seferlik veri (ör. Sohbet'ten Yeni iş'e taslak).
+  // 'chat' ana yüzey; diğer her anahtar bir Ayarlar bölümü. Bilinmeyen anahtar konuşmaya döner.
   SpeS.route = function (key, params) {
-    if (!screens[key]) key = 'tree';
+    if (!screens[key]) key = 'chat';
     SpeS.state.params = params || null;
     var previous = screens[SpeS.state.screen];
     if (previous && previous.key !== key && typeof previous.leave === 'function') previous.leave();
     SpeS.state.screen = key;
-    toggleMenu(false, true);
+    closePalette(true);
     SpeS.panel.close();
-    var meta = screens[key], onTree = key === 'tree';
-    document.title = 'SpeS · ' + meta.label;
-    $('#tree').hidden = !onTree;
-    $('#desk').hidden = onTree;
-    $('#help').hidden = !onTree;
+    document.body.classList.remove('side-open');
+    var onChat = key === 'chat';
+    $('#conv').hidden = !onChat;
+    $('#settingsView').hidden = onChat;
     $('#toast').hidden = true;
-    window.scrollTo(0, 0);
-    if (onTree) {
-      SpeS.emit('tree.shown');
-      $('#title').focus({ preventScroll: true });
+    document.title = onChat ? 'SpeS' : 'SpeS · ' + screens[key].label;
+    if (!onChat) $('#title').textContent = 'Ayarlar';
+    if (onChat) {
+      SpeS.emit('chat.shown');
     } else {
-      SpeS.emit('tree.hidden');
-      renderDesk(meta);
+      SpeS.emit('chat.hidden');
+      renderNav();
+      renderDesk(screens[key]);
+      $('#settingsBody').scrollTop = 0;
       $('#screenTitle').focus({ preventScroll: true });
     }
-    if (typeof meta.refresh === 'function') meta.refresh();
+    if (typeof screens[key].refresh === 'function') screens[key].refresh();
   };
   SpeS.refresh = function () {
     var meta = screens[SpeS.state.screen];
@@ -204,47 +244,54 @@ JAVASCRIPT = r"""
     if (meta && typeof meta.refresh === 'function') meta.refresh();
   };
   SpeS.rerender = function (key) {
-    if (SpeS.state.screen === key && key !== 'tree') renderDesk(screens[key]);
+    if (SpeS.state.screen === key && key !== 'chat') renderDesk(screens[key]);
   };
 
-  // ---- menü (Ctrl+K) ----
-  function directory(query) {
+  // ---- arama paleti (Ctrl+K): konuşmalar ve ayarlar ----
+  function palette(query) {
     var map = SpeS.clear($('#map'));
     var needle = String(query || '').trim().toLocaleLowerCase('tr');
+    var match = function (text) { return String(text || '').toLocaleLowerCase('tr').indexOf(needle) !== -1; };
+    var convs = ((SpeS.state.status || {}).conversations || []).filter(function (c) { return match(c.title); }).slice(0, 8);
     var any = false;
-    GROUPS.forEach(function (group) {
-      var found = CATALOG.filter(function (r) {
-        return r[3] === group && (r[1] + ' ' + r[2] + ' ' + r[3]).toLocaleLowerCase('tr').indexOf(needle) !== -1;
-      });
-      if (!found.length) return;
+    if (convs.length) {
       any = true;
-      var col = SpeS.el('div');
-      col.appendChild(SpeS.el('h2', '', group));
-      found.forEach(function (r) {
+      map.appendChild(SpeS.el('h2', '', 'Konuşmalar'));
+      convs.forEach(function (c) {
+        var b = SpeS.button(c.title || 'Sohbet', function () { closePalette(true); SpeS.emit('conversation.open', c.id); });
+        b.appendChild(SpeS.el('span', '', c.space === 'work' ? 'İş' : 'Sohbet'));
+        map.appendChild(b);
+      });
+    }
+    var sections = SpeS.catalog.filter(function (r) { return match(r[1] + ' ' + r[3]); });
+    if (sections.length) {
+      any = true;
+      map.appendChild(SpeS.el('h2', '', 'Ayarlar'));
+      sections.forEach(function (r) {
         var b = SpeS.button(r[1], null, r[0] === SpeS.state.screen ? 'here' : '');
         b.dataset.go = r[0];
-        b.appendChild(SpeS.el('span', '', '↗')).setAttribute('aria-hidden', 'true');
-        col.appendChild(b);
+        b.appendChild(SpeS.el('span', '', r[3]));
+        map.appendChild(b);
       });
-      map.appendChild(col);
-    });
-    if (!any) map.appendChild(SpeS.el('p', 'muted', 'Eşleşme yok. Daha kısa bir ad dene.'));
-  }
-  function toggleMenu(on, quiet) {
-    var picker = $('#directory');
-    if (!picker) return;
-    picker.hidden = !on;
-    $('#switch').setAttribute('aria-expanded', String(on));
-    if (on) {
-      SpeS.emit('menu.opened');
-      SpeS.panel.close();
-      $('#search').value = '';
-      directory('');
-      $('#search').focus();
-    } else if (!quiet) {
-      $('#switch').focus({ preventScroll: true });
     }
+    if (!any) map.appendChild(SpeS.el('p', '', 'Eşleşme yok.'));
   }
+  function openPalette() {
+    SpeS.panel.close();
+    $('#directory').hidden = false;
+    $('#scrim').hidden = false;
+    $('#search').value = '';
+    palette('');
+    $('#search').focus();
+  }
+  function closePalette(quiet) {
+    var d = typeof document.querySelector === 'function' && $('#directory');
+    if (!d || d.hidden) return;
+    d.hidden = true;
+    if ($('#panel').hidden) $('#scrim').hidden = true;
+    if (!quiet) $('#searchBtn').focus({ preventScroll: true });
+  }
+  SpeS.openPalette = openPalette;
 
   // ---- bilgi notu ve panel ----
   var toastTimer = 0;
@@ -254,27 +301,37 @@ JAVASCRIPT = r"""
     clearTimeout(toastTimer);
     t.textContent = String(text || '');
     t.hidden = false;
-    toastTimer = setTimeout(function () { t.hidden = true; }, 2900);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 3200);
   };
+  var returnFocus = null;
+  // origin: {center:true} ortada diyalog (sis perdeli); yoksa üst çubuğun altında açılır liste.
   SpeS.panel = {
     open: function (title, children, origin) {
       var panel = $('#panel');
+      closePalette(true);
+      returnFocus = document.activeElement;
       $('#caption').textContent = String(title || '');
       var content = SpeS.clear($('#content'));
       (children || []).forEach(function (c) { if (c) content.appendChild(typeof c === 'string' ? SpeS.el('p', '', c) : c); });
+      var center = !!(origin && origin.center);
+      panel.classList.toggle('center', center);
+      $('#scrim').hidden = !center;
       panel.hidden = false;
       SpeS.emit('panel.opened', origin || null);
-      var focus = panel.querySelector('button, input, textarea, select');
+      var focus = content.querySelector('button, input, textarea, select') || $('#close');
       if (focus) focus.focus({ preventScroll: true });
     },
     close: function () {
       var panel = typeof document.querySelector === 'function' && $('#panel');
       if (!panel || panel.hidden) return;
       panel.hidden = true;
+      if ($('#directory').hidden) $('#scrim').hidden = true;
       SpeS.emit('panel.closed');
+      if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+      returnFocus = null;
     }
   };
-  // Ad: değer satırı (panel ve kartlarda).
+  // Ad: değer satırı (panel ve bölümlerde).
   SpeS.field = function (label, value) {
     var p = SpeS.el('p');
     p.appendChild(SpeS.el('b', '', label));
@@ -285,7 +342,7 @@ JAVASCRIPT = r"""
     var row = SpeS.el('div', 'actions');
     row.appendChild(SpeS.button(yes, function () { SpeS.panel.close(); onYes(); }, 'accent'));
     row.appendChild(SpeS.button('Vazgeç', function () { SpeS.panel.close(); }));
-    SpeS.panel.open(title, (lines || []).concat([row]));
+    SpeS.panel.open(title, (lines || []).concat([row]), { center: true });
   };
 
   // ---- global Durdur ----
@@ -293,7 +350,7 @@ JAVASCRIPT = r"""
     opts = opts || {};
     epoch += 1;
     SpeS.emit('stop');
-    if (typeof document.querySelector === 'function' && $('#directory')) { toggleMenu(false, true); SpeS.panel.close(); }
+    if (typeof document.querySelector === 'function' && $('#directory')) { closePalette(true); SpeS.panel.close(); }
     var calls = [SpeS.call('chat_cancel', ['']), SpeS.call('cancel_request', []), SpeS.call('desktop_operator_stop', [])];
     // Doğal masaüstü görevi kendi durdurma kimliğiyle durur; kimlik taze okunur.
     calls.push(SpeS.call('desktop_task_status', []).then(function (r) {
@@ -307,22 +364,18 @@ JAVASCRIPT = r"""
       return { confirmed: confirmed, results: results };
     });
   };
+  // Bir şey çalışırken Durdur kırmızı olur; her zaman tıklanabilir kalır.
+  SpeS.setLive = function (live) {
+    var stop = typeof document.querySelector === 'function' && $('#stop');
+    if (stop) stop.classList.toggle('live', !!live);
+  };
 
-  // ---- tema ve pencere ----
+  // ---- görünüm ve pencere ----
+  // 'system' korunur: CSS Windows temasını kendisi izler, açıkken tema değişirse de geçer.
   function applyTheme(theme) {
-    var root = document.documentElement;
-    var dark = theme === 'dark' || (theme === 'system' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
-    root.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme === 'light' || theme === 'dark' ? theme : 'system';
   }
   SpeS.applyTheme = applyTheme;
-  function toggleTheme() {
-    var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    applyTheme(next);
-    SpeS.call('ui_set_preference', ['theme', next]).then(function (r) {
-      if (!r.ok) SpeS.toast('Tema kaydedilemedi: ' + r.error);
-    });
-    SpeS.emit('theme.changed', next);
-  }
   var maximized = false;
   function windowCommand(name) {
     if (name === 'toggle_maximize') {
@@ -343,9 +396,6 @@ JAVASCRIPT = r"""
       statusBusy = false;
       if (!r.ok) return;
       SpeS.state.status = r.data || {};
-      var current = SpeS.currentProject();
-      var project = $('#project');
-      if (project) project.textContent = current ? String(current.name || 'Proje') : 'Proje seç';
       SpeS.emit('status', SpeS.state.status);
     });
   }
@@ -373,22 +423,21 @@ JAVASCRIPT = r"""
 
   // ---- açılış ----
   function boot() {
-    var prefs = document.documentElement.dataset.theme;
-    applyTheme(prefs || 'dark');
-    $('#switch').addEventListener('click', function () { toggleMenu($('#directory').hidden); });
-    $('#search').addEventListener('input', function (e) { directory(e.target.value); });
+    applyTheme(document.documentElement.dataset.theme || 'system');
+    $('#searchBtn').addEventListener('click', openPalette);
+    $('#settingsBtn').addEventListener('click', function () { SpeS.route('team'); });
+    $('#back').addEventListener('click', function () { SpeS.route('chat'); });
+    $('#menuBtn').addEventListener('click', function () { document.body.classList.toggle('side-open'); });
+    $('#search').addEventListener('input', function (e) { palette(e.target.value); });
     $('#search').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { var first = $('#map button'); if (first) first.click(); }
     });
-    $('#fold').addEventListener('click', function () { toggleMenu(false); });
-    $('#theme').addEventListener('click', toggleTheme);
+    $('#fold').addEventListener('click', function () { closePalette(); });
+    $('#scrim').addEventListener('click', function () { closePalette(); SpeS.panel.close(); });
     $('#close').addEventListener('click', function () { SpeS.panel.close(); });
     $('#stop').addEventListener('click', function () { SpeS.stopAll(); });
-    $('#log').addEventListener('click', function () { SpeS.emit('events.requested'); });
     $('.pywebview-drag-region').addEventListener('dblclick', function () { windowCommand('toggle_maximize'); });
     document.addEventListener('click', function (e) {
-      var picker = $('#directory');
-      if (!picker.hidden && !picker.contains(e.target) && !$('#switch').contains(e.target)) toggleMenu(false, true);
       var b = e.target.closest && e.target.closest('button');
       if (!b) return;
       if (b.dataset.go) SpeS.route(b.dataset.go);
@@ -396,13 +445,17 @@ JAVASCRIPT = r"""
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (!$('#directory').hidden) toggleMenu(false);
-        else SpeS.panel.close();
+        if (!$('#directory').hidden) closePalette();
+        else if (!$('#panel').hidden) SpeS.panel.close();
+        else if (SpeS.state.screen !== 'chat') SpeS.route('chat');
       }
-      if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); toggleMenu($('#directory').hidden); }
+      if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if ($('#directory').hidden) openPalette(); else closePalette();
+      }
     });
     SpeS.emit('boot');
-    SpeS.route('tree');
+    SpeS.route('chat');
     SpeS.call('window_state', []).then(function (r) {
       if (r.ok && r.data && typeof r.data.maximized === 'boolean') maximized = r.data.maximized;
     });
@@ -410,8 +463,7 @@ JAVASCRIPT = r"""
   SpeS.boot = boot;
   if (typeof document.addEventListener === 'function') {
     document.addEventListener('DOMContentLoaded', function () {
-      // pywebview köprüsü hazır olunca ilk durum okunur.
-      // Köprü hazır olmadan yapılan okuma "hazır değil" der; hazır olunca açık ekran yeniden okunur.
+      // Köprü hazır olmadan yapılan okuma "hazır değil" der; hazır olunca açık yüzey yeniden okunur.
       if (bridge()) loadStatus();
       else if (typeof window.addEventListener === 'function') window.addEventListener('pywebviewready', function () { SpeS.refresh(); });
       boot();

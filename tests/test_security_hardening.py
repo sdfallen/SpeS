@@ -25,7 +25,7 @@ import main
 import mobile_server
 from core import local_ipc, secret_store
 from core.shutdown import ShutdownCoordinator, reset_shutdown_coordinator
-from ui.yorunge import document
+from ui.app import document
 
 
 def _wait_until(predicate, seconds=10.0):

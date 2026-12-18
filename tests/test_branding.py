@@ -44,7 +44,7 @@ class BrandingTests(unittest.TestCase):
         self.assertTrue(any(max(abs(a-b) for a,b in zip(p,tones[1]))<40 for p in opaque))
     def test_in_app_mark_uses_the_same_geometry(self):
         from scripts.build_brand_assets import RX,RY,ANGLE,STROKE,CORE_R
-        from ui.yorunge.shell import LOGO_SYMBOL
+        from ui.app.shell import LOGO_SYMBOL
         for fragment in (f'rx="{RX:g}"',f'ry="{RY:g}"',f'rotate({ANGLE:g} 24 24)',f'rotate({-ANGLE:g} 24 24)',
                          f'stroke-width="{STROKE:g}"',f'r="{CORE_R:g}"'):
             self.assertIn(fragment,LOGO_SYMBOL)

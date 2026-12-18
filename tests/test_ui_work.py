@@ -3,9 +3,9 @@ import json
 import time
 import unittest
 
-from tests.test_yorunge_shell import NODE, run_node
-from ui.yorunge.app_js import APPLICATION_JS
-from ui.yorunge.js_work import JAVASCRIPT as WORK_JS
+from tests.test_ui_shell import NODE, run_node
+from ui.app.app_js import APPLICATION_JS
+from ui.app.js_work import JAVASCRIPT as WORK_JS
 
 
 class StaticRuleTests(unittest.TestCase):

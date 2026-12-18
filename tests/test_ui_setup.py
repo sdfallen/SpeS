@@ -2,9 +2,9 @@
 import json
 import unittest
 
-from tests.test_yorunge_shell import NODE, run_node
-from ui.yorunge.app_js import APPLICATION_JS
-from ui.yorunge.js_setup import JAVASCRIPT as SETUP_JS
+from tests.test_ui_shell import NODE, run_node
+from ui.app.app_js import APPLICATION_JS
+from ui.app.js_setup import JAVASCRIPT as SETUP_JS
 
 
 class StaticRuleTests(unittest.TestCase):
@@ -50,6 +50,14 @@ class SetupBehaviourTests(unittest.TestCase):
         self.assertEqual(r[1]["phase"], "empty")
         self.assertEqual(r[2]["phase"], "limited")
         self.assertEqual(r[2]["rows"][0]["label"], "Git")
+
+    def test_health_explains_no_project_and_engine_ids(self):
+        r = run_node("return [SpeS.healthSummary({status:'ok',checks:[],diagnostics:{refreshing:false}}).text,"
+                     "SpeS.healthSummary({status:'warn',checks:[{id:'environment_health',status:'unknown'}],diagnostics:{refreshing:false,error:'zaman aşımı'}}).phase,"
+                     "SpeS.healthSummary({checked_at:1,status:'ok',checks:[{id:'codex_cli',status:'ok'},{id:'project_folder',status:'ok'}]}).rows.map(x=>x.label)];")
+        self.assertIn("proje seçili değil", r[0])
+        self.assertEqual(r[1], "error")
+        self.assertEqual(r[2], ["Codex (Fides)", "Proje klasörü"])
 
     def test_provider_cards_follow_host_flags(self):
         onboarding = {"providers": {

@@ -50,14 +50,7 @@ JAVASCRIPT = r"""
   function noticeLine() { return st.notice ? SpeS.el('p', 'muted', st.notice) : null; }
   function conv() { return ((SpeS.state.status || {}).active_conversation) || {}; }
   function rerender() { ['desktop', 'inspect', 'repair', 'preview'].forEach(function (k) { SpeS.rerender(k); }); }
-  function unit(title, sub, control) {
-    var row = SpeS.el('div', 'unit'), info = SpeS.el('div');
-    info.appendChild(SpeS.el('strong', '', title));
-    if (sub) info.appendChild(SpeS.el('p', 'muted', sub));
-    row.appendChild(info);
-    if (control) row.appendChild(control);
-    return row;
-  }
+  function unit(title, sub, control) { return SpeS.item(title, sub, control); }
   function actions(list) { var row = SpeS.el('div', 'actions'); list.forEach(function (b) { if (b) row.appendChild(b); }); return row; }
   function readStatus() { return SpeS.call('chat_status', []).then(function (r) { if (r.ok) SpeS.state.status = r.data || {}; return r; }); }
 
@@ -106,20 +99,18 @@ JAVASCRIPT = r"""
   function renderDesktop(scene) {
     var task = st.task || {}, natural = st.natural || {}, op = st.operator || {}, run = op.run || {};
     var active = op.session && op.session.active;
-    scene.appendChild(!st.task ? SpeS.signal('loading', 'Masaüstü durumu okunuyor')
-      : natural.pending ? SpeS.signal('awaiting_approval', 'Uygulama izni bekleniyor')
-      : task.code === 'active' || task.code === 'preparing' || active ? SpeS.signal('running', task.label || 'Kontrol açık')
-      : SpeS.signal('empty', task.label || 'Masaüstü görevi yok'));
-    var pair = SpeS.el('div', 'pair');
+    if (!st.task) scene.appendChild(SpeS.signal('loading', 'Masaüstü durumu okunuyor'));
+    else if (natural.pending) scene.appendChild(SpeS.signal('awaiting_approval', 'Uygulama izni bekleniyor'));
     var stopTask = task.stop_ref ? SpeS.button('Görevi durdur', function () {
       SpeS.call('desktop_task_stop', [task.stop_ref]).then(function (r) { if (!r.ok) notice(r.error); return readDesktop(); });
     }, 'risk') : null;
-    var goInbox = natural.pending ? SpeS.button('İzni incele', function () { SpeS.route('inbox'); }, 'accent') : null;
-    pair.appendChild(SpeS.box('Doğal görev', [SpeS.field('Durum', task.label), SpeS.field('Ayrıntı', task.detail),
-      task.conversation_id && task.conversation_id !== conv().id ? 'Başka bir sohbetin görevi.' : null,
-      SpeS.field('Koordinasyon', st.coordination && st.coordination.active ? 'Etkin' : 'Etkin değil'),
-      actions([goInbox, stopTask])]));
+    var goInbox = natural.pending ? SpeS.button('İzni incele', function () { SpeS.route('chat'); }, 'accent') : null;
+    var detail = [task.detail, task.conversation_id && task.conversation_id !== conv().id ? 'başka bir sohbetin görevi' : '',
+                  st.coordination && st.coordination.active ? 'koordinasyon etkin' : ''].filter(Boolean).join(' · ');
+    scene.appendChild(SpeS.group('Sohbetten verilen görev', [SpeS.item(task.label || 'Masaüstü görevi yok',
+      detail || 'Sohbette “şu uygulamada şunu yap” dediğinde burada görünür.', actions([goInbox, stopTask]))]));
     var select = SpeS.el('select');
+    select.setAttribute('aria-label', 'Hedef pencere');
     var none = SpeS.el('option', '', st.windows.length ? 'Pencere seç' : 'Önce pencereleri tara'); none.value = ''; select.appendChild(none);
     st.windows.forEach(function (w) {
       var o = SpeS.el('option', '', String(w.title || 'Pencere') + ' · PID ' + w.pid);
@@ -141,12 +132,13 @@ JAVASCRIPT = r"""
       SpeS.call('desktop_operator_stop', []).then(function () { return readDesktop(); });
     }, 'risk');
     release.disabled = !active && ['running', 'starting'].indexOf(run.status) === -1;
-    pair.appendChild(SpeS.box('Tek pencere operatörü', [
-      SpeS.field('Oturum', (active ? 'Kontrol açık' : 'Kontrol kapalı') + (run.status ? ' · ' + run.status : '')),
-      run.result ? SpeS.field('Sonuç', run.result) : null,
-      (run.errors || []).length ? SpeS.field('Hata', run.errors.join(' · ')) : null,
-      actions([SpeS.button('Pencereleri tara', scanWindows)]), sLabel, wLabel, pLabel, actions([start, release]), noticeLine()]));
-    scene.appendChild(pair);
+    var form = SpeS.el('div', 'item-form');
+    [sLabel, wLabel, pLabel, actions([start, SpeS.button('Pencereleri tara', scanWindows)])].forEach(function (x) { form.appendChild(x); });
+    var state = [run.status, run.result, (run.errors || []).join(' · ')].filter(Boolean).join(' · ');
+    scene.appendChild(SpeS.group('Tek pencere operatörü', [
+      SpeS.item(active ? 'Kontrol açık' : 'Kontrol kapalı', state || 'Ajan yalnız seçtiğin pencereyi kontrol eder.', active || !release.disabled ? release : null),
+      form]));
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
 
   // ---- Tanılama ----
@@ -169,7 +161,7 @@ JAVASCRIPT = r"""
       : SpeS.signal(d.chat_task && d.chat_task.state === 'awaiting_permission' ? 'awaiting_approval' : 'empty', d.message || 'İnceleme bitti'));
     var pair = SpeS.el('div', 'pair');
     var rea = SpeS.el('input'); rea.type = 'checkbox'; rea.checked = true;
-    var reaLabel = SpeS.el('label', ''); reaLabel.appendChild(rea); reaLabel.appendChild(document.createTextNode(' REA ile derin inceleme'));
+    var reaLabel = SpeS.el('label', 'check'); reaLabel.appendChild(rea); reaLabel.appendChild(document.createTextNode(' REA ile derin inceleme'));
     var startBtn = SpeS.button('Taramayı başlat', function () {
       SpeS.call('diagnostics_start', [rea.checked], { write: true }).then(function (r) {
         if (!r.ok) { notice(r.error); rerender(); return; }
@@ -273,7 +265,7 @@ JAVASCRIPT = r"""
     if (summary) planBox.push(actions([SpeS.button('Kaydı kaldır', function () {
       SpeS.call('repair_plan_clear', [conv().id || ''], { write: true }).then(function (r) { if (!r.ok) notice(r.error); return readRepair(); });
     })]));
-    pair.appendChild(SpeS.box('Test planı', planBox));
+    pair.appendChild(SpeS.more('Gelişmiş: test planı', planBox));
     scene.appendChild(pair);
   }
 

@@ -44,14 +44,7 @@ JAVASCRIPT = r"""
   function noticeLine() { return st.notice ? SpeS.el('p', 'muted', st.notice) : null; }
   function rerender() { ['voice', 'mobile', 'memory', 'skills', 'guard', 'free', 'settings'].forEach(function (k) { SpeS.rerender(k); }); }
   function status() { return SpeS.state.status || {}; }
-  function unit(title, sub, control) {
-    var row = SpeS.el('div', 'unit'), info = SpeS.el('div');
-    info.appendChild(SpeS.el('strong', '', title));
-    if (sub) info.appendChild(SpeS.el('p', 'muted', sub));
-    row.appendChild(info);
-    if (control) row.appendChild(control);
-    return row;
-  }
+  function unit(title, sub, control) { return SpeS.item(title, sub, control); }
   function actions(list) { var r = SpeS.el('div', 'actions'); list.forEach(function (b) { if (b) r.appendChild(b); }); return r; }
   function flip(label, on, onChange, disabled) {
     var b = SpeS.button(on ? 'Açık' : 'Kapalı', function () { onChange(!on); }, 'flip');
@@ -164,70 +157,68 @@ JAVASCRIPT = r"""
   }
   function renderGuard(scene) {
     var banner = status().security_banner || {};
-    scene.appendChild(banner.visible ? SpeS.signal('awaiting_approval', banner.count + ' güvenlik uyarısı bekliyor')
-      : SpeS.signal('empty', 'Bekleyen güvenlik uyarısı yok'));
-    var pair = SpeS.el('div', 'pair');
-    var open = banner.conversation_id ? SpeS.button('Güvenlik sohbetini aç', function () {
-      SpeS.call('chat_select', [banner.conversation_id], { write: true }).then(function () { SpeS.route('chat'); });
-    }, banner.visible ? 'accent' : '') : null;
-    pair.appendChild(SpeS.box('İzleyici', ['Uyarıların eylemleri (karantina, yoksay, geri al) güvenlik sohbetinde, her uyarının kendi kartındadır.',
-      banner.latest ? SpeS.field('Son uyarı', banner.latest.summary || banner.latest.title || banner.latest.text) : null, actions([open])]));
-    var perms = (st.perms || []).map(function (p) {
-      var risky = (p.tools || []).filter(function (t) { return t.risk && t.risk !== 'low'; }).length;
-      return unit(p.source, (p.tools || []).length + ' araç' + (risky ? ' · ' + risky + ' riskli' : ''), flip(p.source, p.enabled !== false, function (on) {
-        write('set_tool_source', [p.source, on]).then(readGuard);
-      }));
-    });
-    var safe = unit('Güvenli mod', 'Riskli araçlar onay ister', flip('Güvenli mod', !!st.safe, function (on) {
+    if (banner.visible) scene.appendChild(SpeS.signal('awaiting_approval', banner.count + ' güvenlik uyarısı bekliyor'));
+    var open = banner.conversation_id ? SpeS.button('Aç', function () { SpeS.emit('conversation.open', banner.conversation_id); }, banner.visible ? 'accent' : '') : null;
+    var latest = banner.latest ? (banner.latest.summary || banner.latest.title || banner.latest.text) : '';
+    scene.appendChild(SpeS.group('İzleyici', [SpeS.item('Güvenlik sohbeti', latest ? 'Son uyarı: ' + latest
+      : 'Uyarı yok. Gelirse karantina, yoksay ve geri al kararları güvenlik sohbetinde, uyarının kartındadır.', open)]));
+    var safe = SpeS.item('Güvenli mod', 'Riskli araçlar onay ister', flip('Güvenli mod', !!st.safe, function (on) {
       write('set_safe_mode', [on]).then(function (r) { if (r.ok) st.safe = !!(r.data && r.data.enabled); rerender(); });
     }));
-    var full = unit('Tam Yetki', 'Ajanlar proje dışında da çalışabilir', flip('Tam Yetki', !!st.full, function (on) {
+    var full = SpeS.item('Tam Yetki', 'Ajanlar proje dışında da çalışabilir', flip('Tam Yetki', !!st.full, function (on) {
       var apply = function () { write('set_full_access', [on]).then(function (r) { if (r.ok) st.full = !!(r.data && r.data.enabled); rerender(); }); };
       if (on) SpeS.confirm('Tam Yetki açılsın mı?', ['Ajanlar proje dışındaki dosyalara ve bilgisayara erişebilir. Windows yönetici yetkisi değildir; Durdur her zaman çalışır.'], 'Aç', apply);
       else apply();
     }));
-    pair.appendChild(SpeS.box('Erişim sınırı', [safe, full].concat(perms.length ? perms : ['Araç kaynağı yok.']).concat([noticeLine()])));
-    scene.appendChild(pair);
+    scene.appendChild(SpeS.group('Erişim', [safe, full]));
+    var perms = (st.perms || []).map(function (p) {
+      var risky = (p.tools || []).filter(function (t) { return t.risk && t.risk !== 'low'; }).length;
+      return SpeS.item(p.source, (p.tools || []).length + ' araç' + (risky ? ' · ' + risky + ' riskli' : ''), flip(p.source, p.enabled !== false, function (on) {
+        write('set_tool_source', [p.source, on]).then(readGuard);
+      }));
+    });
+    scene.appendChild(SpeS.group('Araç kaynakları', perms.length ? perms : ['Araç kaynağı yok.']));
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
-
-  // ---- Ücretsiz sohbet ----
   function readFree() { return SpeS.call('free_chat', ['status', {}]).then(function (r) { st.free = r.ok ? r.data || {} : { error: r.error }; rerender(); }); }
+  function freeKeyPanel(c) {
+    var input = SpeS.el('input'); input.type = 'password'; input.autocomplete = 'off'; input.spellcheck = false; input.placeholder = 'API anahtarı';
+    var label = SpeS.el('label', '', 'Anahtar'); label.appendChild(input);
+    var go = SpeS.button('Bağla', function () {
+      SpeS.freeConnect(c.id, input, { send: false, backup: false }).then(function (r) {
+        SpeS.panel.close();
+        SpeS.toast(r.ok ? c.label + ' bağlandı. Gönderim iznini ayrıca aç.' : r.error); return readFree();
+      });
+    }, 'accent');
+    SpeS.panel.open(c.label || c.id, [SpeS.el('p', 'muted', c.privacy || ''), label, actions([go])], { center: true });
+  }
   function renderFree(scene) {
     var f = st.free || {}, channels = Array.isArray(f.channels) ? f.channels : [];
-    var connected = channels.filter(function (c) { return c.connected; });
-    scene.appendChild(!st.free ? SpeS.signal('loading', 'Sağlayıcılar okunuyor') : f.error ? SpeS.signal('error', f.error)
-      : connected.length ? SpeS.signal('empty', connected.length + ' kanal bağlı') : SpeS.signal('empty', 'Bağlantı kurulmadı'));
-    var grid = SpeS.el('div', 'pair');
-    var rows = channels.map(function (c) {
-      var children = [SpeS.el('p', 'muted', (c.persona ? c.persona + ' · ' : '') + (c.privacy || ''))];
+    if (!st.free) scene.appendChild(SpeS.signal('loading', 'Sağlayıcılar okunuyor'));
+    else if (f.error) scene.appendChild(SpeS.signal('error', f.error));
+    var rows = [];
+    channels.forEach(function (c) {
+      var sub = (c.persona ? c.persona + ' · ' : '') + (c.privacy || '');
       if (c.connected) {
-        children.push(unit('Mesaj gönderme izni', 'Bu kanala mesaj gider', flip('Gönderim', !!c.send, function (on) { SpeS.freeConsent(c.id, { send: on }).then(readFree); })));
-        children.push(unit('Yedek kanal', 'Diğer kanal yanıt vermezse', flip('Yedek', !!c.backup, function (on) { SpeS.freeConsent(c.id, { backup: on }).then(readFree); })));
-        children.push(actions([SpeS.button('Bağlantıyı kes', function () { write('free_chat', ['disconnect', { channel: c.id }]).then(readFree); }, 'risk')]));
+        rows.push(SpeS.item(c.label || c.id, sub, actions([SpeS.tag('Bağlı', 'ok'),
+          SpeS.button('Bağlantıyı kes', function () { write('free_chat', ['disconnect', { channel: c.id }]).then(readFree); }, 'risk')])));
+        var send = SpeS.item('Mesaj gönderme izni', 'Bu kanala mesaj gider', flip('Gönderim', !!c.send, function (on) { SpeS.freeConsent(c.id, { send: on }).then(readFree); }));
+        var backup = SpeS.item('Yedek kanal', 'Diğer kanal yanıt vermezse kullanılır', flip('Yedek', !!c.backup, function (on) { SpeS.freeConsent(c.id, { backup: on }).then(readFree); }));
+        send.classList.add('sub'); backup.classList.add('sub');
+        rows.push(send, backup);
       } else if (c.kind === 'account') {
-        children.push('Bu kanal hesap girişiyle çalışır ve bu sürümde kapalıdır.');
+        rows.push(SpeS.item(c.label || c.id, 'Hesap girişiyle çalışır; bu sürümde kapalı', SpeS.tag('Kapalı')));
       } else {
-        var input = SpeS.el('input'); input.type = 'password'; input.autocomplete = 'off'; input.placeholder = 'API anahtarı';
-        var label = SpeS.el('label', '', 'Anahtar'); label.appendChild(input);
-        children.push(label);
-        children.push(actions([SpeS.button('Bağla', function () {
-          SpeS.freeConnect(c.id, input, { send: false, backup: false }).then(function (r) {
-            SpeS.toast(r.ok ? c.label + ' bağlandı. Gönderim iznini ayrıca aç.' : r.error); return readFree();
-          });
-        }, 'accent')]));
+        rows.push(SpeS.item(c.label || c.id, sub, SpeS.button('Bağla', function () { freeKeyPanel(c); })));
       }
-      return SpeS.box(c.label || c.id, children);
     });
-    rows.forEach(function (b) { grid.appendChild(b); });
-    scene.appendChild(grid);
+    scene.appendChild(SpeS.group('', rows.length ? rows : ['Kanal bulunamadı.']));
     scene.appendChild(actions([SpeS.button('Ücretsiz sohbet aç', function () {
-      write('free_chat', ['new', {}]).then(function (r) { if (r.ok) SpeS.route('chat'); });
+      write('free_chat', ['new', {}]).then(function (r) { if (r.ok) { SpeS.route('chat'); SpeS.refresh(); } });
     }, 'accent'), SpeS.button('Yenile', readFree)]));
     scene.appendChild(SpeS.el('p', 'muted', 'Ücretsiz kota sağlayıcının kendi koşullarına bağlıdır; garanti yoktur. Kanal değişince izinler o kanala aittir.'));
     var n = noticeLine(); if (n) scene.appendChild(n);
   }
-
-  // ---- Ayarlar ----
   function readSettings() {
     return Promise.all([SpeS.call('ui_preferences', []), SpeS.call('window_state', [])]).then(function (r) {
       st.prefs = r[0].ok ? r[0].data || {} : {};
@@ -237,33 +228,42 @@ JAVASCRIPT = r"""
   }
   function renderSettings(scene) {
     var prefs = st.prefs || {}, win = st.win || {};
-    scene.appendChild(SpeS.signal('empty', 'Görünüm ve pencere'));
-    var pair = SpeS.el('div', 'pair');
+    // Kâğıt görünüm tercihi ayrı anahtardır (appearance); eski 'theme' anahtarı okunmaz.
     var theme = SpeS.el('select');
-    [['dark', 'Koyu'], ['light', 'Açık'], ['system', 'Sistem']].forEach(function (t) {
-      var o = SpeS.el('option', '', t[1]); o.value = t[0]; o.selected = (prefs.theme || 'dark') === t[0]; theme.appendChild(o);
+    theme.setAttribute('aria-label', 'Tema');
+    [['system', 'Windows’a uy'], ['light', 'Kâğıt (açık)'], ['dark', 'Kâğıt gece (koyu)']].forEach(function (t) {
+      var o = SpeS.el('option', '', t[1]); o.value = t[0]; o.selected = (prefs.appearance || 'system') === t[0]; theme.appendChild(o);
     });
     theme.addEventListener('change', function () {
-      write('ui_set_preference', ['theme', theme.value], 'Tema kaydedildi.').then(function () { SpeS.applyTheme(theme.value); return readSettings(); });
+      SpeS.applyTheme(theme.value);
+      write('ui_set_preference', ['appearance', theme.value], 'Görünüm kaydedildi.').then(readSettings);
     });
-    var tl = SpeS.el('label', '', 'Tema'); tl.appendChild(theme);
-    pair.appendChild(SpeS.box('Görünüm', [tl,
-      unit('Kompakt pencere', 'Küçük, sürüklenebilir sohbet penceresi', flip('Kompakt', !!win.compact, function (on) {
+    var detail = SpeS.el('select');
+    detail.setAttribute('aria-label', 'Yanıt ayrıntısı');
+    [['short', 'Kısa'], ['normal', 'Normal'], ['technical', 'Teknik']].forEach(function (t) {
+      var o = SpeS.el('option', '', t[1]); o.value = t[0];
+      o.selected = (((SpeS.state.status || {}).preferences || {}).response_detail || 'short') === t[0]; detail.appendChild(o);
+    });
+    detail.addEventListener('change', function () { write('chat_response_detail', [detail.value], 'Yanıt ayrıntısı kaydedildi.'); });
+    scene.appendChild(SpeS.group('', [
+      SpeS.item('Tema', 'Varsayılan: Windows temasına uyar', theme),
+      SpeS.item('Yanıt ayrıntısı', 'Ajanların yanıt uzunluğu', detail),
+      SpeS.item('Kompakt pencere', 'Küçük, sürüklenebilir sohbet penceresi', flip('Kompakt', !!win.compact, function (on) {
         write('set_compact', [on]).then(readSettings);
       })),
-      unit('Pencere', win.maximized ? 'Büyütülmüş' : 'Normal', actions([
-        SpeS.button('Küçült', function () { SpeS.call('minimize', []); }),
+      SpeS.item('Pencere', win.maximized ? 'Büyütülmüş' : 'Normal', actions([
         SpeS.button(win.maximized ? 'Geri yükle' : 'Büyüt', function () { SpeS.call('toggle_maximize', [!win.maximized]).then(readSettings); }),
+        SpeS.button('Küçült', function () { SpeS.call('minimize', []); }),
         SpeS.button('Kapat', function () { SpeS.confirm('SpeS kapansın mı?', ['Çalışan işler güvenli biçimde durdurulur.'], 'Kapat', function () { SpeS.call('close', []); }); }, 'risk')]))]));
-    // Klasik asistan: eski tek ajanlı yol; yeni ekip işi başlatmaz.
+    // Klasik asistan: eski tek ajanlı yol; yeni ekip işi başlatmaz. Seyrek kullanılır, katlıdır.
     var input = SpeS.el('input'); input.placeholder = 'Klasik asistana yaz…';
-    var il = SpeS.el('label', '', 'Klasik asistan'); il.appendChild(input);
+    var il = SpeS.el('label', '', 'Mesaj'); il.appendChild(input);
     var out = SpeS.el('p', 'muted', '');
     var provider = SpeS.el('select');
     [['nvidia', 'NVIDIA'], ['openai', 'OpenAI'], ['gemini', 'Gemini']].forEach(function (p) { var o = SpeS.el('option', '', p[1]); o.value = p[0]; provider.appendChild(o); });
     var key = SpeS.el('input'); key.type = 'password'; key.autocomplete = 'off'; key.placeholder = 'API anahtarı';
-    var kl = SpeS.el('label', '', 'Klasik asistan anahtarı'); kl.appendChild(provider); kl.appendChild(key);
-    pair.appendChild(SpeS.box('Klasik kayıtlar', [il, actions([
+    var kl = SpeS.el('label', '', 'Anahtar'); kl.appendChild(provider); kl.appendChild(key);
+    scene.appendChild(SpeS.more('Gelişmiş: klasik asistan', [il, actions([
       SpeS.button('Gönder', function () {
         var text = input.value.trim(); if (!text) return;
         SpeS.call('send_chat', [text], { write: true }).then(function (r) { out.textContent = r.ok ? String((r.data && (r.data.reply || r.data)) || '') : r.error; input.value = ''; });
@@ -278,13 +278,14 @@ JAVASCRIPT = r"""
         var value = key.value.trim(); key.value = '';
         if (value.length < 10) { notice('Geçerli bir anahtar gir.'); rerender(); return; }
         write('configure_api', [provider.value, value], 'Klasik asistan anahtarı kaydedildi.');
-      })]), noticeLine()]));
-    scene.appendChild(pair);
-    var links = actions([go('Ortam sağlığı', 'health'), go('Güvenlik', 'guard'), go('Hafıza', 'memory')]);
-    scene.appendChild(links);
+      })])]));
+    var n = noticeLine(); if (n) scene.appendChild(n);
+  }
+  function renderAbout(scene) {
     var sign = SpeS.el('p', 'muted signature-mark', 'DESIGNED & ENGINEERED BY · CREATED BY ');
     sign.appendChild(SpeS.el('strong', '', 'ALI MEHDI'));
-    scene.appendChild(SpeS.box('Hakkında', [SpeS.field('SpeS', 'Yörünge arayüzü · tasarım Fides, kod Fatum'), sign]));
+    scene.appendChild(SpeS.box('SpeS', [SpeS.field('Ekip', 'Fides (OpenAI Codex), Eos (Google Antigravity), Fatum (Anthropic Claude)'),
+      SpeS.field('Arayüz', 'Kâğıt · sade, tek sütunlu, iki yüzeyli'), sign]));
   }
 
   SpeS.register('voice', { render: renderVoice, refresh: readVoice });
@@ -294,6 +295,7 @@ JAVASCRIPT = r"""
   SpeS.register('guard', { render: renderGuard, refresh: readGuard });
   SpeS.register('free', { render: renderFree, refresh: readFree });
   SpeS.register('settings', { render: renderSettings, refresh: readSettings });
+  SpeS.register('about', { render: renderAbout });
   // Bas-konuşta odak kaybı ve Dur dinlemeyi bıraktırır (host tek seferlik dinler, ekran durumu düşer).
   SpeS.on('stop', function () { st.listening = false; });
   if (typeof window.addEventListener === 'function') window.addEventListener('blur', function () { if (st.listening) { st.listening = false; } });

@@ -4,9 +4,9 @@ import re
 import unittest
 
 import gui
-from tests.test_yorunge_shell import NODE, run_node
-from ui.yorunge.app_js import APPLICATION_JS
-from ui.yorunge.js_misc import JAVASCRIPT as MISC_JS
+from tests.test_ui_shell import NODE, run_node
+from ui.app.app_js import APPLICATION_JS
+from ui.app.js_misc import JAVASCRIPT as MISC_JS
 
 
 # Eski arayüzün (silinmeden önceki son sürüm, 2723d74) kullandığı köprü çağrıları; design/functions.md.
@@ -37,10 +37,11 @@ class StaticRuleTests(unittest.TestCase):
             self.assertIn("SpeS.register('%s'" % key, APPLICATION_JS)
 
     def test_every_screen_has_a_real_view(self):
-        keys = re.findall(r"\['([a-z]+)', '[^']+', '[^']+', '[^']+'\]", APPLICATION_JS)
-        self.assertIn("tree", keys)
-        missing = [k for k in keys if k != "tree"  # iş ağacı kendi işaretlemesiyle çizilir
-                   and not re.search(r"SpeS\.register\('%s', \{[^}]*render" % k, APPLICATION_JS)]
+        from tests.test_ui_shell import run_node
+        keys = run_node("return SpeS.catalog.map(r=>r[0]);")
+        self.assertIn("team", keys)
+        missing = [k for k in keys
+                   if not re.search(r"SpeS\.register\('%s', \{[^}]*render" % k, APPLICATION_JS)]
         self.assertEqual(missing, [])
 
     def test_no_html_injection(self):
@@ -52,7 +53,7 @@ class StaticRuleTests(unittest.TestCase):
         self.assertIn("signature-mark", MISC_JS)
 
     def test_full_access_explains_the_risk_before_turning_on(self):
-        start = MISC_JS.index("unit('Tam Yetki'")
+        start = MISC_JS.index("SpeS.item('Tam Yetki'")
         block = MISC_JS[start:start + 900]
         self.assertIn("Tam Yetki açılsın mı?", block)
         self.assertIn("Windows yönetici yetkisi değildir", block)
@@ -63,7 +64,7 @@ class StaticRuleTests(unittest.TestCase):
 
     def test_ui_calls_cover_used_bridge(self):
         # Fides functions.md: eski arayüzün kullandığı köprü çağrılarının hepsinin yeni bir sahibi olmalı.
-        from ui.yorunge.shell import SHELL_MARKUP
+        from ui.app.shell import SHELL_MARKUP
         used = set(re.findall(r"""\b(?:call|write|act|teamWrite)\(\s*['"]([a-z_0-9]+)['"]""", APPLICATION_JS))
         used |= set(re.findall(r'data-win="([a-z_]+)"', SHELL_MARKUP))
         self.assertEqual(sorted(OLD_UI_CALLS - used), [])

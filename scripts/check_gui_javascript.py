@@ -14,7 +14,7 @@ def application_script(source):
 
 
 def shipped_application_script():
-    from ui.yorunge.app_js import APPLICATION_JS, SCRIPT_DOCUMENT, SCRIPT_PARTS
+    from ui.app.app_js import APPLICATION_JS, SCRIPT_DOCUMENT, SCRIPT_PARTS
     if not SCRIPT_PARTS or any(not isinstance(part, str) or not part.strip() for part in SCRIPT_PARTS):
         raise ValueError("Application JavaScript fragment missing or empty")
     script = application_script(SCRIPT_DOCUMENT)

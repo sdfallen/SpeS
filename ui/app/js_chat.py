@@ -1,0 +1,600 @@
+"""Konuşma yüzeyi: kenar çubuğu, mesajlar, yazma kutusu, iş ve izin kartları, ekip ve bildirimler.
+
+Tasarım: docs/superpowers/specs/2026-12-18-kagit-ui-design.md.
+- Sohbet alanında gönderim her zaman salt okumadır; iş yönlendirmesi çağrılmaz.
+- İş alanında gönderim ``SpeS.startWork`` (js_start) üzerinden gider; yazma onay ister.
+- İzin yalnız bekleyen isteğin kimliğiyle ve kullanıcının tıklamasıyla verilir.
+- Ekipten ayırma lider ya da yazmakta olan ajan için onay ister.
+Bütün metinler textContent ile yerleşir.
+"""
+
+JAVASCRIPT = r"""
+(function () {
+  'use strict';
+  var SpeS = window.SpeS;
+  var SENDERS = { user: 'Sen', codex: 'Fides', antigravity: 'Eos', claude: 'Fatum', spes: 'SpeS', system: 'SpeS',
+                  collaboration: 'Ekip' };
+  var RECIPIENTS = [['collaboration', 'Ekip'], ['claude', 'Fatum'], ['codex', 'Fides'], ['antigravity', 'Eos']];
+  var LEVELS = [['read-only', 'Salt okuma'], ['project', 'Proje'], ['full', 'Tam Yetki']];
+  var JOB_LABEL = { running: 'Sürüyor', paused: 'Duraklatıldı', needs_user: 'Kararın gerekiyor', waiting_limit: 'Limit bekliyor',
+                    done: 'Bitti', stopped: 'Durduruldu', failed: 'Hata', expired: 'Süresi doldu' };
+  var MAX_SHOWN = 200;
+
+  SpeS.messageView = function (m) {
+    m = m || {};
+    var status = m.status || (m.metadata && m.metadata.status) || '';
+    var user = m.role === 'user';
+    var internal = m.metadata && m.metadata.job_internal;
+    if (internal && !user) {
+      var step = /(?:ŞU ANKİ TAŞ|TAŞ):\s*([^\n]+)/.exec(String(m.content || ''));
+      return { id: String(m.id || ''), kind: 'internal', name: 'SpeS', text: String(m.content || ''),
+               summary: (internal === 'review' ? 'Kabul denetimi istendi' : 'Kilometre taşı görevi verildi') +
+                        (step ? ': ' + step[1].trim().slice(0, 120) : '') };
+    }
+    var sender = String(m.sender || (user ? 'user' : 'spes')).toLowerCase();
+    return { id: String(m.id || ''), kind: user ? 'user' : status === 'failed' ? 'err' : 'bot',
+             name: user ? 'Sen' : (SENDERS[sender] || sender),
+             text: m.content ? String(m.content) : (status === 'running' || status === 'starting' ? '…' : '') };
+  };
+  // Aynı taslak için aynı istek kimliği: başarısız gönderim tekrarlanırsa host tek etki uygular.
+  SpeS.draftId = function () {
+    var text = null, id = '';
+    return {
+      idFor: function (t) { if (t !== text || !id) { text = t; id = SpeS.requestId('chat_send'); } return id; },
+      sent: function () { text = null; id = ''; }
+    };
+  };
+  // Kenar çubuğu grupları: Bugün, Bu hafta, Daha eski (updated_at saniye).
+  SpeS.groupConversations = function (list, space, now) {
+    var day = 86400, groups = [['Bugün', []], ['Bu hafta', []], ['Daha eski', []]];
+    (list || []).filter(function (c) { return (c.space || 'chat') === space; }).forEach(function (c) {
+      var age = now - Number(c.updated_at || c.created_at || 0);
+      groups[age < day ? 0 : age < 7 * day ? 1 : 2][1].push(c);
+    });
+    return groups.filter(function (g) { return g[1].length; });
+  };
+  // Başka bir yerde bekleyen ve bu ekrandan görülmesi gereken durumlar.
+  SpeS.pendingItems = function (status, natural, currentCid) {
+    var out = [];
+    status = status || {};
+    var pending = natural && natural.pending;
+    if (pending && pending.id) out.push({ kind: 'approval', text: 'Masaüstü izni bekliyor', cid: pending.conversation_id || '',
+                                          here: pending.conversation_id === currentCid });
+    if (status.writer_recovery && status.writer_recovery.blocked) out.push({ kind: 'writer', text: 'Yazıcı kilidi incelenmeli', go: 'jobs' });
+    var card = status.resume_card;
+    if (card && card.status === 'needs_user') out.push({ kind: 'job', text: 'Bir iş kararını bekliyor: ' + SpeS.jobTitle(card.goal), cid: card.conversation_id || '' });
+    var sec = status.security_banner;
+    if (sec && sec.visible) out.push({ kind: 'security', text: (sec.count || 1) + ' güvenlik uyarısı', cid: sec.conversation_id || '' });
+    return out;
+  };
+
+  var st = { busy: false, staged: [], draft: SpeS.draftId(), poll: 0, timer: 0, active: false, progress: '', messages: null,
+             receipt: null, jobs: [], natural: null, collapsed: false, notice: '', noticeErr: false, pinned: true };
+  function $(s) { return SpeS.$(s); }
+  function status() { return SpeS.state.status || {}; }
+  function conv() { return status().active_conversation || {}; }
+  function list() { return Array.isArray(status().conversations) ? status().conversations : []; }
+  function space() {
+    var c = conv(), found = null;
+    list().forEach(function (x) { if (x.id === c.id) found = x; });
+    return (found && found.space) || c.space || 'chat';
+  }
+  function notice(text, err) {
+    st.notice = String(text || ''); st.noticeErr = !!err;
+    var n = $('#note'); if (n) { n.textContent = st.notice; n.classList.toggle('err', st.noticeErr); }
+  }
+  function svgMark(size) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'mark');
+    var u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#spes-mark'); s.appendChild(u);
+    return s;
+  }
+
+  // ---- okuma ----
+  function readAll() {
+    return Promise.all([SpeS.call('chat_status', []), SpeS.call('job_list', []), SpeS.call('natural_status', [])]).then(function (r) {
+      // Köprü hazır olmadan yapılan ilk okumanın uyarısı, başarılı okumada kalkar.
+      if (r[0].ok) { SpeS.state.status = r[0].data || {}; SpeS.emit('status.read', SpeS.state.status); if (st.statusErr) { st.statusErr = false; notice(''); } }
+      else { st.statusErr = true; notice('Durum okunamadı: ' + r[0].error, true); }
+      if (r[1].ok && Array.isArray(r[1].data)) st.jobs = r[1].data;
+      st.natural = r[2].ok ? r[2].data || {} : st.natural;
+      renderAll();
+      return r;
+    });
+  }
+  function readStatus() { return readAll(); }
+
+  // ---- kenar çubuğu ----
+  function renderSide() {
+    var sp = space();
+    document.querySelectorAll('#space button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.space === sp)); });
+    $('#newBtn span').textContent = sp === 'work' ? 'Yeni iş' : 'Yeni sohbet';
+    var nav = SpeS.clear($('#convList')), cid = conv().id;
+    var groups = SpeS.groupConversations(list(), sp, Date.now() / 1000);
+    if (!groups.length) nav.appendChild(SpeS.el('p', 'side-empty', sp === 'work' ? 'Henüz iş yok.' : 'Henüz sohbet yok.'));
+    groups.forEach(function (g) {
+      nav.appendChild(SpeS.el('div', 'h', g[0]));
+      g[1].forEach(function (c) {
+        var row = SpeS.el('div', 'conv');
+        if (c.id === cid) row.setAttribute('aria-current', 'true');
+        var open = SpeS.button((c.title || 'Sohbet') + (c.free ? ' · ücretsiz' : ''), function () { openConversation(c.id); }, 'open');
+        open.title = c.title || '';
+        var more = SpeS.button('⋯', function () { convMenu(c); }, 'more');
+        more.setAttribute('aria-label', (c.title || 'Sohbet') + ' için seçenekler');
+        row.appendChild(open); row.appendChild(more);
+        nav.appendChild(row);
+      });
+    });
+  }
+  function convMenu(c) {
+    var menu = SpeS.el('div', 'menu');
+    menu.appendChild(SpeS.button('Sil', function () { deleteConversation(c); }));
+    menu.appendChild(SpeS.button(space() === 'work' ? 'Bütün işleri sil' : 'Bütün sohbetleri sil', purgeSpace));
+    SpeS.panel.open(c.title || 'Sohbet', [menu]);
+  }
+
+  // ---- üst çubuk: başlık, ekip, bildirimler ----
+  function renderBar() {
+    var c = conv();
+    if (SpeS.state.screen === 'chat') $('#title').textContent = c.title || 'SpeS';
+    var model = SpeS.treeModel(status(), st.jobs);
+    var faces = SpeS.clear($('#faces'));
+    model.members.forEach(function (m) {
+      var f = SpeS.el('i', 'face' + (m.leader ? ' lead' : '') + (m.attached ? '' : ' off'), m.name.slice(0, m.name === 'Fatum' ? 2 : 1));
+      f.title = m.name + (m.leader ? ' · lider' : '') + ' · ' + m.state;
+      faces.appendChild(f);
+    });
+    var working = model.members.filter(function (m) { return m.busy; }).length;
+    $('#teamText').textContent = model.leader === null ? 'Lider seç' : working ? working + ' ajan çalışıyor' : 'Ekip hazır';
+    var items = SpeS.pendingItems(status(), st.natural, c.id).filter(function (x) { return !x.here; });
+    $('#alerts').hidden = !items.length;
+    $('#alertCount').textContent = String(items.length);
+    var job = model.job;
+    SpeS.setLive(st.active || !!(job && job.status === 'running') || !!(st.natural && st.natural.active));
+  }
+  function openTeam() {
+    var model = SpeS.treeModel(status(), st.jobs), cid = conv().id;
+    var lines = [];
+    model.members.forEach(function (m) {
+      var row = SpeS.el('div', 'member');
+      row.appendChild(SpeS.el('i', 'face' + (m.leader ? ' lead' : '') + (m.attached ? '' : ' off'), m.name.slice(0, m.name === 'Fatum' ? 2 : 1)));
+      var info = SpeS.el('div');
+      info.appendChild(SpeS.el('strong', '', m.name + (m.leader ? ' · lider' : '')));
+      info.appendChild(SpeS.el('small', '', m.provider + ' · ' + m.state));
+      row.appendChild(info);
+      var acts = SpeS.el('div', 'actions');
+      if (m.attached && !m.leader && !m.pending) acts.appendChild(SpeS.button('Lider yap', function () { teamWrite('chat_set_team_lead', [cid, m.agent, model.version]); }));
+      if (m.attached && !m.pending) acts.appendChild(SpeS.button('Ayır', function () { leave(m); }, 'risk'));
+      if (!m.attached || m.pending) acts.appendChild(SpeS.button(m.pending ? 'Geri çek' : 'Ekibe kat', function () { teamWrite('chat_set_team_member', [cid, m.agent, true]); }));
+      row.appendChild(acts);
+      lines.push(row);
+    });
+    if (model.leader === null) lines.push(SpeS.el('p', 'muted', 'Lider yokken yeni alt iş açılamaz. Bir ajanı lider yap.'));
+    var link = SpeS.button('Ekip ve model ayarları', null, 'link'); link.dataset.go = 'team';
+    lines.push(link);
+    SpeS.panel.open('Ekip', lines);
+  }
+  // Lideri ya da çalışan/yazan bir ajanı ayırmak onay ister (sohbet rozeti ve Ayarlar › Ekip ortak kullanır).
+  SpeS.leaveMember = function (m, go) {
+    if (!m.leader && !m.busy) { go(); return; }
+    SpeS.confirm(m.leader ? 'Lider ekipten ayrılsın mı?' : m.name + ' görevini bırakıp ayrılsın mı?', [
+      m.leader ? SpeS.field('Lider değişecek', 'Yeni lider seçilene dek yeni alt iş açılamaz.') : null,
+      SpeS.field(m.current ? m.current.title : m.name, m.writing ? 'Şu anda dosya yazıyor. Tur güvenle kapanınca ayrılır.' : 'Bu alt iş yeni sorumlu bekleyecek.')],
+      m.writing ? 'Yazım bitince ayır' : 'Ayır', go);
+  };
+  function leave(m) {
+    var cid = conv().id;
+    SpeS.leaveMember(m, function () { teamWrite('chat_set_team_member', [cid, m.agent, false]); });
+  }
+  function teamWrite(name, args) {
+    SpeS.panel.close();
+    return SpeS.call(name, args, { write: true, reread: readAll }).then(function (r) {
+      if (!r.ok) SpeS.toast(r.error);
+      else if (r.data && r.data.membership === 'deferred') SpeS.toast('Yazma turu güvenle bitince ayrılacak.');
+      return readAll();
+    });
+  }
+  function openAlerts() {
+    var items = SpeS.pendingItems(status(), st.natural, conv().id);
+    var menu = SpeS.el('div', 'menu');
+    items.forEach(function (it) {
+      var b = SpeS.button(it.text, function () {
+        SpeS.panel.close();
+        if (it.go) SpeS.route(it.go);
+        else if (it.cid) openConversation(it.cid);
+      });
+      b.appendChild(SpeS.el('small', '', it.go ? 'Ayarlar' : 'Aç'));
+      menu.appendChild(b);
+    });
+    SpeS.panel.open('Bekleyenler', items.length ? [menu] : ['Bekleyen bir şey yok.']);
+  }
+
+  // ---- mesajlar ----
+  function renderMessages() {
+    var box = SpeS.clear($('#messages')), thread = $('#thread');
+    var near = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
+    var msgs = (st.messages || conv().messages || []).filter(function (m) { return m && m.id; });
+    if (!msgs.length) { box.appendChild(emptyState()); return; }
+    var shown = msgs.slice(-MAX_SHOWN), lastId = shown.length ? shown[shown.length - 1].id : '';
+    shown.forEach(function (m) {
+      var v = SpeS.messageView(m), meta = m.metadata || {};
+      var mstatus = m.status || meta.status || '';
+      if (v.kind === 'user') { box.appendChild(SpeS.el('div', 'me', v.text)); return; }
+      if (v.kind === 'internal') {
+        var fold = SpeS.el('details', 'fold');
+        fold.appendChild(SpeS.el('summary', '', v.summary));
+        fold.appendChild(SpeS.el('pre', '', v.text));
+        box.appendChild(fold);
+        return;
+      }
+      var reply = SpeS.el('div', 'reply' + (v.kind === 'err' ? ' err' : ''));
+      var who = SpeS.el('div', 'who'); who.appendChild(SpeS.el('i')); who.appendChild(document.createTextNode(v.name));
+      reply.appendChild(who);
+      reply.appendChild(SpeS.el('div', 'body' + (v.text === '…' ? ' typing' : ''), v.text === '…' ? 'Yazıyor…' : (v.text || 'Yanıt yok.')));
+      var acts = SpeS.el('div', 'actions');
+      if (v.kind === 'err') acts.appendChild(SpeS.button('Devam taslağı hazırla', function () { prepareResume(v.id); }));
+      // Kesilen son yanıt: aynı turu sürdür (chat_continue).
+      if (m.id === lastId && !st.active && (mstatus === 'cancelled' || mstatus === 'interrupted')) acts.appendChild(SpeS.button('Devam et', resume, 'accent'));
+      (SpeS.alertActions ? SpeS.alertActions(meta.security_alert) : []).forEach(function (a) {
+        acts.appendChild(SpeS.button(a[1], function () {
+          SpeS.confirm(a[1] + '?', [SpeS.field('Uyarı', meta.security_alert.title || meta.security_alert.summary || meta.security_alert.id)], a[1], function () {
+            SpeS.call('security_act', [String(meta.security_alert.id), a[0]], { write: true }).then(function (r) {
+              SpeS.toast(r.ok ? 'İşlem uygulandı.' : r.error); return readAll();
+            });
+          });
+        }, a[0] === 'ignore' || a[0] === 'undo' ? '' : 'risk'));
+      });
+      if (meta.skill_override && meta.skill_override.id) acts.appendChild(SpeS.button('Yine de kur', function () {
+        SpeS.call('skill_override', [conv().id || '', String(meta.skill_override.id)], { write: true }).then(function (r) {
+          SpeS.toast(r.ok ? 'Beceri kuruluyor.' : r.error);
+        });
+      }));
+      if (acts.firstChild) reply.appendChild(acts);
+      box.appendChild(reply);
+    });
+    if (near || st.pinned) thread.scrollTop = thread.scrollHeight;
+    st.pinned = false;
+  }
+  function emptyState() {
+    var work = space() === 'work', wrap = SpeS.el('div', 'empty');
+    wrap.appendChild(svgMark(88));
+    wrap.appendChild(SpeS.el('h2', '', work ? 'Ekibe ne yaptıralım?' : 'Ne konuşalım?'));
+    wrap.appendChild(SpeS.el('p', '', work ? 'İşi bir cümleyle yaz. Dosya yazan işlerde önce onayın alınır.'
+      : 'Burada yalnız konuşulur; dosya işlemi başlamaz. Bir işi ekibe vermek için soldan İş alanına geç.'));
+    var sugg = SpeS.el('div', 'actions');
+    (work ? ['Projeyi incele ve kısaca özetle', 'Testleri çalıştır ve sonucu söyle', 'Yeni bir özellik ekle: ']
+          : ['Bir fikri konuşalım', 'Bu projede neler var?', 'Bugün ne üzerinde çalışalım?']).forEach(function (s) {
+      sugg.appendChild(SpeS.button(s, function () { $('#draft').value = s; st.draftText = s; $('#draft').focus(); }));
+    });
+    wrap.appendChild(sugg);
+    var agents = status().agents || {};
+    if (agents.codex && agents.antigravity && !agents.codex.ready && !agents.antigravity.ready) {
+      var link = SpeS.button('Ajanlar bağlı görünmüyor · Bağlantılar', null, 'link'); link.dataset.go = 'accounts';
+      wrap.appendChild(link);
+    }
+    return wrap;
+  }
+
+  // ---- iş ve izin kartları ----
+  function renderDocks() {
+    var docks = SpeS.clear($('#docks'));
+    var model = SpeS.treeModel(status(), st.jobs), job = model.job;
+    if (job) docks.appendChild(jobCard(model));
+    var view = SpeS.approvalView(st.natural && st.natural.pending, Date.now() / 1000, st.natural && st.natural.job);
+    if (view && view.conversationId === conv().id) docks.appendChild(approvalCard(view));
+  }
+  function jobCard(model) {
+    var job = model.job, card = SpeS.el('section', 'card');
+    var head = SpeS.el('div', 'card-head');
+    var toggle = SpeS.button(st.collapsed ? '▸' : '▾', function () { st.collapsed = !st.collapsed; renderDocks(); });
+    toggle.setAttribute('aria-label', st.collapsed ? 'İş adımlarını göster' : 'İş adımlarını gizle');
+    head.appendChild(toggle);
+    head.appendChild(SpeS.el('span', 'grow', SpeS.jobTitle(job.goal) || 'İş'));
+    var tone = job.status === 'running' ? 'warn' : job.status === 'done' ? 'ok' : job.status === 'failed' ? 'no' : 'muted';
+    head.appendChild(SpeS.el('span', 'tag ' + tone, JOB_LABEL[job.status] || job.status));
+    if (model.counts.total) head.appendChild(SpeS.el('small', '', model.counts.verified + ' / ' + model.counts.total + ' doğrulandı'));
+    card.appendChild(head);
+    if (!st.collapsed) {
+      var ul = SpeS.el('ul', 'steps');
+      model.tasks.slice(0, 12).forEach(function (t) {
+        var li = SpeS.el('li', t.depth ? 'child' : '');
+        li.appendChild(SpeS.el('span', t.tone === 'yes' ? 'ok' : t.tone === 'no' ? 'no' : t.tone === 'warn' ? 'warn' : 'muted',
+          t.verified ? '✓' : t.status === 'running' ? '●' : t.status === 'failed' ? '✕' : '○'));
+        var title = SpeS.el('span', 't', t.title); title.title = t.proof;
+        li.appendChild(title);
+        li.appendChild(SpeS.el('small', '', (t.unassigned ? 'Atanmadı' : (t.writer || t.owner) ? SpeS.agentName(t.writer || t.owner) + ' · ' : '') + t.label));
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+      var acts = SpeS.el('div', 'actions');
+      (SpeS.jobActions ? SpeS.jobActions(job) : []).forEach(function (a) {
+        if (a === 'open_folder') return;
+        var label = { pause: 'Duraklat', resume: 'Sürdür', stop: 'İşi durdur' }[a];
+        acts.appendChild(SpeS.button(label, function () { jobControl(job, a); }, a === 'stop' ? 'risk' : ''));
+      });
+      var ledger = SpeS.button('İş defteri', null, 'link'); ledger.dataset.go = 'jobs';
+      acts.appendChild(ledger);
+      card.appendChild(acts);
+    }
+    return card;
+  }
+  function jobControl(job, action) {
+    var go = function () {
+      SpeS.call('job_control', [job.id, action], { write: true, reread: readAll }).then(function (r) {
+        if (!r.ok) SpeS.toast(r.error); return readAll();
+      });
+    };
+    if (action === 'stop') SpeS.confirm('İş durdurulsun mu?', [SpeS.field(SpeS.jobTitle(job.goal) || job.id, 'Kalıcı olarak durur; biten adımların kanıtı kalır.')], 'İşi durdur', go);
+    else go();
+  }
+  function approvalCard(view) {
+    var card = SpeS.el('section', 'card'), head = SpeS.el('div', 'card-head');
+    head.appendChild(SpeS.el('span', 'grow', view.expired ? 'İzin süresi doldu' : view.kind === 'elevation' ? 'Windows yönetici onayı' : 'Uygulama izni'));
+    head.appendChild(SpeS.el('span', 'tag warn', view.expired ? 'Yeniden hazırla' : 'Kararın bekleniyor'));
+    card.appendChild(head);
+    card.appendChild(SpeS.el('div', 'meta', [view.reason, view.targets.length ? 'Kapsam: ' + view.targets.join(', ') : '',
+      view.expiresAt ? 'Süre: ' + new Date(view.expiresAt * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + "'e kadar" : '']
+      .filter(Boolean).join(' · ')));
+    if (view.cleanupPending) card.appendChild(SpeS.el('div', 'meta', 'Önceki ajan turu kapatılıyor; onay sonra açılır.'));
+    var acts = SpeS.el('div', 'actions');
+    if (view.canRefresh) {
+      acts.appendChild(SpeS.button('Yeniden hazırla', function () {
+        SpeS.call('natural_refresh_permission', [view.id, view.conversationId, true], { write: true }).then(function (r) {
+          if (!r.ok) SpeS.toast(r.error); return readAll();
+        });
+      }, 'accent'));
+    } else {
+      var yes = SpeS.button(view.kind === 'elevation' ? 'Windows onayını aç' : 'Bir kez izin ver', function () { decide(view, true); }, 'accent');
+      yes.disabled = !view.canApprove;
+      acts.appendChild(yes);
+      acts.appendChild(SpeS.button('Reddet', function () { decide(view, false); }));
+    }
+    card.appendChild(acts);
+    return card;
+  }
+  function decide(view, accept) {
+    var call = accept ? SpeS.call('natural_approve', [view.id, true], { write: true, reread: readAll })
+                      : SpeS.call('natural_deny', [view.id], { write: true, reread: readAll });
+    call.then(function (r) { SpeS.toast(r.ok ? (accept ? 'Bir kez izin verildi.' : 'İstek reddedildi.') : r.error); return readAll(); });
+  }
+
+  // ---- yazma kutusu ----
+  function renderComposer() {
+    var c = conv(), work = space() === 'work';
+    var rec = $('#recipient');
+    if (!rec.options.length) RECIPIENTS.forEach(function (r) { var o = SpeS.el('option', '', r[1]); o.value = r[0]; rec.appendChild(o); });
+    rec.value = c.agent && RECIPIENTS.some(function (r) { return r[0] === c.agent; }) ? c.agent : 'collaboration';
+    rec.closest('.chip').hidden = !!c.free;
+    var perm = $('#perm');
+    if (!perm.options.length) LEVELS.forEach(function (l) { var o = SpeS.el('option', '', l[1]); o.value = l[0]; perm.appendChild(o); });
+    if (!perm.dataset.touched) perm.value = 'project';
+    $('#permChip').hidden = !work || !!c.free;
+    $('#attach').hidden = !!c.free;
+    $('#draft').placeholder = c.free ? 'Ücretsiz kanala yaz…' : work ? 'Ekibe bir iş ver…' : 'Ekiple sohbet et…';
+    renderFiles();
+  }
+  function renderFiles() {
+    var box = SpeS.clear($('#files'));
+    st.staged.forEach(function (item) {
+      var chip = SpeS.el('span', 'file', item.name);
+      var x = SpeS.button('×', function () {
+        SpeS.call('chat_attach_remove', [conv().id, item.id], { write: true }).then(function (r) {
+          if (r.ok && r.data && Array.isArray(r.data.items)) st.staged = r.data.items; else if (!r.ok) notice(r.error, true);
+          renderFiles();
+        });
+      });
+      x.setAttribute('aria-label', item.name + ' ekini kaldır');
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+  }
+  function send() {
+    var input = $('#draft'), text = input.value.trim(), c = conv();
+    if (!text && st.staged.length) text = 'Eklediğim dosyaları inceleyin.';
+    if (!text || st.busy || !c.id) return;
+    var work = space() === 'work' && !c.free;
+    var id = st.draft.idFor(text);
+    var done = function (r) {
+      st.busy = false; $('#send').disabled = false;
+      if (!r.ok) { notice(r.error, true); return; }
+      st.draft.sent();
+      if (input.value.trim() === text) input.value = '';
+      st.staged = []; renderFiles();
+      var out = r.outcome || {};
+      if (out.screen) { SpeS.toast(out.text); SpeS.route(out.screen); return; }
+      notice(out.text && !out.send ? out.text : r.duplicate ? 'Bu mesaj zaten iletilmişti.' : '');
+      st.pinned = true; st.active = true; renderBar();
+      pollOnce();
+    };
+    var run = function () {
+      st.busy = true; $('#send').disabled = true; notice('');
+      if (work) {
+        // İş alanı: host yönlendirmesi ve seçili izin (js_start).
+        SpeS.startWork({ text: text, level: $('#perm').value, projectId: (SpeS.currentProject() || {}).id || '',
+                         models: c.models || {}, conversationId: c.id, requestId: id }).then(done);
+      } else {
+        SpeS.call('chat_send', [text, $('#recipient').value, c.id, false, false, 'read-only', null, id],
+                  { write: true, reread: readAll }).then(done);
+      }
+    };
+    if (work) {
+      var plan = SpeS.startPlan($('#perm').value);
+      if (plan.write && !SpeS.currentProject()) { notice('Dosya yazan bir iş için önce bir proje seç (Ayarlar › Projeler).', true); return; }
+      if (plan.confirm) { SpeS.confirm('Yetki onayı', [plan.confirm], 'Yetki ver ve gönder', run); return; }
+    }
+    run();
+  }
+  function prepareResume(messageId) {
+    SpeS.call('chat_prepare_resume', [conv().id, messageId]).then(function (r) {
+      if (!r.ok || !r.data) { notice(r.error || 'Taslak hazırlanamadı', true); return; }
+      if (r.data.warning) SpeS.toast(r.data.warning);
+      openWorkDraft(String(r.data.draft || ''));
+    });
+  }
+  // Yarım kalan yanıttan yeni iş taslağı: gönderilmez, İş alanında salt okuma iznindeki kutuya yazılır.
+  function openWorkDraft(text) {
+    var project = SpeS.currentProject();
+    SpeS.call('chat_new', ['Devam taslağı', 'collaboration', project ? project.id : '', 'work'], { write: true }).then(function (r) {
+      if (!r.ok) { notice(r.error, true); return; }
+      st.messages = null;
+      return readAll().then(function () {
+        $('#draft').value = text; $('#perm').value = 'read-only'; $('#perm').dataset.touched = '1'; $('#draft').focus();
+      });
+    });
+  }
+  function addFiles(files) {
+    var cid = conv().id;
+    Array.prototype.slice.call(files, 0, 10).forEach(function (file) {
+      if (file.size > 10 * 1024 * 1024) { notice(file.name + ' çok büyük; ataç düğmesini kullan.', true); return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data = String(reader.result || '').split(',')[1] || '';
+        SpeS.call('chat_attach_data', [cid, file.name, data], { write: true }).then(function (r) {
+          if (r.ok && r.data && Array.isArray(r.data.items)) st.staged = r.data.items; else if (!r.ok) notice(r.error, true);
+          renderFiles();
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function pickFiles() {
+    var cid = conv().id;
+    if (!cid) return;
+    SpeS.call('chat_attach_pick', [cid], { write: true }).then(function (r) {
+      if (r.ok && r.data && Array.isArray(r.data.items)) st.staged = r.data.items;
+      else if (!r.ok) notice(r.error, true);
+      renderFiles();
+    });
+  }
+  function loadAttachments() {
+    var c = conv();
+    if (!c.id || c.free) { st.staged = []; renderFiles(); return; }
+    SpeS.call('chat_attach_list', [c.id]).then(function (r) {
+      st.staged = r.ok && r.data && Array.isArray(r.data.items) ? r.data.items : [];
+      renderFiles();
+    });
+  }
+
+  // ---- konuşma eylemleri ----
+  function openConversation(id) {
+    if (st.active) { notice('Yanıt sürerken konuşma değiştirilemez. Önce Durdur.', true); return; }
+    SpeS.route('chat');
+    SpeS.call('chat_select', [id], { write: true, reread: readAll }).then(function (r) {
+      if (!r.ok) notice(r.error, true);
+      st.messages = null; st.pinned = true;
+      return readAll().then(loadAttachments);
+    });
+  }
+  function openSpace(target) {
+    if (target === space()) return;
+    if (st.active) { notice('Yanıt sürerken alan değiştirilemez. Önce Durdur.', true); return; }
+    SpeS.call('chat_open_space', [target], { write: true, reread: readAll }).then(function (r) {
+      if (!r.ok) notice('Alan değiştirilemedi: ' + r.error, true);
+      st.messages = null; st.pinned = true;
+      return readAll().then(loadAttachments);
+    });
+  }
+  function newConversation() {
+    var work = space() === 'work', project = SpeS.currentProject();
+    SpeS.route('chat');
+    SpeS.call('chat_new', [work ? 'Yeni iş' : 'Yeni sohbet', 'collaboration', work && project ? project.id : '', space()],
+              { write: true, reread: readAll }).then(function (r) {
+      if (!r.ok) notice(r.error, true);
+      st.messages = null; st.staged = [];
+      return readAll().then(function () { $('#draft').focus(); });
+    });
+  }
+  function deleteConversation(c) {
+    SpeS.confirm('Konuşma silinsin mi?', [SpeS.field(c.title || 'Sohbet', 'Mesajları kalıcı olarak silinir. Proje dosyalarına dokunulmaz.')], 'Sil', function () {
+      SpeS.call('chat_delete', [c.id, true], { write: true, reread: readAll }).then(function (r) {
+        SpeS.toast(r.ok ? 'Konuşma silindi.' : r.error); st.messages = null; return readAll();
+      });
+    });
+  }
+  function purgeSpace() {
+    var target = space(), ids = list().filter(function (x) { return (x.space || 'chat') === target; }).map(function (x) { return x.id; });
+    if (!ids.length) return;
+    SpeS.confirm(target === 'work' ? 'Bütün işler silinsin mi?' : 'Bütün sohbetler silinsin mi?',
+      [SpeS.field(ids.length + ' konuşma', 'Mesajlar kalıcı olarak silinir. Proje dosyalarına dokunulmaz.')], 'Hepsini sil', function () {
+        SpeS.call('chat_delete_space', [target, ids, true], { write: true, reread: readAll }).then(function (r) {
+          SpeS.toast(r.ok ? 'Alan temizlendi.' : r.error); st.messages = null; return readAll();
+        });
+      });
+  }
+  function resume() {
+    var cid = conv().id;
+    if (!cid || st.active) return;
+    SpeS.call('chat_continue', [cid], { write: true, reread: readAll }).then(function (r) {
+      if (!r.ok) { notice(r.error, true); return; }
+      st.active = true; renderBar(); pollOnce();
+    });
+  }
+
+  // ---- yanıt yoklama ----
+  function stopPolling() { clearInterval(st.poll); st.poll = 0; }
+  function pollOnce() {
+    return SpeS.call('chat_poll', []).then(function (r) {
+      if (!r.ok || !r.data) return;
+      var d = r.data;
+      if (d.conversation_id && d.conversation_id === conv().id && Array.isArray(d.messages) && d.messages.length) {
+        st.messages = d.messages; renderMessages();
+      }
+      st.active = !!d.active;
+      st.receipt = d.stop_receipt || null;
+      var meta = d.metadata || {};
+      st.progress = d.queued_instructions ? d.queued_instructions + ' ek talimat sırada…'
+        : meta.progress_step || (Array.isArray(meta.progress) && meta.progress.length ? meta.progress[meta.progress.length - 1] : '');
+      var cleanup = st.receipt && (st.receipt.status === 'pending' || st.receipt.status === 'failed');
+      if (cleanup) notice(st.receipt.status === 'failed' ? 'Durma doğrulanamadı; Durdur’a yeniden bas.' : 'Durdurma doğrulanıyor…', st.receipt.status === 'failed');
+      else if (st.active) notice(st.progress || 'Ekip yanıtlıyor…');
+      renderBar();
+      if (st.active || cleanup) { if (!st.poll) st.poll = setInterval(pollOnce, 500); }
+      else if (st.poll) { stopPolling(); st.messages = null; notice(''); readAll(); }
+    });
+  }
+
+  function renderAll() {
+    if (SpeS.state.screen !== 'chat') { renderBar(); return; }
+    renderSide(); renderBar(); renderMessages(); renderDocks(); renderComposer();
+  }
+
+  // ---- bağlama ----
+  SpeS.on('boot', function () {
+    $('#newBtn').addEventListener('click', newConversation);
+    document.querySelectorAll('#space button').forEach(function (b) { b.addEventListener('click', function () { openSpace(b.dataset.space); }); });
+    $('#send').addEventListener('click', send);
+    $('#attach').addEventListener('click', pickFiles);
+    $('#teamPill').addEventListener('click', openTeam);
+    $('#alerts').addEventListener('click', openAlerts);
+    $('#recipient').addEventListener('change', function () {
+      var c = conv(); if (!c.id) return;
+      SpeS.call('chat_set_agent', [c.id, $('#recipient').value], { write: true, reread: readAll }).then(function (r) { if (!r.ok) notice(r.error, true); });
+    });
+    $('#perm').addEventListener('change', function () { $('#perm').dataset.touched = '1'; });
+    var draft = $('#draft');
+    draft.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+    draft.addEventListener('input', function () { draft.style.height = 'auto'; draft.style.height = Math.min(draft.scrollHeight, window.innerHeight * 0.3) + 'px'; });
+    draft.addEventListener('paste', function (e) {
+      var files = e.clipboardData && e.clipboardData.files;
+      if (files && files.length && !conv().free) { e.preventDefault(); addFiles(files); }
+    });
+    draft.addEventListener('dragover', function (e) { e.preventDefault(); });
+    draft.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length && !conv().free) { e.preventDefault(); addFiles(e.dataTransfer.files); }
+    });
+  });
+  SpeS.on('conversation.open', openConversation);
+  SpeS.on('chat.shown', function () {
+    st.pinned = true;
+    if (!st.timer) st.timer = setInterval(function () { if (!document.hidden && !st.active) readAll(); }, 4000);
+  });
+  SpeS.on('chat.hidden', function () { clearInterval(st.timer); st.timer = 0; });
+  SpeS.on('status', function () { if (SpeS.state.screen === 'chat') renderAll(); });
+  // Durdur yolunda okuma yok; Durdur bitince core yenilemesi yanıt durumunu okur.
+  SpeS.resumeTurn = resume;
+  SpeS.register('chat', {
+    refresh: function () { return readAll().then(function () { loadAttachments(); return pollOnce(); }); },
+    leave: function () { stopPolling(); }
+  });
+})();
+"""

@@ -3,10 +3,10 @@ import json
 import re
 import unittest
 
-from tests.test_yorunge_shell import NODE, run_node
-from ui.yorunge.app_js import APPLICATION_JS, SCRIPT_PARTS
-from ui.yorunge.js_chat import JAVASCRIPT as CHAT_JS
-from ui.yorunge.js_start import JAVASCRIPT as START_JS
+from tests.test_ui_shell import NODE, run_node
+from ui.app.app_js import APPLICATION_JS, SCRIPT_PARTS
+from ui.app.js_chat import JAVASCRIPT as CHAT_JS
+from ui.app.js_start import JAVASCRIPT as START_JS
 
 
 class StaticRuleTests(unittest.TestCase):
@@ -26,9 +26,15 @@ class StaticRuleTests(unittest.TestCase):
             self.assertNotIn("innerHTML", js)
             self.assertNotIn("insertAdjacentHTML", js)
 
-    def test_both_screens_registered(self):
+    def test_work_space_alone_routes_through_start_work(self):
+        # Sohbet alanı salt okuma chat_send; iş yönlendirmesi yalnız İş alanından, js_start üzerinden.
         self.assertIn("SpeS.register('chat'", APPLICATION_JS)
-        self.assertIn("SpeS.register('start'", APPLICATION_JS)
+        self.assertNotIn("SpeS.register('start'", APPLICATION_JS)
+        branch = CHAT_JS[CHAT_JS.index("      if (work) {\n        // İş alanı"):]
+        branch = branch[:branch.index("      } else {")]
+        self.assertIn("SpeS.startWork(", branch)
+        self.assertEqual(CHAT_JS.count("SpeS.startWork("), 1)
+        self.assertIn("if (plan.confirm) { SpeS.confirm(", CHAT_JS)
 
 
 @unittest.skipUnless(NODE, "node gerekli")
@@ -83,6 +89,28 @@ class ChatBehaviourTests(unittest.TestCase):
         self.assertRegex(send[7], r"^chat_send-")
         self.assertEqual(r["calls"][1][1][4], "project")
         self.assertTrue(r["res"]["ok"])
+
+    def test_work_message_goes_to_the_open_conversation(self):
+        r = run_node("""
+          const calls=[];
+          window.pywebview={api:new Proxy({}, {get:(_,n)=>async(...a)=>{calls.push([n,a]);
+            if(n==='coordination_route')return {status:'ok',data:{handled:false,intent:'task'}};
+            return {status:'ok',data:{}}}})};
+          await SpeS.startWork({text:'Testleri koş',level:'read-only',projectId:'p1',models:{},conversationId:'w9'});
+          return calls.map(c=>[c[0],c[1][2]]);""")
+        self.assertEqual(r, [["coordination_route", "p1"], ["chat_send", "w9"]])
+
+    def test_sidebar_groups_by_space_and_age(self):
+        r = run_node("""const now=1000000; return SpeS.groupConversations([
+          {id:'a',space:'chat',updated_at:now-60},{id:'b',space:'work',updated_at:now-60},
+          {id:'c',space:'chat',updated_at:now-86400*3},{id:'d',updated_at:now-86400*30}],'chat',now)
+          .map(g=>[g[0],g[1].map(c=>c.id)]);""")
+        self.assertEqual(r, [["Bugün", ["a"]], ["Bu hafta", ["c"]], ["Daha eski", ["d"]]])
+
+    def test_blocking_states_reach_the_top_bar(self):
+        r = run_node("""return SpeS.pendingItems({writer_recovery:{blocked:true},resume_card:{status:'needs_user',goal:'Oyun',conversation_id:'w1'},
+          security_banner:{visible:true,count:2,conversation_id:'sec'}},{pending:{id:'r1',conversation_id:'c2'}},'c1').map(i=>i.kind);""")
+        self.assertEqual(r, ["approval", "writer", "job", "security"])
 
     def test_start_stops_after_handled_route(self):
         r = run_node("""
