@@ -1,110 +1,31 @@
-"""Yörünge tasarım değişkenleri (renk, boşluk, katman, hareket katsayıları).
+"""Kâğıt tasarım değişkenleri: renk, yazı, ölçü, hareket.
 
-Kaynak: Fides tasarımı codex/spes-v2-design @ ab5ce2c, design/tokens.css. Değerler kullanıcı
-onaylı B2 hareket dilidir; elle değiştirme. Açık tema ``html[data-theme="light"]``.
+Tasarım: docs/superpowers/specs/2026-12-18-kagit-ui-design.md. Açık tema varsayılandır;
+koyu eş ``html[data-theme="dark"]``. Yazı tipleri Windows'un kendi yazı tipleridir.
 """
 
 TOKENS_CSS = r'''
-:root {
-  --color-night: #071311;
-  --color-sheet: #10231f;
-  --color-raised: #17302b;
-  --color-edge: #34514a;
-  --color-ink: #effbf6;
-  --color-muted: #acc5be;
-  --color-mint: #6bf5c7;
-  --color-honey: #ffda87;
-  --color-rose: #ffb5ae;
-  --color-danger: #502425;
-  --color-focus: #fff18b;
-
-  --font-ui: "Segoe UI", Arial, sans-serif;
-  --font-code: Consolas, "Courier New", monospace;
-  --font-small: 13px;
-  --font-body: 15px;
-  --font-title: clamp(28px,3.1vw,52px);
-
-  --gap-xs: 4px;
-  --gap-sm: 8px;
-  --gap-md: 12px;
-  --gap-lg: 16px;
-  --gap-xl: 24px;
-  --gap-xxl: 32px;
-
-  --radius-button: 10px;
-  --radius-card: 18px;
-  --radius-panel: 22px;
-
-  --shadow-panel: 0 16px 68px #0008;
-  --shadow-active: 0 0 32px #42ffad0a;
-
-  --layer-rope: 0;
-  --layer-core: 1;
-  --layer-card: 2;
-  --layer-held: 3;
-  --layer-panel: 6;
-  --layer-stop: 8;
-
-  --motion-stepHz: 120;
-  --motion-mass: 1;
-  --motion-homeK: 162;
-  --motion-homeD: 14;
-  --motion-tetherK: 68;
-  --motion-tetherD: 4;
-  --motion-pointerK: 1800;
-  --motion-pointerD: 72;
-  --motion-air: 3.4;
-  --motion-throwMax: 3300;
-  --motion-dragSlop: 5;
-  --motion-warning: 0.68;
-  --motion-thresholdMin: 72;
-  --motion-thresholdMax: 110;
-  --motion-thresholdRatio: 0.078;
-  --motion-contactK: 3200;
-  --motion-contactD: 45;
-  --motion-restitution: 0.52;
-  --motion-wall: 0.46;
-  --motion-segments: 16;
-  --motion-iterations: 7;
-  --motion-gravity: 720;
-  --motion-retention: 0.963;
-  --motion-tipK: 460;
-  --motion-tipD: 31;
-  --motion-cutK: 285;
-  --motion-cutD: 22;
-  --motion-panelK: 385;
-  --motion-panelD: 30;
-
-  --size-hubMin: 106px;
-  --size-hubPreferred: 20vh;
-  --size-hubMax: 182px;
-  --size-cardMin: 180px;
-  --size-cardPreferred: 16vw;
-  --size-cardMax: 210px;
-  --size-cardHeight: 92px;
-  --size-compactWidth: 156px;
-  --size-compactHeight: 84px;
-  --size-compactHub: 88px;
-
-  --provider-fides: #e1ece8;
-  --provider-eos: #86d2ff;
-  --provider-fatum: #ffab87;
+:root{
+  --bg:#f6f1e7;--side:#efe8da;--panel:#fbf8f1;--raised:#ffffff;--ink:#1d1a16;--muted:#6b6357;--faint:#8c8273;
+  --line:#ddd3c2;--line-strong:#cbbfaa;--accent:#b4532a;--accent-ink:#ffffff;--accent-soft:#f3dfd2;
+  --ok:#3d6b4a;--ok-soft:#e1ecdf;--warn:#8a5a12;--warn-soft:#f4e6c9;--danger:#a8321f;--danger-soft:#f6dcd5;
+  --bubble:#ece4d4;--focus:#b4532a;--scrim:rgba(29,26,22,.28);--shadow:0 12px 40px rgba(60,45,25,.16);
+  --mark-ring:#b4532a;--mark-core:#1d1a16;
+  --font-title:"Sitka Display","Sitka Heading","Sitka Text",Georgia,"Times New Roman",serif;
+  --font-ui:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --font-code:"Cascadia Mono",Consolas,"Courier New",monospace;
+  --r-sm:8px;--r:10px;--r-lg:12px;--r-xl:16px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  --side-w:264px;--col-w:720px;--bar-h:56px;
+  --t-fast:120ms;--t:180ms;--ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:light;
 }
-
-html[data-theme="light"] {
-  --color-night: #f2f8f5;
-  --color-sheet: #fff;
-  --color-ink: #102d26;
-  --color-raised: #d5ede4;
-  --color-edge: #acc7bd;
-  --color-muted: #425e56;
-  --color-honey: #744000;
-  --color-mint: #006849;
-  --color-rose: #942918;
-  --color-danger: #fddbd4;
-  --color-focus: #782055;
-  --provider-fides: #233f38;
-  --provider-eos: #064c7c;
-  --provider-fatum: #862e16;
+html[data-theme="dark"]{
+  --bg:#1a1815;--side:#151310;--panel:#221f1a;--raised:#2a2620;--ink:#efe7d9;--muted:#a99f8f;--faint:#857b6c;
+  --line:#353028;--line-strong:#4a4338;--accent:#e08a5f;--accent-ink:#1a1815;--accent-soft:#3a2a20;
+  --ok:#8fc49f;--ok-soft:#203026;--warn:#e2b25c;--warn-soft:#352a17;--danger:#f08a7a;--danger-soft:#3b211c;
+  --bubble:#2a2620;--focus:#e08a5f;--scrim:rgba(0,0,0,.5);--shadow:0 12px 40px rgba(0,0,0,.45);
+  --mark-ring:#e08a5f;--mark-core:#efe7d9;
+  color-scheme:dark;
 }
 '''

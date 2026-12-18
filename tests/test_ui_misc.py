@@ -37,10 +37,11 @@ class StaticRuleTests(unittest.TestCase):
             self.assertIn("SpeS.register('%s'" % key, APPLICATION_JS)
 
     def test_every_screen_has_a_real_view(self):
-        keys = re.findall(r"\['([a-z]+)', '[^']+', '[^']+', '[^']+'\]", APPLICATION_JS)
-        self.assertIn("tree", keys)
-        missing = [k for k in keys if k != "tree"  # iş ağacı kendi işaretlemesiyle çizilir
-                   and not re.search(r"SpeS\.register\('%s', \{[^}]*render" % k, APPLICATION_JS)]
+        from tests.test_ui_shell import run_node
+        keys = run_node("return SpeS.catalog.map(r=>r[0]);")
+        self.assertIn("team", keys)
+        missing = [k for k in keys
+                   if not re.search(r"SpeS\.register\('%s', \{[^}]*render" % k, APPLICATION_JS)]
         self.assertEqual(missing, [])
 
     def test_no_html_injection(self):

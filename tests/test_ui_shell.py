@@ -15,15 +15,9 @@ from ui.app.tokens import TOKENS_CSS
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
 
-# motion.md / visual-values.json @ ab5ce2c: kullanıcı B2'de bu değerleri onayladı.
-APPROVED_MOTION = {
-    "stepHz": "120", "mass": "1", "homeK": "162", "homeD": "14", "tetherK": "68", "tetherD": "4",
-    "pointerK": "1800", "pointerD": "72", "air": "3.4", "throwMax": "3300", "dragSlop": "5",
-    "warning": "0.68", "thresholdMin": "72", "thresholdMax": "110", "thresholdRatio": "0.078",
-    "contactK": "3200", "contactD": "45", "restitution": "0.52", "wall": "0.46", "segments": "16",
-    "iterations": "7", "gravity": "720", "retention": "0.963", "tipK": "460", "tipD": "31",
-    "cutK": "285", "cutD": "22", "panelK": "385", "panelD": "30",
-}
+# Kâğıt renkleri (docs/superpowers/specs/2026-12-18-kagit-ui-design.md): açık ve koyu eş.
+PAPER = {"bg": "#f6f1e7", "ink": "#1d1a16", "accent": "#b4532a"}
+PAPER_DARK = {"bg": "#1a1815", "ink": "#efe7d9", "accent": "#e08a5f"}
 
 # Durdur yolunun çağırabileceği tek host işlevleri: hiçbiri model çağırmaz.
 STOP_CALLS = {"chat_cancel", "cancel_request", "desktop_task_status", "desktop_task_stop", "desktop_operator_stop"}
@@ -62,7 +56,8 @@ class DocumentTests(unittest.TestCase):
         self.assertIn('<html lang="tr">', document.build_document())
 
     def test_shell_keeps_brand_menu_stop_and_window_controls(self):
-        for marker in ('id="switch"', 'id="directory"', 'id="stop"', 'id="theme"',
+        for marker in ('id="searchBtn"', 'id="directory"', 'id="stop"', 'id="settingsBtn"', 'id="convList"',
+                       'id="draft"', 'id="send"', 'id="teamPill"', 'id="alerts"',
                        'pywebview-drag-region', 'data-win="minimize"', 'data-win="close"', '>SpeS<'):
             self.assertIn(marker, SHELL_MARKUP)
 
@@ -73,9 +68,20 @@ class DocumentTests(unittest.TestCase):
             self.assertNotIn(marker, html)
 
     def test_tokens_match_design_values(self):
-        for key, value in APPROVED_MOTION.items():
-            self.assertRegex(TOKENS_CSS, rf"--motion-{key}:\s*{re.escape(value)};")
-        self.assertIn('html[data-theme="light"]', TOKENS_CSS)
+        light, dark = TOKENS_CSS.split('html[data-theme="dark"]')
+        for name, value in PAPER.items():
+            self.assertIn(f"--{name}:{value}", light)
+        for name, value in PAPER_DARK.items():
+            self.assertIn(f"--{name}:{value}", dark)
+        self.assertIn("Sitka", TOKENS_CSS)
+        self.assertNotIn("--motion-", TOKENS_CSS)  # fizik yok
+
+    def test_two_surfaces_only(self):
+        self.assertIn('id="conv"', SHELL_MARKUP)
+        self.assertIn('id="settingsView"', SHELL_MARKUP)
+        self.assertEqual(len(re.findall(r"<main\b", SHELL_MARKUP)), 2)
+        for gone in ('id="wire"', 'id="leader"', 'id="slots"', "createOrbit"):
+            self.assertNotIn(gone, document.build_document())
 
     def test_gui_ships_the_app_document(self):
         self.assertEqual(gui._HTML, document.build_document())

@@ -1,11 +1,9 @@
-"""Yörünge iş ağacı: görünüm modeli ve fizik (Node ile, DOM'suz)."""
+"""Ekip ve iş görünüm modeli (Node ile, DOM'suz)."""
 import re
 import unittest
 
 from tests.test_ui_shell import NODE, run_node
-from ui.app.tokens import TOKENS_CSS
 
-MOTION = {k: float(v) for k, v in re.findall(r"--motion-([A-Za-z]+):\s*([0-9.]+);", TOKENS_CSS)}
 
 
 def task(id_, status, **extra):
@@ -69,59 +67,6 @@ class TreeModelTests(unittest.TestCase):
         out = run_node("return SpeS.treeModel({active_conversation:{id:'c1'}},"
                        "[{id:'j9',conversation_id:'c2',status:'running',milestones:[]}]).job;")
         self.assertIsNone(out)
-
-
-@unittest.skipUnless(NODE, "node gerekli")
-class OrbitPhysicsTests(unittest.TestCase):
-    HARNESS = """
-      const P=%s; const frames=[]; let clock=0;
-      const el=()=>({classList:{add(){},remove(){},toggle(){}},style:{},offsetWidth:210,offsetHeight:92});
-      const members=[{free:false},{free:false},{free:false}];
-      let stopped=false, leaves=[];
-      const ctx=new Proxy({}, {get:()=>()=>{}, set:()=>true});
-      const orbit=SpeS.createOrbit({P, actors:[{el:el()},{el:el()},{el:el()}], ctx,
-        measure:()=>({width:1229,height:420,dpr:1,hub:{x:614,y:147},radius:77}), resize(){},
-        raf:fn=>{frames.push(fn);return frames.length}, caf(){}, now:()=>clock,
-        small:()=>false, quiet:()=>false, light:()=>false, color:()=>'#fff',
-        hooks:{member:i=>members[i], stopped:()=>stopped, loading:()=>false, panelOpen:()=>false,
-               say(){}, needsConfirm:()=>false, requestLeave:i=>leaves.push(i), requestJoin(){}, openSeat(){},
-               closePanel(){}}});
-      function pump(max){let n=0;while(frames.length&&n<max){const f=frames.shift();clock+=1000/60;f(clock);n++}return n}
-    """ % __import__("json").dumps(MOTION)
-
-    def test_threshold_formula(self):
-        r = run_node("const P=%s; return [SpeS.breakThreshold(P,500),SpeS.breakThreshold(P,1229),SpeS.breakThreshold(P,2000)];"
-                     % __import__("json").dumps(MOTION))
-        self.assertEqual(r, [72, 1229 * 0.078, 110])
-
-    def test_orbit_sleeps_after_settle(self):
-        r = run_node(self.HARNESS + """
-          orbit.layout(); pump(5);
-          const a=orbit.actors[0]; a.vx=900; a.vy=-400; orbit.tick();
-          const used=pump(2000);
-          return [used<2000, frames.length, Math.round(Math.hypot(a.vx,a.vy))];""")
-        self.assertTrue(r[0], "fizik döngüsü durmadı")
-        self.assertEqual(r[1], 0)
-        self.assertEqual(r[2], 0)
-
-    def test_fast_throw_past_threshold_requests_leave_once(self):
-        r = run_node(self.HARNESS + """
-          orbit.layout(); pump(5);
-          const a=orbit.actors[0]; a.flight=true; a.vx=-3300; a.vy=-900; orbit.tick(); pump(120);
-          return leaves;""")
-        self.assertEqual(r, [0])
-
-    def test_stop_freezes_orbit(self):
-        r = run_node(self.HARNESS + """
-          orbit.layout(); const a=orbit.actors[1]; a.vx=800; orbit.tick();
-          stopped=true; orbit.freeze(); const before=frames.length; orbit.tick();
-          return [orbit.running(), Math.hypot(a.vx,a.vy), frames.length-before];""")
-        self.assertEqual(r, [False, 0, 0])
-
-    def test_orbit_constants_read_from_tokens(self):
-        from ui.app.js_tree import JAVASCRIPT
-        self.assertIn("--motion-", JAVASCRIPT)
-        self.assertEqual(sorted(run_node("return SpeS.motionKeys;")), sorted(MOTION))
 
 
 if __name__ == "__main__":

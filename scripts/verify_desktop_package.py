@@ -28,7 +28,7 @@ def main():
     checks['spes_entry'] = code_signature(marshal.loads(archive.extract('spes_entry'))) == code_signature(
         compile(entry_source.read_bytes(), str(entry_source), 'exec'))
     for module in ("gui", "ui.app.document", "ui.app.tokens", "ui.app.styles", "ui.app.shell", "ui.app.app_js",
-                   "ui.app.js_core", "ui.app.js_orbit", "ui.app.js_tree", "ui.app.js_chat", "ui.app.js_start",
+                   "ui.app.js_core", "ui.app.js_model", "ui.app.js_chat", "ui.app.js_start",
                    "ui.app.js_setup", "ui.app.js_work", "ui.app.js_tools", "ui.app.js_misc", "core.preview_url", "core.claude_runtime",
                    "main", "advanced_controller", "core.application_services", "core.shutdown", "core.agent_chat", "core.conversation_store", "core.response_style", "core.local_ipc",
                    "core.cli_installer", "core.install_security", "core.windows_prerequisites", "core.elevation", "core.application_knowledge", "core.investigation", "core.investigation.contracts", "core.investigation.evidence", "core.investigation.memory", "core.investigation.session", "core.investigation.planning", "core.investigation.gateway", "core.investigation.chat_task", "core.investigation.learning", "core.tool_workbench", "core.tool_workbench.acquisition", "core.tool_workbench.catalog", "core.tool_workbench.contracts", "core.tool_workbench.errors", "core.tool_workbench.execution", "core.tool_workbench.workbench", "core.self_diagnostics", "core.rea_adapter", "core.artifact_diagnostics", "core.package_repair", "core.diagnostics_intent", "core.onboarding", "core.gemini_runtime", "core.gemini_auth", "core.low_spec_optimizer", "core.squad_adapter",

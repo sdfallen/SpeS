@@ -1,8 +1,8 @@
 """Build the SpeS mark from one geometry: SVG, PNG and multi-size ICO.
 
-SpeS v2 (18 Dec 2026): the Yörünge mark designed by Fides (design/brand/orbit.svg @ ab5ce2c):
-two ellipses crossing at ±40° around a small core, on the app's night tile so the taskbar and
-window icon read on light and dark Windows themes. All geometry lives here so the window icon,
+SpeS v2 (18 Dec 2026): two ellipses crossing at ±40° around a small core (the mark designed by
+Fides, design/brand/orbit.svg @ ab5ce2c), in the Kâğıt colours: terracotta rings and an ink core
+on a paper tile, so the taskbar and window icon read on light and dark Windows themes. All geometry lives here so the window icon,
 packaged PNGs, the Android launcher and the SVG never drift apart. ``ui/app/shell.py`` holds
 the same 48-unit geometry for the theme-aware in-app mark; tests keep them identical.
 """
@@ -20,15 +20,15 @@ VIEW = 256
 # The night tile: a rounded square (corner radius 64 of 256).
 TILE = (12.0, 12.0, 244.0, 244.0)
 TILE_RADIUS = 64.0
-TILE_TONE = "#071311"
+TILE_TONE = "#f6f1e7"
 # The mark in its own 48-unit box (orbit.svg), placed in the middle of the tile.
 MARK_VIEW = 48.0
 MARK_CENTER = 24.0
 RX, RY, ANGLE = 22.4, 10.4, 40.0
 STROKE = 5.3
 CORE_R = 4.25
-RING_TONE = "#6bf5c7"
-CORE_TONE = "#effbf6"
+RING_TONE = "#b4532a"
+CORE_TONE = "#1d1a16"
 MARK_BOX = (30.0, 30.0, 226.0, 226.0)   # where the 48-unit mark sits on the tile
 STEPS = 96
 

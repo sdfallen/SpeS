@@ -168,7 +168,7 @@ JAVASCRIPT = r"""
       : SpeS.signal('empty', 'Bekleyen güvenlik uyarısı yok'));
     var pair = SpeS.el('div', 'pair');
     var open = banner.conversation_id ? SpeS.button('Güvenlik sohbetini aç', function () {
-      SpeS.call('chat_select', [banner.conversation_id], { write: true }).then(function () { SpeS.route('chat'); });
+      SpeS.emit('conversation.open', banner.conversation_id);
     }, banner.visible ? 'accent' : '') : null;
     pair.appendChild(SpeS.box('İzleyici', ['Uyarıların eylemleri (karantina, yoksay, geri al) güvenlik sohbetinde, her uyarının kendi kartındadır.',
       banner.latest ? SpeS.field('Son uyarı', banner.latest.summary || banner.latest.title || banner.latest.text) : null, actions([open])]));
@@ -221,7 +221,7 @@ JAVASCRIPT = r"""
     rows.forEach(function (b) { grid.appendChild(b); });
     scene.appendChild(grid);
     scene.appendChild(actions([SpeS.button('Ücretsiz sohbet aç', function () {
-      write('free_chat', ['new', {}]).then(function (r) { if (r.ok) SpeS.route('chat'); });
+      write('free_chat', ['new', {}]).then(function (r) { if (r.ok) { SpeS.route('chat'); SpeS.refresh(); } });
     }, 'accent'), SpeS.button('Yenile', readFree)]));
     scene.appendChild(SpeS.el('p', 'muted', 'Ücretsiz kota sağlayıcının kendi koşullarına bağlıdır; garanti yoktur. Kanal değişince izinler o kanala aittir.'));
     var n = noticeLine(); if (n) scene.appendChild(n);
@@ -237,17 +237,25 @@ JAVASCRIPT = r"""
   }
   function renderSettings(scene) {
     var prefs = st.prefs || {}, win = st.win || {};
-    scene.appendChild(SpeS.signal('empty', 'Görünüm ve pencere'));
     var pair = SpeS.el('div', 'pair');
+    // Kâğıt görünüm tercihi ayrı anahtardır (appearance); eski 'theme' anahtarı okunmaz.
     var theme = SpeS.el('select');
-    [['dark', 'Koyu'], ['light', 'Açık'], ['system', 'Sistem']].forEach(function (t) {
-      var o = SpeS.el('option', '', t[1]); o.value = t[0]; o.selected = (prefs.theme || 'dark') === t[0]; theme.appendChild(o);
+    [['light', 'Kâğıt (açık)'], ['dark', 'Kâğıt gece (koyu)'], ['system', 'Sisteme uy']].forEach(function (t) {
+      var o = SpeS.el('option', '', t[1]); o.value = t[0]; o.selected = (prefs.appearance || 'light') === t[0]; theme.appendChild(o);
     });
     theme.addEventListener('change', function () {
-      write('ui_set_preference', ['theme', theme.value], 'Tema kaydedildi.').then(function () { SpeS.applyTheme(theme.value); return readSettings(); });
+      SpeS.applyTheme(theme.value);
+      write('ui_set_preference', ['appearance', theme.value], 'Görünüm kaydedildi.').then(readSettings);
     });
-    var tl = SpeS.el('label', '', 'Tema'); tl.appendChild(theme);
-    pair.appendChild(SpeS.box('Görünüm', [tl,
+    var tl = SpeS.el('label', '', 'Görünüm'); tl.appendChild(theme);
+    var detail = SpeS.el('select');
+    [['short', 'Kısa'], ['normal', 'Normal'], ['technical', 'Teknik']].forEach(function (t) {
+      var o = SpeS.el('option', '', t[1]); o.value = t[0];
+      o.selected = (((SpeS.state.status || {}).preferences || {}).response_detail || 'short') === t[0]; detail.appendChild(o);
+    });
+    detail.addEventListener('change', function () { write('chat_response_detail', [detail.value], 'Yanıt ayrıntısı kaydedildi.'); });
+    var dl = SpeS.el('label', '', 'Yanıt ayrıntısı'); dl.appendChild(detail);
+    pair.appendChild(SpeS.box('Görünüm', [tl, dl,
       unit('Kompakt pencere', 'Küçük, sürüklenebilir sohbet penceresi', flip('Kompakt', !!win.compact, function (on) {
         write('set_compact', [on]).then(readSettings);
       })),
@@ -280,11 +288,12 @@ JAVASCRIPT = r"""
         write('configure_api', [provider.value, value], 'Klasik asistan anahtarı kaydedildi.');
       })]), noticeLine()]));
     scene.appendChild(pair);
-    var links = actions([go('Ortam sağlığı', 'health'), go('Güvenlik', 'guard'), go('Hafıza', 'memory')]);
-    scene.appendChild(links);
+  }
+  function renderAbout(scene) {
     var sign = SpeS.el('p', 'muted signature-mark', 'DESIGNED & ENGINEERED BY · CREATED BY ');
     sign.appendChild(SpeS.el('strong', '', 'ALI MEHDI'));
-    scene.appendChild(SpeS.box('Hakkında', [SpeS.field('SpeS', 'Yörünge arayüzü · tasarım Fides, kod Fatum'), sign]));
+    scene.appendChild(SpeS.box('SpeS', [SpeS.field('Ekip', 'Fides (OpenAI Codex), Eos (Google Antigravity), Fatum (Anthropic Claude)'),
+      SpeS.field('Arayüz', 'Kâğıt · sade, tek sütunlu, iki yüzeyli'), sign]));
   }
 
   SpeS.register('voice', { render: renderVoice, refresh: readVoice });
@@ -294,6 +303,7 @@ JAVASCRIPT = r"""
   SpeS.register('guard', { render: renderGuard, refresh: readGuard });
   SpeS.register('free', { render: renderFree, refresh: readFree });
   SpeS.register('settings', { render: renderSettings, refresh: readSettings });
+  SpeS.register('about', { render: renderAbout });
   // Bas-konuşta odak kaybı ve Dur dinlemeyi bıraktırır (host tek seferlik dinler, ekran durumu düşer).
   SpeS.on('stop', function () { st.listening = false; });
   if (typeof window.addEventListener === 'function') window.addEventListener('blur', function () { if (st.listening) { st.listening = false; } });

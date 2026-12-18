@@ -114,7 +114,7 @@ JAVASCRIPT = r"""
     var stopTask = task.stop_ref ? SpeS.button('Görevi durdur', function () {
       SpeS.call('desktop_task_stop', [task.stop_ref]).then(function (r) { if (!r.ok) notice(r.error); return readDesktop(); });
     }, 'risk') : null;
-    var goInbox = natural.pending ? SpeS.button('İzni incele', function () { SpeS.route('inbox'); }, 'accent') : null;
+    var goInbox = natural.pending ? SpeS.button('İzni incele', function () { SpeS.route('chat'); }, 'accent') : null;
     pair.appendChild(SpeS.box('Doğal görev', [SpeS.field('Durum', task.label), SpeS.field('Ayrıntı', task.detail),
       task.conversation_id && task.conversation_id !== conv().id ? 'Başka bir sohbetin görevi.' : null,
       SpeS.field('Koordinasyon', st.coordination && st.coordination.active ? 'Etkin' : 'Etkin değil'),

@@ -1,7 +1,7 @@
-"""Yörünge gövde işaretlemesi: yalnız sunum. Davranış ``js_core`` ve ekran modüllerindedir.
+"""Kâğıt gövde işaretlemesi: yalnız sunum. Davranış ``js_*`` modüllerindedir.
 
-Kaynak: Fides tasarımı codex/spes-v2-design @ ab5ce2c, design/screens/index.html.
-Prototipe ait örnek durum seçicileri, örnek veriler ve sayfa altı imzası alınmadı.
+İki yüzey: Konuşma (#conv) ve Ayarlar (#settingsView). Tasarım:
+docs/superpowers/specs/2026-12-18-kagit-ui-design.md.
 """
 
 # İki elipsli logo bir kez tanımlanır, <use> ile çoğaltılır. Renkler temadan gelir.
@@ -14,54 +14,69 @@ LOGO_SYMBOL = (
     '<circle cx="24" cy="24" r="4.25" style="fill:var(--mark-core)"/></symbol></svg>'
 )
 
-_STROKE = ('fill="none" stroke="currentColor" stroke-linejoin="round" '
-           'stroke-linecap="round" stroke-width="1.8"')
+_I = 'class="i" viewBox="0 0 24 24" aria-hidden="true"'
 
 SHELL_MARKUP = f"""<body>
 {LOGO_SYMBOL}
-<header>
-  <div class="brand"><svg width="36" height="36" aria-hidden="true"><use href="#spes-mark"/></svg>SpeS</div>
-  <button id="switch" aria-expanded="false" aria-controls="directory" title="Tüm ekranlar · Ctrl+K"><svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="2"/><rect x="11" y="1" width="6" height="6" rx="2"/><rect x="1" y="11" width="6" height="6" rx="2"/><rect x="11" y="11" width="6" height="6" rx="2"/></svg><span>Menü</span><kbd>Ctrl K</kbd></button>
-  <button class="project" id="project" data-go="projects">Proje seç</button>
-  <span class="pywebview-drag-region"></span>
-  <button id="theme" aria-label="Açık ve koyu tema" title="Temayı değiştir"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 0v3m0 14v3M0 10h3m14 0h3M3 3l2 2m10 10 2 2M3 17l2-2M15 5l2-2"/></svg></button>
-  <button id="help" aria-label="Hareket rehberi" title="Hareket rehberi" hidden>?</button>
-  <button id="team" data-go="limits" aria-label="Ekip limitleri" title="Ekip limitleri"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" {_STROKE}><path d="M11 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 20a6 6 0 0 1 12 0m2-16a4 4 0 1 1 0 8m1 2q6 0 6 6"/></svg></button>
-  <button id="log" aria-label="Olaylar" title="Olaylar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" {_STROKE}><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v5l3 2"/></svg></button>
-  <button id="stop"><i></i><span>Durdur</span></button>
-  <div class="window"><button data-win="minimize" aria-label="Küçült">−</button><button data-win="toggle_maximize" aria-label="Büyüt veya geri yükle">□</button><button data-win="close" aria-label="Kapat">×</button></div>
-</header>
-<nav id="directory" hidden aria-label="Tüm ekranlar"><div class="bar"><input type="search" aria-label="Ekran ara" placeholder="Bir ekran veya araç ara…" id="search" autocomplete="off"><button id="fold" aria-label="Menüyü kapat">Esc</button></div><div id="map"></div></nav>
-<div id="toast" hidden role="status"></div>
-<main id="desk" hidden>
-  <div class="heading"><div><div class="eyebrow" id="group"></div><h1 tabindex="-1" id="screenTitle"></h1></div></div>
-  <div id="scene"></div>
-</main>
-<main id="tree">
-  <div class="heading"><div><div class="eyebrow" id="treeEyebrow"></div><h1 tabindex="-1" id="title"></h1></div></div>
-  <section id="space" aria-label="İş ağacı" aria-describedby="hint">
-    <canvas id="wire" aria-hidden="true"></canvas>
-    <button id="leader" aria-label="SpeS merkezi. İş ve lider seçimi">
-      <svg viewBox="-160 -160 320 320" aria-hidden="true">
-        <defs><radialGradient id="light"><stop stop-color="#0d211e"/><stop offset=".68" stop-color="#125644"/><stop offset="1" stop-color="#0b201c" stop-opacity="0"/></radialGradient></defs>
-        <circle r="160" fill="url(#light)"/><circle r="151" stroke-dasharray="2 6" fill="none" stroke="#508d79"/>
-        <g id="rings" fill="none" stroke="#75ffd1" stroke-width=".94"></g>
-        <g fill="#a8ffdf"><circle cx="-151" r="3"/><circle cx="151" r="3"/></g>
-      </svg>
-      <svg class="core-mark" width="48" height="48" aria-hidden="true"><use href="#spes-mark"/></svg><small id="role">SpeS</small>
-    </button>
-    <div id="slots"></div>
-  </section>
-  <div id="notice" role="status" aria-live="polite"></div>
-  <div id="hint"><span class="wide">Çekip bırak veya fırlat · Sağ tuşla SpeS’e bağla</span><span class="narrow">Ayırmak için ajana dokun</span></div>
-  <section class="ledger" aria-label="İşler ve kanıtlar">
-    <div class="bar"><h2>Alt işler</h2><span id="count"></span></div>
-    <div id="tasks"></div>
-  </section>
-  <form id="guide"><button type="button" id="mode"><span>Yönlendir</span></button><input id="guideText" aria-label="Ekibe talimat" placeholder="Ekibe bir not yaz…" maxlength="2000" autocomplete="off"><button class="accent" id="guideSend" aria-label="Gönder"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" {_STROKE}><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></form>
-</main>
-<aside id="panel" hidden aria-labelledby="caption">
-  <div class="bar"><h2 id="caption"></h2><button id="close" aria-label="Kapat"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" {_STROKE}><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<aside id="side" aria-label="Konuşmalar">
+  <div class="brand"><svg class="mark" width="28" height="28" aria-hidden="true"><use href="#spes-mark"/></svg>SpeS</div>
+  <button id="newBtn" type="button"><svg {_I}><path d="M12 5v14M5 12h14"/></svg><span>Yeni sohbet</span></button>
+  <div class="seg" id="space" role="group" aria-label="Alan">
+    <button type="button" data-space="chat" aria-pressed="true">Sohbet</button>
+    <button type="button" data-space="work" aria-pressed="false">İş</button>
+  </div>
+  <nav id="convList" aria-label="Konuşma listesi"></nav>
+  <div class="foot">
+    <button type="button" id="searchBtn"><svg {_I}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Ara<kbd>Ctrl K</kbd></button>
+    <button type="button" id="settingsBtn"><svg {_I}><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ayarlar</button>
+  </div>
+</aside>
+<div id="app">
+  <header id="bar">
+    <button type="button" id="menuBtn" aria-label="Konuşmalar"><svg {_I}><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <h1 id="title" tabindex="-1">SpeS</h1>
+    <span class="pywebview-drag-region"></span>
+    <button type="button" class="pill" id="alerts" hidden aria-label="Bekleyenler"><b id="alertCount">0</b><span class="lbl">Bekliyor</span></button>
+    <button type="button" class="pill" id="teamPill" aria-label="Ekip"><span class="faces" id="faces"></span><span class="lbl" id="teamText">Ekip</span></button>
+    <button type="button" id="stop"><i></i><span>Durdur</span></button>
+    <div class="window"><button type="button" data-win="minimize" aria-label="Küçült">&#8211;</button><button type="button" data-win="toggle_maximize" aria-label="Büyüt veya geri yükle">&#9633;</button><button type="button" data-win="close" aria-label="Kapat">&#215;</button></div>
+  </header>
+  <main id="conv">
+    <section id="thread" aria-label="Mesajlar"><div class="col" id="messages" aria-live="polite"></div></section>
+    <div>
+      <div id="docks"></div>
+      <div class="composer">
+        <div class="box-in">
+          <div class="files" id="files"></div>
+          <textarea id="draft" rows="2" placeholder="Ekibe yaz…" aria-label="Mesaj"></textarea>
+          <div class="tools">
+            <label class="chip">Kime <select id="recipient" aria-label="Kime"></select></label>
+            <label class="chip" id="permChip" hidden>Yetki <select id="perm" aria-label="Yetki"></select></label>
+            <button type="button" class="chip" id="attach" aria-label="Dosya ekle"><svg {_I}><path d="m21 12-8.5 8.5a5 5 0 0 1-7-7L14 5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15.5 8"/></svg></button>
+            <button type="button" id="send" aria-label="Gönder"><svg {_I}><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+          </div>
+        </div>
+        <p class="note" id="note" role="status"></p>
+      </div>
+    </div>
+  </main>
+  <main id="settingsView" hidden>
+    <nav id="settingsNav" aria-label="Ayarlar bölümleri"></nav>
+    <section id="settingsBody"><div class="inner">
+      <button type="button" id="back"><svg {_I}><path d="m15 18-6-6 6-6"/></svg>Konuşmaya dön</button>
+      <h1 id="screenTitle" tabindex="-1"></h1>
+      <div id="scene"></div>
+    </div></section>
+  </main>
+</div>
+<div id="scrim" hidden></div>
+<aside id="panel" hidden role="dialog" aria-labelledby="caption">
+  <div class="bar"><h2 id="caption"></h2><button type="button" id="close" aria-label="Kapat"><svg {_I}><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div id="content"></div>
 </aside>
+<div id="directory" hidden role="dialog" aria-label="Ara">
+  <div class="search"><svg {_I}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="search" placeholder="Konuşma ya da ayar ara…" autocomplete="off" aria-label="Ara"><button type="button" id="fold">Esc</button></div>
+  <div id="map"></div>
+</div>
+<div id="toast" hidden role="status"></div>
 """
