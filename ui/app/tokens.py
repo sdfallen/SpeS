@@ -1,8 +1,19 @@
 """Kâğıt tasarım değişkenleri: renk, yazı, ölçü, hareket.
 
-Tasarım: docs/superpowers/specs/2026-12-18-kagit-ui-design.md. Açık tema varsayılandır;
-koyu eş ``html[data-theme="dark"]``. Yazı tipleri Windows'un kendi yazı tipleridir.
+Tasarım: docs/superpowers/specs/2026-12-18-kagit-ui-design.md. Varsayılan Windows temasına uyar
+(``data-theme="system"``); koyu eş ``html[data-theme="dark"]``. Yazı tipleri Windows'un kendi yazı tipleridir.
 """
+
+_DARK = r'''
+  --bg:#1a1815;--side:#151310;--panel:#221f1a;--raised:#2a2620;--ink:#efe7d9;--muted:#a99f8f;--faint:#857b6c;
+  --line:#353028;--line-strong:#4a4338;--accent:#e08a5f;--accent-ink:#1a1815;--accent-soft:#3a2a20;
+  --ok:#8fc49f;--ok-soft:#203026;--warn:#e2b25c;--warn-soft:#352a17;--danger:#f08a7a;--danger-soft:#3b211c;
+  --bubble:#2a2620;--focus:#e08a5f;--scrim:rgba(0,0,0,.5);--shadow:0 12px 40px rgba(0,0,0,.45);
+  --mark-ring:#e08a5f;--mark-core:#efe7d9;
+  color-scheme:dark;
+'''
+# Koyu eş: elle seçilince ya da sistem modunda Windows koyuyken (betik beklemeden).
+_DARK_RULES = 'html[data-theme="dark"]{' + _DARK + '}\n@media (prefers-color-scheme:dark){html[data-theme="system"]{' + _DARK + '}}\n'
 
 TOKENS_CSS = r'''
 :root{
@@ -20,12 +31,5 @@ TOKENS_CSS = r'''
   --t-fast:120ms;--t:180ms;--ease:cubic-bezier(.2,.7,.2,1);
   color-scheme:light;
 }
-html[data-theme="dark"]{
-  --bg:#1a1815;--side:#151310;--panel:#221f1a;--raised:#2a2620;--ink:#efe7d9;--muted:#a99f8f;--faint:#857b6c;
-  --line:#353028;--line-strong:#4a4338;--accent:#e08a5f;--accent-ink:#1a1815;--accent-soft:#3a2a20;
-  --ok:#8fc49f;--ok-soft:#203026;--warn:#e2b25c;--warn-soft:#352a17;--danger:#f08a7a;--danger-soft:#3b211c;
-  --bubble:#2a2620;--focus:#e08a5f;--scrim:rgba(0,0,0,.5);--shadow:0 12px 40px rgba(0,0,0,.45);
-  --mark-ring:#e08a5f;--mark-core:#efe7d9;
-  color-scheme:dark;
-}
+''' + _DARK_RULES + r'''
 '''

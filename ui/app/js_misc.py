@@ -240,8 +240,8 @@ JAVASCRIPT = r"""
     var pair = SpeS.el('div', 'pair');
     // Kâğıt görünüm tercihi ayrı anahtardır (appearance); eski 'theme' anahtarı okunmaz.
     var theme = SpeS.el('select');
-    [['light', 'Kâğıt (açık)'], ['dark', 'Kâğıt gece (koyu)'], ['system', 'Sisteme uy']].forEach(function (t) {
-      var o = SpeS.el('option', '', t[1]); o.value = t[0]; o.selected = (prefs.appearance || 'light') === t[0]; theme.appendChild(o);
+    [['system', 'Windows’a uy'], ['light', 'Kâğıt (açık)'], ['dark', 'Kâğıt gece (koyu)']].forEach(function (t) {
+      var o = SpeS.el('option', '', t[1]); o.value = t[0]; o.selected = (prefs.appearance || 'system') === t[0]; theme.appendChild(o);
     });
     theme.addEventListener('change', function () {
       SpeS.applyTheme(theme.value);

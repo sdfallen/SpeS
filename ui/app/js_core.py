@@ -321,10 +321,9 @@ JAVASCRIPT = r"""
   };
 
   // ---- görünüm ve pencere ----
+  // 'system' korunur: CSS Windows temasını kendisi izler, açıkken tema değişirse de geçer.
   function applyTheme(theme) {
-    var root = document.documentElement;
-    var dark = theme === 'dark' || (theme === 'system' && !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches));
-    root.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme === 'light' || theme === 'dark' ? theme : 'system';
   }
   SpeS.applyTheme = applyTheme;
   var maximized = false;
@@ -374,7 +373,7 @@ JAVASCRIPT = r"""
 
   // ---- açılış ----
   function boot() {
-    applyTheme(document.documentElement.dataset.theme || 'light');
+    applyTheme(document.documentElement.dataset.theme || 'system');
     $('#searchBtn').addEventListener('click', openPalette);
     $('#settingsBtn').addEventListener('click', function () { SpeS.route('team'); });
     $('#back').addEventListener('click', function () { SpeS.route('chat'); });

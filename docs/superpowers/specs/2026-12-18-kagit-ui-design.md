@@ -142,7 +142,7 @@ Bölümlerin içeriği Yörünge'deki ekranların davranışını aynen taşır.
 
 ## Benim kararlarım (kullanıcı kontrol edebilir)
 
-- **Görünüm tercihi:** Yeni bir anahtar `appearance` kullanılır: `light`, `dark` ya da `system`, varsayılan `light`. Eski `theme` anahtarı yeni arayüzde okunmaz. Bu bilgisayarda kayıtlı "dark" tercihi Kâğıt'ın koyu eşini açtırmasın diye böyle; kullanıcı istediğinde Ayarlar › Görünüm'den koyuya geçer.
+- **Görünüm tercihi:** Yeni bir anahtar `appearance` kullanılır: `light`, `dark` ya da `system`, varsayılan `system` (kullanıcı kararı, 18 Ara: "Windows'a uysun"). Eski `theme` anahtarı yeni arayüzde okunmaz. Bu bilgisayarda kayıtlı "dark" tercihi Kâğıt'ın koyu eşini açtırmasın diye böyle; kullanıcı istediğinde Ayarlar › Görünüm'den koyuya geçer.
 - **Masaüstü camı:** Kâğıt opaktır ve cam açık olsa da zemin incelmez. Windows 10'daki boş pencere hatası (#66) ayrıca açık kalır.
 - **Kodun yeri:** `ui/yorunge` paketinin adı `ui/app` olur. Yörünge fiziği (`js_orbit`), iş ağacı görünümü ve Yeni iş ekranı silinir. Saf modeller (`treeModel`, `startWork` ve diğerleri) ve testleri kalır.
 
