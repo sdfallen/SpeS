@@ -14,6 +14,8 @@ from core.space_policy import normalize as normalize_space, space_of
 from core.atomic_json import atomic_write_json, load_json
 from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODEL
 
+ENCODED_EFFORTS = ("low", "medium", "high", "xhigh", "max")  # AntigravityRuntime.SUPPORTED_EFFORTS
+
 
 class StaleTeamError(ValueError):
     """The team changed since the screen read it; the screen re-reads instead of retrying."""
@@ -44,6 +46,15 @@ class ConversationStore:
         self._preferences = {"response_detail": "short", "permission_level": "full"}
         self._load()
 
+    @staticmethod
+    def _match_encoded_effort(entry: dict) -> dict:
+        # "gemini-…-high" already fixes its effort and the CLI runtime refuses a different one,
+        # so the chosen model wins over a stale saved effort (18 Dec: every Eos turn failed).
+        tail = entry["model"].rsplit("-", 1)[-1]
+        if tail in ENCODED_EFFORTS:
+            entry["effort"] = tail
+        return entry
+
     @classmethod
     def _normalize_models(cls, raw_models: dict | None = None) -> dict:
         raw_models = raw_models if isinstance(raw_models, dict) else {}
@@ -54,6 +65,7 @@ class ConversationStore:
                 "model": str(entry.get("model") or defaults["model"]).strip(),
                 "effort": str(entry.get("effort") or defaults["effort"]).strip().lower(),
             }
+        cls._match_encoded_effort(out["antigravity"])
         return out
 
     @contextmanager
@@ -375,6 +387,8 @@ class ConversationStore:
                 models[agent_key]["model"] = str(model).strip()
             if effort is not None and str(effort).strip():
                 models[agent_key]["effort"] = str(effort).strip().lower()
+            if agent_key == "antigravity":
+                self._match_encoded_effort(models[agent_key])
             conv["models"] = models
             conv["updated_at"] = time.time()
             self._save()

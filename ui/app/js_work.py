@@ -280,6 +280,12 @@ JAVASCRIPT = r"""
     }).then(function (r) { st.center = r.ok ? r.data || {} : null; rerender(); });
   }
   function teamWrite(name, args) { return write(name, args).then(readTeam); }
+  // Modelin kendi düzeyleri katalogdan gelir; "…-high" gibi adlar düzeyi zaten belirler.
+  SpeS.modelEfforts = function (catalog, modelId) {
+    var m = ((catalog && catalog.models) || []).filter(function (x) { return x.id === modelId; })[0];
+    if (m && Array.isArray(m.efforts) && m.efforts.length) return m.efforts.slice();
+    return ((catalog && catalog.efforts) || []).slice();
+  };
   function modelPicker(agent, conv) {
     var catalog = (status().models || {})[agent];
     var chosen = (conv.models || {})[agent] || {};
@@ -287,13 +293,19 @@ JAVASCRIPT = r"""
     var models = (catalog.models || []).map(function (m) { return [m.id, m.label || m.id]; });
     var current = chosen.model || catalog.default_model;
     if (current && !models.some(function (m) { return m[0] === current; })) models.unshift([current, current]);
-    var efforts = (catalog.efforts || []).map(function (e) { return [e, e]; });
     var mLabel = SpeS.el('label', '', 'Model'), mSel = SpeS.el('select');
     models.forEach(function (m) { var o = SpeS.el('option', '', m[1]); o.value = m[0]; o.selected = m[0] === current; mSel.appendChild(o); });
     mLabel.appendChild(mSel);
     var eLabel = SpeS.el('label', '', 'Düşünme düzeyi'), eSel = SpeS.el('select');
     var effort = chosen.effort || catalog.default_effort;
-    efforts.forEach(function (e) { var o = SpeS.el('option', '', e[1]); o.value = e[0]; o.selected = e[0] === effort; eSel.appendChild(o); });
+    function fillEfforts() {
+      var list = SpeS.modelEfforts(catalog, mSel.value), want = eSel.value || effort;
+      SpeS.clear(eSel);
+      list.forEach(function (e) { var o = SpeS.el('option', '', e); o.value = e; o.selected = e === want; eSel.appendChild(o); });
+      eSel.disabled = list.length < 2;
+    }
+    fillEfforts();
+    mSel.addEventListener('change', fillEfforts);
     eLabel.appendChild(eSel);
     var apply = SpeS.button('Modeli uygula', function () {
       if (!conv.id) return;

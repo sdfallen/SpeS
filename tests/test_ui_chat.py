@@ -45,7 +45,7 @@ class ChatBehaviourTests(unittest.TestCase):
           SpeS.messageView({id:'2',role:'assistant',sender:'codex',content:'yanıt'}),
           SpeS.messageView({id:'3',role:'assistant',sender:'spes',status:'failed',content:''}),
           SpeS.messageView({id:'4',role:'assistant',sender:'antigravity',status:'running',content:''})];""")
-        self.assertEqual(r[0], {"id": "1", "kind": "user", "name": "Sen", "text": "<b>merhaba</b>"})
+        self.assertEqual(r[0], {"id": "1", "kind": "user", "name": "Sen", "text": "<b>merhaba</b>", "detail": ""})
         self.assertEqual((r[1]["kind"], r[1]["name"], r[1]["text"]), ("bot", "Fides", "yanıt"))
         self.assertEqual((r[2]["kind"], r[2]["name"]), ("err", "SpeS"))
         self.assertEqual(r[3]["text"], "…")
