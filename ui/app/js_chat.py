@@ -32,9 +32,21 @@ JAVASCRIPT = r"""
                         (step ? ': ' + step[1].trim().slice(0, 120) : '') };
     }
     var sender = String(m.sender || (user ? 'user' : 'spes')).toLowerCase();
+    // Hostun teknik ek işareti (core.response_style.DETAIL_MARKER): asıl metnin altında katlı durur.
+    var parts = user ? [String(m.content || '')] : String(m.content || '').split('---TEKNIK_AYRINTILAR---');
     return { id: String(m.id || ''), kind: user ? 'user' : status === 'failed' ? 'err' : 'bot',
              name: user ? 'Sen' : (SENDERS[sender] || sender),
-             text: m.content ? String(m.content) : (status === 'running' || status === 'starting' ? '…' : '') };
+             text: m.content ? (parts.length > 1 ? parts[0].trim() : parts[0]) : (status === 'running' || status === 'starting' ? '…' : ''),
+             detail: parts.slice(1).join('\n').trim() };
+  };
+  // Başarısız yanıttan önceki kullanıcı isteği ("Yeniden dene" kutuya bunu yazar; kendiliğinden göndermez).
+  SpeS.requestBefore = function (messages, id) {
+    var found = '';
+    for (var i = 0; i < (messages || []).length; i++) {
+      if (String(messages[i].id) === String(id)) return found;
+      if (messages[i].role === 'user') found = String(messages[i].content || '');
+    }
+    return '';
   };
   // Aynı taslak için aynı istek kimliği: başarısız gönderim tekrarlanırsa host tek etki uygular.
   SpeS.draftId = function () {
@@ -231,8 +243,17 @@ JAVASCRIPT = r"""
       var who = SpeS.el('div', 'who'); who.appendChild(SpeS.el('i')); who.appendChild(document.createTextNode(v.name));
       reply.appendChild(who);
       reply.appendChild(SpeS.el('div', 'body' + (v.text === '…' ? ' typing' : ''), v.text === '…' ? 'Yazıyor…' : (v.text || 'Yanıt yok.')));
+      if (v.detail) {
+        var tech = SpeS.el('details', 'fold');
+        tech.appendChild(SpeS.el('summary', '', 'Teknik ayrıntı'));
+        tech.appendChild(SpeS.el('pre', '', v.detail));
+        reply.appendChild(tech);
+      }
       var acts = SpeS.el('div', 'actions');
-      if (v.kind === 'err') acts.appendChild(SpeS.button('Devam taslağı hazırla', function () { prepareResume(v.id); }));
+      // Host devam taslağını yalnız kesilmiş (interrupted) yanıt için verir; başarısız istek yeniden yazılır.
+      var again = v.kind === 'err' ? SpeS.requestBefore(msgs, m.id) : '';
+      if (again) acts.appendChild(SpeS.button('Yeniden dene', function () { $('#draft').value = again; $('#draft').focus(); }));
+      if (mstatus === 'interrupted') acts.appendChild(SpeS.button('Devam taslağı hazırla', function () { prepareResume(v.id); }));
       // Kesilen son yanıt: aynı turu sürdür (chat_continue).
       if (m.id === lastId && !st.active && (mstatus === 'cancelled' || mstatus === 'interrupted')) acts.appendChild(SpeS.button('Devam et', resume, 'accent'));
       (SpeS.alertActions ? SpeS.alertActions(meta.security_alert) : []).forEach(function (a) {

@@ -23,6 +23,14 @@ class StaticRuleTests(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node gerekli")
+class ModelEffortTests(unittest.TestCase):
+    def test_picker_offers_only_the_models_own_efforts(self):
+        out = run_node("var c={efforts:['low','medium','high'],models:[{id:'g-high',efforts:['high']},{id:'x'}]};"
+                       "return [SpeS.modelEfforts(c,'g-high'),SpeS.modelEfforts(c,'x'),SpeS.modelEfforts(null,'x')];")
+        self.assertEqual(out, [["high"], ["low", "medium", "high"], []])
+
+
+@unittest.skipUnless(NODE, "node gerekli")
 class WorkBehaviourTests(unittest.TestCase):
     def test_job_actions_follow_status(self):
         r = run_node("return ['running','paused','needs_user','waiting_limit','done','stopped']"
