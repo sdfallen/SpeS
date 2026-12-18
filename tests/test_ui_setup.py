@@ -2,9 +2,9 @@
 import json
 import unittest
 
-from tests.test_yorunge_shell import NODE, run_node
-from ui.yorunge.app_js import APPLICATION_JS
-from ui.yorunge.js_setup import JAVASCRIPT as SETUP_JS
+from tests.test_ui_shell import NODE, run_node
+from ui.app.app_js import APPLICATION_JS
+from ui.app.js_setup import JAVASCRIPT as SETUP_JS
 
 
 class StaticRuleTests(unittest.TestCase):

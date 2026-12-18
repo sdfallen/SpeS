@@ -7,10 +7,10 @@ import unittest
 from pathlib import Path
 
 import gui
-from ui.yorunge import document
-from ui.yorunge.app_js import APPLICATION_JS, SCRIPT_DOCUMENT, SCRIPT_PARTS
-from ui.yorunge.shell import SHELL_MARKUP
-from ui.yorunge.tokens import TOKENS_CSS
+from ui.app import document
+from ui.app.app_js import APPLICATION_JS, SCRIPT_DOCUMENT, SCRIPT_PARTS
+from ui.app.shell import SHELL_MARKUP
+from ui.app.tokens import TOKENS_CSS
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
@@ -77,7 +77,7 @@ class DocumentTests(unittest.TestCase):
             self.assertRegex(TOKENS_CSS, rf"--motion-{key}:\s*{re.escape(value)};")
         self.assertIn('html[data-theme="light"]', TOKENS_CSS)
 
-    def test_gui_ships_the_yorunge_document(self):
+    def test_gui_ships_the_app_document(self):
         self.assertEqual(gui._HTML, document.build_document())
         self.assertFalse(hasattr(gui, "select_document"))
 
@@ -122,7 +122,7 @@ class BoundaryTests(unittest.TestCase):
 
     def test_gui_imports_the_document_statically_for_pyinstaller(self):
         source = (ROOT / "gui.py").read_text(encoding="utf-8")
-        self.assertIn("from ui.yorunge.document import build_document", source)
+        self.assertIn("from ui.app.document import build_document", source)
 
 
 class ScriptRuleTests(unittest.TestCase):

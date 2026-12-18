@@ -2,10 +2,10 @@
 
 Uzak kaynak yok; yazı tipleri Windows sistem fontlarıdır.
 """
-from ui.yorunge.app_js import SCRIPT_DOCUMENT
-from ui.yorunge.shell import SHELL_MARKUP
-from ui.yorunge.styles import ORBIT_CSS, SUITE_CSS
-from ui.yorunge.tokens import TOKENS_CSS
+from ui.app.app_js import SCRIPT_DOCUMENT
+from ui.app.shell import SHELL_MARKUP
+from ui.app.styles import ORBIT_CSS, SUITE_CSS
+from ui.app.tokens import TOKENS_CSS
 
 # Satır içi logo için tema renkleri (brand/orbit.svg ve brand/day.svg değerleri).
 MARK_CSS = """

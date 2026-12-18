@@ -3,7 +3,7 @@
 SpeS v2 (18 Dec 2026): the Yörünge mark designed by Fides (design/brand/orbit.svg @ ab5ce2c):
 two ellipses crossing at ±40° around a small core, on the app's night tile so the taskbar and
 window icon read on light and dark Windows themes. All geometry lives here so the window icon,
-packaged PNGs, the Android launcher and the SVG never drift apart. ``ui/yorunge/shell.py`` holds
+packaged PNGs, the Android launcher and the SVG never drift apart. ``ui/app/shell.py`` holds
 the same 48-unit geometry for the theme-aware in-app mark; tests keep them identical.
 """
 import argparse

@@ -24,7 +24,7 @@ from core.local_ipc import request_token, server_port
 from core.preview_url import PreviewUrlError, frame_policy, normalize_preview_url
 from core.ui_preferences import apply_to_document, load_ui_preferences, save_ui_preference, window_background
 from core.ui_window import full_window_rect, initial_geometry, maximized_window_rect
-from ui.yorunge.document import build_document
+from ui.app.document import build_document
 
 # ── IPC ────────────────────────────────────────────────────────────────────
 IPC_HOST = "127.0.0.1"
@@ -1501,7 +1501,7 @@ class Api:
             pass
 
 
-# SpeS v2 Yörünge arayüzü (ui/yorunge): baş, stiller, gövde ve tek betik tek dokümanda.
+# SpeS v2 Yörünge arayüzü (ui/app): baş, stiller, gövde ve tek betik tek dokümanda.
 # The JavaScript checker reads the same static composition without importing this bridge.
 _HTML = build_document()
 

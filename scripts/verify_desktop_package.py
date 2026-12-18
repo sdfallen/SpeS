@@ -27,9 +27,9 @@ def main():
     entry_source = ROOT / 'spes_entry.py'
     checks['spes_entry'] = code_signature(marshal.loads(archive.extract('spes_entry'))) == code_signature(
         compile(entry_source.read_bytes(), str(entry_source), 'exec'))
-    for module in ("gui", "ui.yorunge.document", "ui.yorunge.tokens", "ui.yorunge.styles", "ui.yorunge.shell", "ui.yorunge.app_js",
-                   "ui.yorunge.js_core", "ui.yorunge.js_orbit", "ui.yorunge.js_tree", "ui.yorunge.js_chat", "ui.yorunge.js_start",
-                   "ui.yorunge.js_setup", "ui.yorunge.js_work", "ui.yorunge.js_tools", "ui.yorunge.js_misc", "core.preview_url", "core.claude_runtime",
+    for module in ("gui", "ui.app.document", "ui.app.tokens", "ui.app.styles", "ui.app.shell", "ui.app.app_js",
+                   "ui.app.js_core", "ui.app.js_orbit", "ui.app.js_tree", "ui.app.js_chat", "ui.app.js_start",
+                   "ui.app.js_setup", "ui.app.js_work", "ui.app.js_tools", "ui.app.js_misc", "core.preview_url", "core.claude_runtime",
                    "main", "advanced_controller", "core.application_services", "core.shutdown", "core.agent_chat", "core.conversation_store", "core.response_style", "core.local_ipc",
                    "core.cli_installer", "core.install_security", "core.windows_prerequisites", "core.elevation", "core.application_knowledge", "core.investigation", "core.investigation.contracts", "core.investigation.evidence", "core.investigation.memory", "core.investigation.session", "core.investigation.planning", "core.investigation.gateway", "core.investigation.chat_task", "core.investigation.learning", "core.tool_workbench", "core.tool_workbench.acquisition", "core.tool_workbench.catalog", "core.tool_workbench.contracts", "core.tool_workbench.errors", "core.tool_workbench.execution", "core.tool_workbench.workbench", "core.self_diagnostics", "core.rea_adapter", "core.artifact_diagnostics", "core.package_repair", "core.diagnostics_intent", "core.onboarding", "core.gemini_runtime", "core.gemini_auth", "core.low_spec_optimizer", "core.squad_adapter",
                    "core.desktop_agents", "core.desktop_control", "core.desktop_native", "core.desktop_broker",

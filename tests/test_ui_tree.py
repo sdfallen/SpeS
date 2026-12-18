@@ -2,8 +2,8 @@
 import re
 import unittest
 
-from tests.test_yorunge_shell import NODE, run_node
-from ui.yorunge.tokens import TOKENS_CSS
+from tests.test_ui_shell import NODE, run_node
+from ui.app.tokens import TOKENS_CSS
 
 MOTION = {k: float(v) for k, v in re.findall(r"--motion-([A-Za-z]+):\s*([0-9.]+);", TOKENS_CSS)}
 
@@ -119,7 +119,7 @@ class OrbitPhysicsTests(unittest.TestCase):
         self.assertEqual(r, [False, 0, 0])
 
     def test_orbit_constants_read_from_tokens(self):
-        from ui.yorunge.js_tree import JAVASCRIPT
+        from ui.app.js_tree import JAVASCRIPT
         self.assertIn("--motion-", JAVASCRIPT)
         self.assertEqual(sorted(run_node("return SpeS.motionKeys;")), sorted(MOTION))
 

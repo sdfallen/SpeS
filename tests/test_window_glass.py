@@ -94,7 +94,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("except Exception", turn_on)
 
     def test_page_thins_its_ground_only_when_marked(self):
-        from ui.yorunge.document import GLASS_CSS, build_document
+        from ui.app.document import GLASS_CSS, build_document
         rules = [line for line in GLASS_CSS.splitlines() if "{" in line and not line.lstrip().startswith("@media")]
         self.assertTrue(rules)
         for line in rules:

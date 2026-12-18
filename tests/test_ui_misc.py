@@ -4,9 +4,9 @@ import re
 import unittest
 
 import gui
-from tests.test_yorunge_shell import NODE, run_node
-from ui.yorunge.app_js import APPLICATION_JS
-from ui.yorunge.js_misc import JAVASCRIPT as MISC_JS
+from tests.test_ui_shell import NODE, run_node
+from ui.app.app_js import APPLICATION_JS
+from ui.app.js_misc import JAVASCRIPT as MISC_JS
 
 
 # Eski arayüzün (silinmeden önceki son sürüm, 2723d74) kullandığı köprü çağrıları; design/functions.md.
@@ -63,7 +63,7 @@ class StaticRuleTests(unittest.TestCase):
 
     def test_ui_calls_cover_used_bridge(self):
         # Fides functions.md: eski arayüzün kullandığı köprü çağrılarının hepsinin yeni bir sahibi olmalı.
-        from ui.yorunge.shell import SHELL_MARKUP
+        from ui.app.shell import SHELL_MARKUP
         used = set(re.findall(r"""\b(?:call|write|act|teamWrite)\(\s*['"]([a-z_0-9]+)['"]""", APPLICATION_JS))
         used |= set(re.findall(r'data-win="([a-z_]+)"', SHELL_MARKUP))
         self.assertEqual(sorted(OLD_UI_CALLS - used), [])

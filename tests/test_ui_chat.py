@@ -3,10 +3,10 @@ import json
 import re
 import unittest
 
-from tests.test_yorunge_shell import NODE, run_node
-from ui.yorunge.app_js import APPLICATION_JS, SCRIPT_PARTS
-from ui.yorunge.js_chat import JAVASCRIPT as CHAT_JS
-from ui.yorunge.js_start import JAVASCRIPT as START_JS
+from tests.test_ui_shell import NODE, run_node
+from ui.app.app_js import APPLICATION_JS, SCRIPT_PARTS
+from ui.app.js_chat import JAVASCRIPT as CHAT_JS
+from ui.app.js_start import JAVASCRIPT as START_JS
 
 
 class StaticRuleTests(unittest.TestCase):

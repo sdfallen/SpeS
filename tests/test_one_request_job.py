@@ -224,7 +224,7 @@ class PlanningTurnTests(unittest.TestCase):
         load.assert_not_called()
 
     def test_the_chat_folds_speS_instructions(self):
-        from ui.yorunge.js_chat import JAVASCRIPT as source
+        from ui.app.js_chat import JAVASCRIPT as source
         self.assertIn("job_internal", source)
         self.assertIn("Kilometre taşı görevi verildi", source)
         self.assertIn("'details'", source)  # tek katlanmış satır
