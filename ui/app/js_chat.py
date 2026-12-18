@@ -174,14 +174,17 @@ JAVASCRIPT = r"""
     lines.push(link);
     SpeS.panel.open('Ekip', lines);
   }
-  function leave(m) {
-    var cid = conv().id;
-    var go = function () { teamWrite('chat_set_team_member', [cid, m.agent, false]); };
+  // Lideri ya da çalışan/yazan bir ajanı ayırmak onay ister (sohbet rozeti ve Ayarlar › Ekip ortak kullanır).
+  SpeS.leaveMember = function (m, go) {
     if (!m.leader && !m.busy) { go(); return; }
     SpeS.confirm(m.leader ? 'Lider ekipten ayrılsın mı?' : m.name + ' görevini bırakıp ayrılsın mı?', [
       m.leader ? SpeS.field('Lider değişecek', 'Yeni lider seçilene dek yeni alt iş açılamaz.') : null,
       SpeS.field(m.current ? m.current.title : m.name, m.writing ? 'Şu anda dosya yazıyor. Tur güvenle kapanınca ayrılır.' : 'Bu alt iş yeni sorumlu bekleyecek.')],
       m.writing ? 'Yazım bitince ayır' : 'Ayır', go);
+  };
+  function leave(m) {
+    var cid = conv().id;
+    SpeS.leaveMember(m, function () { teamWrite('chat_set_team_member', [cid, m.agent, false]); });
   }
   function teamWrite(name, args) {
     SpeS.panel.close();

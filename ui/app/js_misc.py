@@ -278,7 +278,8 @@ JAVASCRIPT = r"""
         var value = key.value.trim(); key.value = '';
         if (value.length < 10) { notice('Geçerli bir anahtar gir.'); rerender(); return; }
         write('configure_api', [provider.value, value], 'Klasik asistan anahtarı kaydedildi.');
-      })]), noticeLine()]));
+      })])]));
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
   function renderAbout(scene) {
     var sign = SpeS.el('p', 'muted signature-mark', 'DESIGNED & ENGINEERED BY · CREATED BY ');

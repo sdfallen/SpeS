@@ -248,7 +248,7 @@ JAVASCRIPT = r"""
   function bars(r) {
     var box = SpeS.el('div', 'bars');
     [['5 saat', r.fiveLeft, r.resetsAt], ['Hafta', r.weekLeft, r.weekResetsAt]].forEach(function (b) {
-      box.appendChild(SpeS.el('span', '', b[0] + ' · ' + (b[1] == null ? 'bilinmiyor' : '%' + b[1] + ' kaldı') + (b[2] ? ' · ' + when(b[2]) : '')));
+      box.appendChild(SpeS.el('span', '', b[0] + ' · ' + (b[1] == null ? 'bilinmiyor' : '%' + b[1] + ' kaldı') + (b[2] ? ' · ' + when(b[2]) + ' yenilenir' : '')));
       var bar = SpeS.el('progress'); bar.max = 100; bar.value = b[1] == null ? 0 : b[1];
       box.appendChild(bar);
     });
@@ -271,7 +271,9 @@ JAVASCRIPT = r"""
 
   // ---- Ekip ----
   function readTeam() {
-    return readStatus().then(function () {
+    // İş listesi de okunur: çalışan/yazan ajanı ayırmadan önce onay sorulabilsin.
+    return Promise.all([readStatus(), SpeS.call('job_list', [])]).then(function (r) {
+      if (r[1].ok && Array.isArray(r[1].data)) st.jobs = r[1].data;
       var project = SpeS.currentProject();
       return SpeS.call('agent_center_status', [project ? project.id : '']);
     }).then(function (r) { st.center = r.ok ? r.data || {} : null; rerender(); });
@@ -294,32 +296,31 @@ JAVASCRIPT = r"""
     eLabel.appendChild(eSel);
     var apply = SpeS.button('Modeli uygula', function () {
       if (!conv.id) return;
+      SpeS.panel.close();
       write('chat_set_model', [conv.id, agent, mSel.value, eSel.value], 'Model kaydedildi.').then(readTeam);
-    });
+    }, 'accent');
     return [mLabel, eLabel, apply];
   }
   function openModel(m, conv) {
     SpeS.panel.open(m.name + ' · model', modelPicker(m.agent, conv), { center: true });
   }
-  function leaveMember(m, conv, version) {
-    var go = function () { teamWrite('chat_set_team_member', [conv.id, m.agent, false]); };
-    if (!m.leader) { go(); return; }
-    SpeS.confirm('Lider ekipten ayrılsın mı?', [SpeS.field('Lider değişecek', 'Yeni lider seçilene dek yeni alt iş açılamaz.')], 'Ayır', go);
-  }
   function renderTeam(scene) {
-    var conv = status().active_conversation || {}, model = SpeS.treeModel(status(), []);
+    var conv = status().active_conversation || {}, model = SpeS.treeModel(status(), st.jobs);
     if (model.leader === null) scene.appendChild(SpeS.signal('awaiting_approval', 'Lider seçilmedi · yeni alt iş açılamaz'));
     var chosenModels = conv.models || {};
     scene.appendChild(SpeS.group('', model.members.map(function (m) {
-      var chosen = chosenModels[m.agent] || {};
+      var chosen = chosenModels[m.agent] || {}, catalog = (status().models || {})[m.agent] || {};
+      var modelName = chosen.model || catalog.default_model;
       var acts = SpeS.el('div', 'actions');
       if (m.leader) acts.appendChild(SpeS.tag('Lider', 'ok'));
-      else if (m.attached) acts.appendChild(SpeS.button('Lider yap', function () { teamWrite('chat_set_team_lead', [conv.id, m.agent, model.version]); }));
+      else if (m.attached && !m.pending) acts.appendChild(SpeS.button('Lider yap', function () { teamWrite('chat_set_team_lead', [conv.id, m.agent, model.version]); }));
       acts.appendChild(SpeS.button('Model', function () { openModel(m, conv); }));
-      acts.appendChild(m.attached ? SpeS.button('Ayır', function () { leaveMember(m, conv, model.version); }, 'risk')
-                                  : SpeS.button('Ekibe kat', function () { teamWrite('chat_set_team_member', [conv.id, m.agent, true]); }));
-      var sub = m.provider + ' · ' + (chosen.model ? chosen.model + (chosen.effort ? ' · ' + chosen.effort : '') : 'varsayılan model') +
-                (m.attached ? '' : ' · ekip dışında');
+      if (m.attached && !m.pending) acts.appendChild(SpeS.button('Ayır', function () {
+        SpeS.leaveMember(m, function () { teamWrite('chat_set_team_member', [conv.id, m.agent, false]); });
+      }, 'risk'));
+      else acts.appendChild(SpeS.button(m.pending ? 'Geri çek' : 'Ekibe kat', function () { teamWrite('chat_set_team_member', [conv.id, m.agent, true]); }));
+      var sub = m.provider + ' · ' + (modelName ? modelName + (chosen.effort ? ' · ' + chosen.effort : '') : 'varsayılan model') +
+                ' · ' + m.state;
       return SpeS.item(m.name, sub, acts);
     })));
     // Eski ajan merkezi: tek ajana doğrudan, salt okuma görevi (seyrek kullanılır).
@@ -341,7 +342,9 @@ JAVASCRIPT = r"""
       cancel.disabled = !(run.status === 'running' || run.status === 'queued');
       return SpeS.item((run.title || run.prompt || run.id).slice(0, 80), SpeS.agentName(run.provider) + ' · ' + (run.status || ''), cancel);
     });
-    scene.appendChild(SpeS.more('Gelişmiş: tek ajana doğrudan görev', [pLabel, wLabel, send].concat(runRows).concat([noticeLine()])));
+    var live = runs.some(function (run) { return run.status === 'running' || run.status === 'queued'; });
+    scene.appendChild(SpeS.more('Gelişmiş: tek ajana doğrudan görev', [pLabel, wLabel, send].concat(runRows), live));
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
 
   function stopPoll() { clearInterval(st.poll); st.poll = 0; }

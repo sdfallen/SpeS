@@ -211,7 +211,8 @@ JAVASCRIPT = r"""
       SpeS.call('ping', []).then(function (r) { SpeS.toast(r.ok && r.data && r.data.online ? 'Yerel köprü yanıt veriyor.' : 'Yerel köprü yanıt vermedi.'); });
     }));
     tools.appendChild(SpeS.button('Uygulama olayları', openUiEvents));
-    scene.appendChild(SpeS.more('Gelişmiş', [tools, noticeLine()]));
+    scene.appendChild(SpeS.more('Gelişmiş', [tools]));
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
   function checkHealth(force) {
     st.busy = 'environment_health';
@@ -282,8 +283,9 @@ JAVASCRIPT = r"""
       purge.disabled = !ids.length;
       scene.appendChild(SpeS.more('Seçili proje: ' + (current.name || current.id), [
         SpeS.item('Listeden kaldır', 'Klasör yerinde kalır; ' + ids.length + ' konuşma silinir.', remove),
-        SpeS.item('Sohbetlerini sil', ids.length + ' konuşma; dosyalara dokunulmaz.', purge), noticeLine()]));
+        SpeS.item('Sohbetlerini sil', ids.length + ' konuşma; dosyalara dokunulmaz.', purge)]));
     }
+    var n = noticeLine(); if (n) scene.appendChild(n);
   }
 
   SpeS.register('setup', { render: renderSetup, refresh: function () { return readOnboarding(false).then(rerender); },

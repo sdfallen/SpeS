@@ -187,8 +187,12 @@ JAVASCRIPT = r"""
     wrap.appendChild(group);
     return wrap;
   };
-  SpeS.more = function (summary, children) {
+  // Katlı alanların açıklığı yeniden çizimde korunur (anahtar: başlık).
+  var openFolds = Object.create(null);
+  SpeS.more = function (summary, children, open) {
     var d = SpeS.el('details', 'more');
+    d.open = !!(open || openFolds[summary]);
+    d.addEventListener('toggle', function () { openFolds[summary] = d.open; });
     d.appendChild(SpeS.el('summary', '', summary));
     var body = SpeS.el('div', 'more-body');
     (children || []).forEach(function (c) { if (c) body.appendChild(typeof c === 'string' ? SpeS.el('p', 'muted', c) : c); });
