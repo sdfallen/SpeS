@@ -18,8 +18,9 @@ JAVASCRIPT = r"""
   ];
   var STATE_TEXT = { ready: 'Hazır', pending: 'Giriş penceresi açık', unverified: 'Doğrulanmadı', missing: 'Giriş gerekli',
                      not_installed: 'Araç kurulmadı', unknown: 'Bilinmiyor' };
-  var CHECK_LABEL = { python: 'Python', git: 'Git', folder: 'Proje klasörü', squad: 'Squad', codex: 'Codex (Fides)',
-                      antigravity: 'Antigravity (Eos)', agy: 'Antigravity (Eos)', claude: 'Claude Code (Fatum)' };
+  var CHECK_LABEL = { python: 'Python', git: 'Git', folder: 'Proje klasörü', project_folder: 'Proje klasörü', squad: 'Squad',
+                      codex: 'Codex (Fides)', codex_cli: 'Codex (Fides)', antigravity: 'Antigravity (Eos)', agy: 'Antigravity (Eos)',
+                      antigravity_cli: 'Antigravity (Eos)', claude: 'Claude Code (Fatum)', claude_cli: 'Claude Code (Fatum)' };
 
   SpeS.providerCards = function (onboarding) {
     var providers = (onboarding && onboarding.providers) || null;
@@ -37,6 +38,12 @@ JAVASCRIPT = r"""
   SpeS.healthSummary = function (health) {
     var checks = health && Array.isArray(health.checks) ? health.checks : [];
     if (!health || !health.checked_at || !checks.length) {
+      var diag = (health && health.diagnostics) || {};
+      if (diag.error) return { phase: 'error', text: 'Denetim yapılamadı: ' + diag.error, rows: [] };
+      // Motor, proje seçili değilken denetlenecek bir şey olmadığını boş ve "ok" yanıtla bildirir.
+      if (health && health.status === 'ok' && !checks.length && !diag.refreshing) {
+        return { phase: 'empty', text: 'Bu konuşmada proje seçili değil; yalnız bilgisayar ölçümleri gösteriliyor', rows: [] };
+      }
       return { phase: 'empty', text: 'Henüz kontrol edilmedi', rows: [] };
     }
     var tone = { ok: 'yes', warn: 'warn', blocked: 'no', unknown: '' };
@@ -157,7 +164,8 @@ JAVASCRIPT = r"""
     var rows = SpeS.providerCards(st.onboarding).map(function (card) {
       var busy = job.state === 'running' || card.state === 'pending';
       var acts = SpeS.el('div', 'actions');
-      if (card.state === 'ready') acts.appendChild(SpeS.tag('Bağlı', 'ok'));
+      if (!st.onboarding) acts.appendChild(SpeS.tag('Okunuyor…'));
+      else if (card.state === 'ready') acts.appendChild(SpeS.tag('Bağlı', 'ok'));
       else if (card.state === 'pending') acts.appendChild(SpeS.tag('Giriş penceresi açık', 'warn'));
       else {
         var main = card.state === 'not_installed'
@@ -171,7 +179,7 @@ JAVASCRIPT = r"""
           acts.appendChild(key);
         }
       }
-      var sub = card.vendor + (card.state === 'ready' ? (card.method === 'account' ? ' · hesapla' : card.method && card.method !== 'none' ? ' · API anahtarıyla' : '')
+      var sub = !st.onboarding ? card.vendor : card.vendor + (card.state === 'ready' ? (card.method === 'account' ? ' · hesapla' : card.method && card.method !== 'none' ? ' · API anahtarıyla' : '')
         : card.message ? ' · ' + card.message : ' · ' + card.label);
       return SpeS.item(card.name, sub, acts);
     });
@@ -192,7 +200,7 @@ JAVASCRIPT = r"""
       return SpeS.item(row.label, row.summary + (row.fix && row.status !== 'ok' ? ' · ' + row.fix : ''),
                        SpeS.tag(word[row.status] || 'Bilinmiyor', tone[row.status] || 'muted'));
     });
-    scene.appendChild(SpeS.group('', rows.length ? rows : ['Henüz denetlenmedi.']));
+    if (rows.length) scene.appendChild(SpeS.group('', rows));
     var acts = SpeS.el('div', 'actions');
     var again = SpeS.button('Yeniden kontrol et', function () { checkHealth(true); });
     again.disabled = checking;
@@ -214,13 +222,21 @@ JAVASCRIPT = r"""
     scene.appendChild(SpeS.more('Gelişmiş', [tools]));
     var n = noticeLine(); if (n) scene.appendChild(n);
   }
-  function checkHealth(force) {
+  // Motor denetimi arka planda yapar: ilk yanıt "kontrol ediliyor" olabilir. Ekran açıkken
+  // sonuç gelene dek kısa aralıklarla yeniden sorulur (yeniden denetim başlatmadan).
+  function checkHealth(force, tries) {
+    tries = tries || 0;
     st.busy = 'environment_health';
-    if (SpeS.state.screen === 'health') rerender();
-    return Promise.all([SpeS.call('environment_health', [!!force]), SpeS.call('get_stats', [])]).then(function (r) {
-      st.busy = '';
-      if (r[0].ok) st.health = r[0].data || null; else notice(r[0].error);
+    if (!tries && SpeS.state.screen === 'health') rerender();
+    return Promise.all([SpeS.call('environment_health', [!!force && !tries]), SpeS.call('get_stats', [])]).then(function (r) {
+      var data = r[0].ok ? r[0].data || null : null;
+      if (r[0].ok) st.health = data; else notice(r[0].error);
       if (r[1].ok && r[1].data && typeof r[1].data.cpu === 'number') st.stats = r[1].data;
+      if (data && data.diagnostics && data.diagnostics.refreshing && tries < 20 && SpeS.state.screen === 'health') {
+        setTimeout(function () { checkHealth(false, tries + 1); }, 1500);
+        return;
+      }
+      st.busy = '';
       rerender();
     });
   }

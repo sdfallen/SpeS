@@ -69,5 +69,26 @@ class TreeModelTests(unittest.TestCase):
         self.assertIsNone(out)
 
 
+
+@unittest.skipUnless(NODE, "node gerekli")
+class JobTitleTests(unittest.TestCase):
+    """Uzun iş tarifleri listeyi kaplamasın: başlık ilk cümle, en fazla 90 karakter."""
+
+    def title(self, goal):
+        return run_node("return SpeS.jobTitle(%s);" % __import__("json").dumps(goal))
+
+    def test_first_sentence_only(self):
+        self.assertEqual(self.title("Bir 2D platform oyunu yap. Adı Şafak Koşucusu. Motor pygame."),
+                         "Bir 2D platform oyunu yap.")
+
+    def test_long_sentence_is_cut_with_ellipsis(self):
+        out = self.title("a" * 300)
+        self.assertEqual(len(out), 90)
+        self.assertTrue(out.endswith("…"))
+
+    def test_short_and_empty(self):
+        self.assertEqual(self.title("Gece modunu ekle"), "Gece modunu ekle")
+        self.assertEqual(self.title(None), "")
+
 if __name__ == "__main__":
     unittest.main()

@@ -159,16 +159,19 @@ JAVASCRIPT = r"""
   };
 
   function renderNav() {
-    var nav = SpeS.clear($('#settingsNav'));
+    var nav = $('#settingsNav'), keep = nav.scrollTop, current = null;
+    SpeS.clear(nav);
     SECTIONS.forEach(function (g) {
       nav.appendChild(SpeS.el('h2', '', g[0]));
       g[1].forEach(function (s) {
         var b = SpeS.button(s[1], null);
         b.dataset.go = s[0];
-        if (s[0] === SpeS.state.screen) b.setAttribute('aria-current', 'true');
+        if (s[0] === SpeS.state.screen) { b.setAttribute('aria-current', 'true'); current = b; }
         nav.appendChild(b);
       });
     });
+    nav.scrollTop = keep;
+    if (current && current.scrollIntoView) current.scrollIntoView({ block: 'nearest' });
   }
   // Ayarlar listesi parçaları: satır (ad, açıklama, sağda tek kontrol), başlıklı grup, katlanır alan.
   SpeS.item = function (title, sub, control) {

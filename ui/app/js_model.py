@@ -18,6 +18,11 @@ JAVASCRIPT = r"""
                      skipped: 'Atlandı', expired: 'Süresi doldu', stopped: 'Durdu', failed: 'Hata' };
   var PERMISSION = { 'read-only': 'Salt okuma', project: 'Proje', full: 'Tam yetki' };
   var OPEN = { pending: 1, running: 1 };
+  // Liste ve panel başlığı için hedefin ilk cümlesi; tam hedef panelde ayrıca gösterilir.
+  SpeS.jobTitle = function (goal) {
+    var text = String(goal || '').trim(), first = text.split(/(?<=[.!?])\s|\n/)[0] || text;
+    return first.length > 90 ? first.slice(0, 89).trimEnd() + '…' : first;
+  };
   SpeS.agentName = function (agent) { return NAMES[agent] || String(agent || 'Bilinmiyor'); };
 
   // ---- görünüm modeli (saf; Node'da sınanır) ----
@@ -108,7 +113,7 @@ JAVASCRIPT = r"""
     });
     var verified = tasks.filter(function (t) { return t.verified; }).length;
     return { conversationId: cid, version: Number(conv.team_version || 0), leader: leader, canSpawn: leader !== null,
-             job: job, title: job ? (job.goal || 'İş') : (conv.title || 'İş ağacı'), tasks: tasks, deliveries: deliveries,
+             job: job, title: job ? (SpeS.jobTitle(job.goal) || 'İş') : (conv.title || 'İş ağacı'), tasks: tasks, deliveries: deliveries,
              members: members, counts: { verified: verified, total: tasks.length },
              events: (conv.team_events || []).map(function (e) { return { kind: e.kind, agent: e.agent, at: e.at }; }),
              jobEvents: job ? (job.events || []) : [] };

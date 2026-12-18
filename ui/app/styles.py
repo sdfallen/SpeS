@@ -26,7 +26,7 @@ h1,h2,h3,p{margin:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
 .seg button{padding:6px 0;border-radius:7px;color:var(--muted);font-size:14px;transition:background var(--t-fast),color var(--t-fast)}
 .seg button[aria-pressed="true"]{background:var(--bg);color:var(--ink);box-shadow:0 1px 0 var(--line)}
-#convList{flex:1;overflow:auto;display:grid;align-content:start;gap:1px;margin:0 -4px;padding:0 4px}
+#convList{flex:1;overflow-x:hidden;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:1px;margin:0 -4px;padding:0 4px}
 #convList .h{font-size:12px;color:var(--faint);padding:12px 10px 4px}
 .conv{display:flex;align-items:center;gap:6px;border-radius:var(--r-sm)}
 .conv:hover,.conv:focus-within{background:var(--panel)}
@@ -191,7 +191,8 @@ h1,h2,h3,p{margin:0}
 .item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
 .group>.item:first-child,.group>:first-child{border-top:0}
 .item-text{flex:1 1 220px;min-width:0;display:grid;gap:2px}
-.item-text strong{font-weight:600}
+.item-text strong{font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.goal{max-height:40vh;overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.55;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
 .item-text small{color:var(--muted);font-size:13px;line-height:1.45}
 .item .actions{flex:none}
 .item-note{padding:12px 18px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}

@@ -94,7 +94,8 @@ JAVASCRIPT = r"""
   }
   function openJob(job) {
     var model = SpeS.treeModel({ active_conversation: { id: job.conversation_id } }, [job]);
-    var lines = [SpeS.field('Durum', (JOB_LABEL[job.status] || job.status) + ' · yetki: ' + (job.permission_level || 'bilinmiyor'))];
+    var lines = [SpeS.el('div', 'goal', String(job.goal || '')),
+                 SpeS.field('Durum', (JOB_LABEL[job.status] || job.status) + ' · yetki: ' + (job.permission_level || 'bilinmiyor'))];
     model.tasks.forEach(function (t) { lines.push(SpeS.field(t.title, t.label + ' · ' + t.proof)); });
     var acts = SpeS.el('div', 'actions');
     if (job.conversation_id) acts.appendChild(SpeS.button('Konuşmasını aç', function () {
@@ -104,7 +105,7 @@ JAVASCRIPT = r"""
       acts.appendChild(SpeS.button(ACTION_LABEL[a], function () { SpeS.panel.close(); jobControl(job, a); }, a === 'stop' ? 'risk' : ''));
     });
     lines.push(acts);
-    SpeS.panel.open(job.goal || 'İş', lines, { center: true });
+    SpeS.panel.open(SpeS.jobTitle(job.goal) || 'İş', lines, { center: true });
   }
   function resumeCard(card) {
     if (!card) return null;
@@ -166,7 +167,7 @@ JAVASCRIPT = r"""
       var acts = SpeS.el('div', 'actions');
       acts.appendChild(SpeS.tag(JOB_LABEL[job.status] || job.status, tone[job.status] || 'muted'));
       acts.appendChild(SpeS.button('Aç', function () { openJob(job); }));
-      return SpeS.item(job.goal || job.id, done + ' / ' + (job.milestones || []).length + ' adım' + (job.deadline ? ' · son ' + when(job.deadline) : ''), acts);
+      return SpeS.item(SpeS.jobTitle(job.goal) || job.id, done + ' / ' + (job.milestones || []).length + ' adım' + (job.deadline ? ' · son ' + when(job.deadline) : ''), acts);
     });
     scene.appendChild(SpeS.group('Uzun işler', rows.length ? rows : ['Henüz uzun iş yok. Sol taraftaki İş alanından bir iş ver.']));
     var classic = st.tasks.map(function (t) {

@@ -62,7 +62,7 @@ JAVASCRIPT = r"""
                                           here: pending.conversation_id === currentCid });
     if (status.writer_recovery && status.writer_recovery.blocked) out.push({ kind: 'writer', text: 'Yazıcı kilidi incelenmeli', go: 'jobs' });
     var card = status.resume_card;
-    if (card && card.status === 'needs_user') out.push({ kind: 'job', text: 'Bir iş kararını bekliyor: ' + (card.goal || ''), cid: card.conversation_id || '' });
+    if (card && card.status === 'needs_user') out.push({ kind: 'job', text: 'Bir iş kararını bekliyor: ' + SpeS.jobTitle(card.goal), cid: card.conversation_id || '' });
     var sec = status.security_banner;
     if (sec && sec.visible) out.push({ kind: 'security', text: (sec.count || 1) + ' güvenlik uyarısı', cid: sec.conversation_id || '' });
     return out;
@@ -289,7 +289,7 @@ JAVASCRIPT = r"""
     var toggle = SpeS.button(st.collapsed ? '▸' : '▾', function () { st.collapsed = !st.collapsed; renderDocks(); });
     toggle.setAttribute('aria-label', st.collapsed ? 'İş adımlarını göster' : 'İş adımlarını gizle');
     head.appendChild(toggle);
-    head.appendChild(SpeS.el('span', 'grow', job.goal || 'İş'));
+    head.appendChild(SpeS.el('span', 'grow', SpeS.jobTitle(job.goal) || 'İş'));
     var tone = job.status === 'running' ? 'warn' : job.status === 'done' ? 'ok' : job.status === 'failed' ? 'no' : 'muted';
     head.appendChild(SpeS.el('span', 'tag ' + tone, JOB_LABEL[job.status] || job.status));
     if (model.counts.total) head.appendChild(SpeS.el('small', '', model.counts.verified + ' / ' + model.counts.total + ' doğrulandı'));
@@ -324,7 +324,7 @@ JAVASCRIPT = r"""
         if (!r.ok) SpeS.toast(r.error); return readAll();
       });
     };
-    if (action === 'stop') SpeS.confirm('İş durdurulsun mu?', [SpeS.field(job.goal || job.id, 'Kalıcı olarak durur; biten adımların kanıtı kalır.')], 'İşi durdur', go);
+    if (action === 'stop') SpeS.confirm('İş durdurulsun mu?', [SpeS.field(SpeS.jobTitle(job.goal) || job.id, 'Kalıcı olarak durur; biten adımların kanıtı kalır.')], 'İşi durdur', go);
     else go();
   }
   function approvalCard(view) {
