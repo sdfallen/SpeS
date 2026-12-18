@@ -84,7 +84,9 @@ _QUOTED = re.compile("(?:^|(?<=[\\s(\\[:,]))(['\"‘“«])"
 ORCHESTRATOR = "claude"
 # Tools that look at or act on the screen; the first one shows the overlay of an attached writer.
 SCREEN_TOOLS = {"desktop_request_access", "desktop_switch", "desktop_launch", "desktop_focus",
-                "desktop_observe", "desktop_act"}
+                "desktop_observe", "desktop_act", "desktop_act_steps"}
+# Tools that send input to the approved window (one action or a short sequence).
+INPUT_TOOLS = {"desktop_act", "desktop_act_steps"}
 ORCHESTRATOR_GRACE_SECONDS = 75
 PERSONA = {"claude": "Fatum", "codex": "Fides", "antigravity": "Eos"}
 ORCHESTRATOR_INSTRUCTIONS = """You are Fatum (Claude), the ORCHESTRATOR of this SpeS desktop task.
@@ -217,6 +219,10 @@ Operator: do not wait for the collaborator to terminate; use its findings, verif
 Operator: desktop_act action=key accepts up to 24 SAFE keys separated by spaces in ONE action,
 e.g. key "1 2 3 4 * 5 6 enter" on Calculator. Prefer one sequence over one action per key; it stops
 at the first Stop or focus change. No chords (ctrl+...) in a sequence.
+Operator: when you already know the next few steps (click a field, type, press enter; or press several
+buttons), send them together with desktop_act_steps (up to 8 steps, one snapshot, one fresh observation)
+instead of one desktop_act per step. Only its first step may be a pixel click; later steps use refs or keys.
+If steps_done is lower than the steps you sent, read the new observation before continuing.
 Operator: after your input step and before finishing, send one short task_message with what you did and what you observed, so the collaborator can review it.
 task_context.task_id is the SpeS task; task_context.squad_task_id is the Squad task your task_message replies carry. They are the same task.
 After approval for bounded window control: desktop_focus once; interpret the actual IMAGE and UIA together.
@@ -1503,7 +1509,7 @@ class NaturalDesktopTask:
                 need_auto_grant = (not self.connection and self.job.get("requested_permission_level") == "full" and not self.warband)
                 if not need_auto_grant and not self.connection:
                     raise PermissionError("Request inline access first; no input authority exists")
-                if not need_auto_grant and tool == "desktop_act" and (not self.latest or not self.latest.get("image_sha256")):
+                if not need_auto_grant and tool in INPUT_TOOLS and (not self.latest or not self.latest.get("image_sha256")):
                     raise PermissionError("No real screenshot available; do not act from guessed coordinates or UIA alone")
                 self._control_inflight += 1
                 self._inflight_calls += 1
@@ -1537,9 +1543,9 @@ class NaturalDesktopTask:
                 self._assert_unpaused()
                 if not self.connection:
                     raise PermissionError("Request inline access first; no input authority exists")
-                if tool == "desktop_act" and (not self.latest or not self.latest.get("image_sha256")):
+                if tool in INPUT_TOOLS and (not self.latest or not self.latest.get("image_sha256")):
                     raise PermissionError("No real screenshot available; do not act from guessed coordinates or UIA alone")
-                if tool in {"desktop_focus", "desktop_switch", "desktop_act", "desktop_launch", "desktop_observe"}:
+                if tool in {"desktop_focus", "desktop_switch", "desktop_act", "desktop_act_steps", "desktop_launch", "desktop_observe"}:
                     # An input may have happened even if its post-action capture fails.
                     # Never let the older observation certify that unknown outcome.
                     self.latest = None
@@ -1626,13 +1632,14 @@ class NaturalDesktopTask:
     def _capture(self, tool, result):
         observation = dict(result["observation"])
         png = observation.pop("image_base64", None)
+        suffix = ".jpg" if observation.get("image_mime") == "image/jpeg" else ".png"
         sequence = self.job.get("observations", 0) + 1
         self.job["observations"] = sequence
         stem = self.evidence / f"observation-{sequence:04d}"
         image_hash = None
         if png:
             image = base64.b64decode(png, validate=True)
-            stem.with_suffix(".png").write_bytes(image)
+            stem.with_suffix(suffix).write_bytes(image)
             image_hash = hashlib.sha256(image).hexdigest()
         record = {"at": time.time(), "tool": tool, "snapshot_id": result["snapshot_id"], "target": result["target"],
                   "observation": observation, "image_sha256": image_hash, "actions": self.broker.status()["actions"]}
@@ -1642,7 +1649,7 @@ class NaturalDesktopTask:
         target_exe = (result.get("target") or {}).get("exe") if isinstance(result.get("target"), dict) else None
         if self.application_learning and target_exe:
             self.application_learning.note_operation(target_exe, focus_verified=(tool in {"desktop_focus", "desktop_switch"}), observation_verified=bool(image_hash))
-        if tool == "desktop_act": self.job["verification"] = {"status": "NOT VERIFIED", "reason": "new action requires verification"}
+        if tool in INPUT_TOOLS: self.job["verification"] = {"status": "NOT VERIFIED", "reason": "new action requires verification"}
         else: self._recheck_criterion(record)
         self._host_text_check(record)
 
