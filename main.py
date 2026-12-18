@@ -625,6 +625,15 @@ class IPCServer:
             self._get_agent_chat().set_agent(cid, agent)
             return {"status": "ok", "data": "Updated agent"}
 
+        if action == "chat_set_permission":
+            data = req.get("data", {}) or {}
+            try:
+                res = self._get_agent_chat().set_permission_level(
+                    str(data.get("conversation_id", "")), str(data.get("permission_level", "")))
+            except (KeyError, ValueError) as exc:
+                return {"status": "error", "message": str(exc)}
+            return {"status": "ok", "data": res}
+
         if action == "chat_set_model":
             data = req.get("data", {}) or {}
             cid = str(data.get("conversation_id", "")).strip() or None

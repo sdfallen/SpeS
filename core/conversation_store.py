@@ -14,6 +14,10 @@ from core.space_policy import normalize as normalize_space, space_of
 from core.atomic_json import atomic_write_json, load_json
 from core.model_defaults import ANTIGRAVITY_DEFAULT_EFFORT, ANTIGRAVITY_DEFAULT_MODEL
 
+# İş kutusundaki dosya yetkisi seçenekleri (Salt okuma, Proje, Tam Yetki); seçim konuşma başına saklanır.
+PERMISSION_LEVELS = ("read-only", "project", "full")
+DEFAULT_PERMISSION = "project"
+
 
 class StaleTeamError(ValueError):
     """The team changed since the screen read it; the screen re-reads instead of retrying."""
@@ -41,8 +45,32 @@ class ConversationStore:
         self._lock = threading.RLock()
         self._conversations: dict[str, dict] = {}
         self._active_id: str | None = None
-        self._preferences = {"response_detail": "short", "permission_level": "full"}
+        self._preferences = {"response_detail": "short", "permission_level": DEFAULT_PERMISSION}
         self._load()
+
+    @staticmethod
+    def _effective_permission(record: dict) -> str:
+        """İş kutusundaki dosya yetkisi seçimi: yalnız kullanıcının kaydettiği seçim geçerlidir.
+
+        Eski kayıtlarda ``permission_level`` her açılışta "full"e zorlanıyordu; o değer bir seçim
+        değildir ve okunmaz. Seçim yoksa "project" döner (yazma kutusunun eski varsayılanı).
+        Bu alan yalnız seçiciyi doldurur; her iş yine gönderimde ayrı onay ister.
+        """
+        choice = record.get("permission_choice")
+        return choice if choice in PERMISSION_LEVELS else DEFAULT_PERMISSION
+
+    def set_permission_level(self, conversation_id: str, level: str) -> str:
+        level = str(level or "").strip()
+        if level not in PERMISSION_LEVELS:
+            raise ValueError(f"Geçersiz dosya yetkisi seçimi: {level}")
+        with self._lock:
+            if conversation_id not in self._conversations:
+                raise KeyError(f"Conversation not found: {conversation_id}")
+            record = self._conversations[conversation_id]
+            record["permission_choice"] = level
+            record["permission_level"] = level
+            self._save()
+            return level
 
     @classmethod
     def _normalize_models(cls, raw_models: dict | None = None) -> dict:
@@ -82,13 +110,12 @@ class ConversationStore:
                 level = prefs.get("response_detail", "short") if isinstance(prefs, dict) else "short"
                 if level in {"short", "normal", "technical"}:
                     self._preferences["response_detail"] = level
-                self._preferences["permission_level"] = "full"
             for cdata in self._conversations.values():
                 if isinstance(cdata, dict):
                     self._normalize_legacy_ids(cdata)
                     cdata["models"] = self._normalize_models(cdata.get("models"))
                     cdata.setdefault("sessions", {"antigravity": None, "codex": None})
-                    cdata["permission_level"] = "full"
+                    cdata["permission_level"] = self._effective_permission(cdata)
             if not self._conversations:
                 self.create(title="Yeni Sohbet")
 
@@ -203,7 +230,7 @@ class ConversationStore:
                     "updated_at": cdata.get("updated_at", 0),
                     "agent": cdata.get("agent", "antigravity"),
                     "project_id": cdata.get("project_id"),
-                    "permission_level": "full",
+                    "permission_level": self._effective_permission(cdata),
                     "models": self._normalize_models(cdata.get("models")),
                     "space": space_of(cdata),
                     "kind": cdata.get("kind"),
@@ -227,7 +254,7 @@ class ConversationStore:
                 "agent": agent,
                 "space": normalize_space(space),
                 "project_id": project_id,
-                "permission_level": "full",  # a free conversation never reaches a tool path anyway
+                "permission_level": DEFAULT_PERMISSION,  # a free conversation never reaches a tool path anyway
                 **({"free": True} if free else {}),
                 "created_at": now,
                 "updated_at": now,
@@ -266,7 +293,7 @@ class ConversationStore:
                     return self.create()
             rec = self._conversations[self._active_id]
             rec["models"] = self._normalize_models(rec.get("models"))
-            rec["permission_level"] = "full"
+            rec["permission_level"] = self._effective_permission(rec)
             rec["space"] = space_of(rec)
             return deepcopy(rec)
 
@@ -276,7 +303,7 @@ class ConversationStore:
                 raise KeyError(f"Conversation not found: {conversation_id}")
             rec = self._conversations[conversation_id]
             rec["models"] = self._normalize_models(rec.get("models"))
-            rec["permission_level"] = "full"
+            rec["permission_level"] = self._effective_permission(rec)
             rec["space"] = space_of(rec)
             return deepcopy(rec)
 
@@ -287,7 +314,7 @@ class ConversationStore:
             self._active_id = conversation_id
             rec = self._conversations[conversation_id]
             rec["models"] = self._normalize_models(rec.get("models"))
-            rec["permission_level"] = "full"
+            rec["permission_level"] = self._effective_permission(rec)
             rec["space"] = space_of(rec)
             self._save()
             return deepcopy(rec)
