@@ -32,9 +32,26 @@ JAVASCRIPT = r"""
                         (step ? ': ' + step[1].trim().slice(0, 120) : '') };
     }
     var sender = String(m.sender || (user ? 'user' : 'spes')).toLowerCase();
+    // Hostun teknik ek işareti (core.response_style.DETAIL_MARKER): asıl metnin altında katlı durur.
+    var parts = user ? [String(m.content || '')] : String(m.content || '').split('---TEKNIK_AYRINTILAR---');
     return { id: String(m.id || ''), kind: user ? 'user' : status === 'failed' ? 'err' : 'bot',
              name: user ? 'Sen' : (SENDERS[sender] || sender),
-             text: m.content ? String(m.content) : (status === 'running' || status === 'starting' ? '…' : '') };
+             text: m.content ? (parts.length > 1 ? parts[0].trim() : parts[0]) : (status === 'running' || status === 'starting' ? '…' : ''),
+             detail: parts.slice(1).join('\n').trim() };
+  };
+  // Sohbet en altı izlesin mi? Yukarı her hareket izlemeyi hemen bırakır; yalnız en alta dönünce yeniden başlar.
+  SpeS.followBottom = function (follow, lastTop, top, gap) {
+    if (gap <= 2) return true;
+    return top < lastTop - 1 ? false : follow;
+  };
+  // Başarısız yanıttan önceki kullanıcı isteği ("Yeniden dene" kutuya bunu yazar; kendiliğinden göndermez).
+  SpeS.requestBefore = function (messages, id) {
+    var found = '';
+    for (var i = 0; i < (messages || []).length; i++) {
+      if (String(messages[i].id) === String(id)) return found;
+      if (messages[i].role === 'user') found = String(messages[i].content || '');
+    }
+    return '';
   };
   // Aynı taslak için aynı istek kimliği: başarısız gönderim tekrarlanırsa host tek etki uygular.
   SpeS.draftId = function () {
@@ -210,18 +227,31 @@ JAVASCRIPT = r"""
   }
 
   // ---- mesajlar ----
+  function trackScroll() {
+    var t = $('#thread'), top = t.scrollTop;
+    st.follow = SpeS.followBottom(st.follow !== false, st.lastTop || 0, top, t.scrollHeight - top - t.clientHeight);
+    st.lastTop = top;
+  }
+  function toBottom() { var t = $('#thread'); t.scrollTop = t.scrollHeight; st.lastTop = t.scrollTop; st.follow = true; }
   function renderMessages() {
-    var box = SpeS.clear($('#messages')), thread = $('#thread');
-    var near = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
+    var box = $('#messages'), thread = $('#thread');
+    trackScroll();
     var msgs = (st.messages || conv().messages || []).filter(function (m) { return m && m.id; });
-    if (!msgs.length) { box.appendChild(emptyState()); return; }
+    if (!msgs.length) { st.drawn = ''; SpeS.clear(box).appendChild(emptyState()); return; }
     var shown = msgs.slice(-MAX_SHOWN), lastId = shown.length ? shown[shown.length - 1].id : '';
+    // Değişmeyen sohbet yeniden çizilmez: kaydırma, metin seçimi ve açık katlar bozulmaz.
+    var key = JSON.stringify([conv().id, !!st.active, shown]);
+    if (key === st.drawn) { if (st.pinned) { toBottom(); st.pinned = false; } return; }
+    st.drawn = key;
+    var open = {}, keep = thread.scrollTop;
+    box.querySelectorAll('details[open]').forEach(function (d) { open[d.dataset.key] = 1; });
+    SpeS.clear(box);
     shown.forEach(function (m) {
       var v = SpeS.messageView(m), meta = m.metadata || {};
       var mstatus = m.status || meta.status || '';
       if (v.kind === 'user') { box.appendChild(SpeS.el('div', 'me', v.text)); return; }
       if (v.kind === 'internal') {
-        var fold = SpeS.el('details', 'fold');
+        var fold = SpeS.el('details', 'fold'); fold.dataset.key = v.id; fold.open = !!open[v.id];
         fold.appendChild(SpeS.el('summary', '', v.summary));
         fold.appendChild(SpeS.el('pre', '', v.text));
         box.appendChild(fold);
@@ -231,8 +261,17 @@ JAVASCRIPT = r"""
       var who = SpeS.el('div', 'who'); who.appendChild(SpeS.el('i')); who.appendChild(document.createTextNode(v.name));
       reply.appendChild(who);
       reply.appendChild(SpeS.el('div', 'body' + (v.text === '…' ? ' typing' : ''), v.text === '…' ? 'Yazıyor…' : (v.text || 'Yanıt yok.')));
+      if (v.detail) {
+        var tech = SpeS.el('details', 'fold'); tech.dataset.key = v.id; tech.open = !!open[v.id];
+        tech.appendChild(SpeS.el('summary', '', 'Teknik ayrıntı'));
+        tech.appendChild(SpeS.el('pre', '', v.detail));
+        reply.appendChild(tech);
+      }
       var acts = SpeS.el('div', 'actions');
-      if (v.kind === 'err') acts.appendChild(SpeS.button('Devam taslağı hazırla', function () { prepareResume(v.id); }));
+      // Host devam taslağını yalnız kesilmiş (interrupted) yanıt için verir; başarısız istek yeniden yazılır.
+      var again = v.kind === 'err' ? SpeS.requestBefore(msgs, m.id) : '';
+      if (again) acts.appendChild(SpeS.button('Yeniden dene', function () { $('#draft').value = again; $('#draft').focus(); }));
+      if (mstatus === 'interrupted') acts.appendChild(SpeS.button('Devam taslağı hazırla', function () { prepareResume(v.id); }));
       // Kesilen son yanıt: aynı turu sürdür (chat_continue).
       if (m.id === lastId && !st.active && (mstatus === 'cancelled' || mstatus === 'interrupted')) acts.appendChild(SpeS.button('Devam et', resume, 'accent'));
       (SpeS.alertActions ? SpeS.alertActions(meta.security_alert) : []).forEach(function (a) {
@@ -252,7 +291,7 @@ JAVASCRIPT = r"""
       if (acts.firstChild) reply.appendChild(acts);
       box.appendChild(reply);
     });
-    if (near || st.pinned) thread.scrollTop = thread.scrollHeight;
+    if (st.follow || st.pinned) toBottom(); else { thread.scrollTop = keep; st.lastTop = thread.scrollTop; }
     st.pinned = false;
   }
   function emptyState() {
@@ -583,6 +622,7 @@ JAVASCRIPT = r"""
       SpeS.call('chat_set_agent', [c.id, $('#recipient').value], { write: true, reread: readAll }).then(function (r) { if (!r.ok) notice(r.error, true); });
     });
     $('#perm').addEventListener('change', function () { savePermission(conv(), $('#perm').value); });
+    $('#thread').addEventListener('scroll', trackScroll, { passive: true });
     var draft = $('#draft');
     draft.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
     draft.addEventListener('input', function () { draft.style.height = 'auto'; draft.style.height = Math.min(draft.scrollHeight, window.innerHeight * 0.3) + 'px'; });
