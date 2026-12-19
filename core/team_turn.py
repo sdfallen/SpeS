@@ -172,16 +172,22 @@ class TeamTurnMixin:
         """Run one agent into its bubble; planning messages are clamped to ``limit`` sentences."""
         base_meta = {"sender": agent, "agent": agent, "recipient": "all", "collaboration": True,
                      "team": True, "team_step": step, "persona": persona_name(agent)}
-        if agent == "antigravity":
-            text = self._execute_antigravity_bubble(
-                cid, msg_id, prompt, project_id, write, confirm_write, use_session=False,
-                base_meta=base_meta, full_access=full_access, tool_less=tool_less,
-                project_scope=project_scope, web=web)
-        else:
-            text = self._execute_codex_bubble(
-                cid, msg_id, prompt, project_id, write, confirm_write, use_session=False,
-                base_meta=base_meta, full_access=full_access, agent=agent, tool_less=tool_less,
-                project_scope=project_scope, web=web)
+        try:
+            if agent == "antigravity":
+                text = self._execute_antigravity_bubble(
+                    cid, msg_id, prompt, project_id, write, confirm_write, use_session=False,
+                    base_meta=base_meta, full_access=full_access, tool_less=tool_less,
+                    project_scope=project_scope, web=web)
+            else:
+                text = self._execute_codex_bubble(
+                    cid, msg_id, prompt, project_id, write, confirm_write, use_session=False,
+                    base_meta=base_meta, full_access=full_access, agent=agent, tool_less=tool_less,
+                    project_scope=project_scope, web=web)
+        except Exception as exc:
+            # 19 Dec: an agent that could not even start (e.g. Eos refusing its effort) left its
+            # bubble "starting" while the turn went on; the chat counted its time forever.
+            self._team_failed(cid, msg_id, agent, exc)
+            raise
         if text and "spes-kartlar" in text:
             from core.result_cards import extract_cards
             text, _cards = extract_cards(text)  # the cards were stored when the reply was published
@@ -287,13 +293,13 @@ class TeamTurnMixin:
         def speak(agent, msg_id, extra=""):
             """One of several speakers: its failure is shown in its bubble, the rest still answer."""
             try:
-                text, error = say(agent, msg_id, extra), None
-            except Exception as exc:
+                text = say(agent, msg_id, extra)
+            except Exception:
                 if not others:
                     raise  # the only speaker: the turn itself fails, as before
-                text, error = "", exc
+                return ""  # _team_say already said so in the bubble
             if not text:
-                self._team_failed(cid, msg_id, agent, error)
+                self._team_failed(cid, msg_id, agent, None)
             return text
 
         self._set_turn_progress(f"{persona_name(lead)} yazıyor…", current_msg_id=first_msg_id)

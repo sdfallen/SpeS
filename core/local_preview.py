@@ -199,14 +199,24 @@ SHOT_RULE = (
     "durma, nedenini bir cümleyle yaz.\n")
 
 
+def _walks(first, base):
+    for top in (*first, base):
+        yield from os.walk(top)
+
+
 def changed_since(root, since, *, limit: int = SCAN_LIMIT) -> list[tuple[str, float]]:
     """Visible project files written after ``since``, newest first. A bounded read-only walk."""
     base = Path(root).resolve(strict=True)
     found, seen = [], 0
-    for folder, dirs, files in os.walk(base):
+    # The agents' own screenshots are read first: in a big project (a game engine's thousands of
+    # assets) the bounded walk ended before it reached spes-goruntu/ (19 Dec review).
+    shots = base / SHOT_DIR
+    first = [shots] if shots.is_dir() and not _is_link(shots) else []
+    for folder, dirs, files in _walks(first, base):
         cur = Path(folder)
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d.lower() not in SKIP_DIRS
-                         and not SECRET_NAME.match(d) and not _is_link(cur / d))
+                         and not SECRET_NAME.match(d) and not _is_link(cur / d)
+                         and not (cur == base and first and d.lower() == SHOT_DIR))
         for name in files:
             seen += 1
             if seen > limit:
