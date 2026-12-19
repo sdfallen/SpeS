@@ -8,7 +8,7 @@ APP_CSS = r'''
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);background:var(--bg);color:var(--ink);
+body{margin:0;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);background:var(--ground,var(--bg));color:var(--ink);
   font:15px/1.55 var(--font-ui);-webkit-font-smoothing:antialiased;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;padding:0}
@@ -19,7 +19,7 @@ h1,h2,h3,p{margin:0}
 .mark{flex:none}
 
 /* ---- kenar çubuğu ---- */
-#side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s3);min-height:0}
+#side{background:var(--side-ground,var(--side));border-right:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s3);min-height:0}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 8px 4px;font:600 20px/1 var(--font-title);letter-spacing:-.01em}
 #newBtn{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-weight:500;transition:border-color var(--t-fast)}
 #newBtn:hover{border-color:var(--accent)}
@@ -274,7 +274,7 @@ label.check input{width:16px;height:16px;accent-color:var(--accent);margin:0}
 @media (max-width:860px){
   body{grid-template-columns:minmax(0,1fr)}
   #side{display:none}
-  body.side-open #side{display:flex;position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:25;box-shadow:var(--shadow)}
+  body.side-open #side{display:flex;position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:25;box-shadow:var(--shadow);background:var(--side)}
   #menuBtn{display:grid!important}
   #bar{padding-left:10px}
   #title{max-width:40%}

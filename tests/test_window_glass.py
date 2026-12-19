@@ -94,11 +94,12 @@ class WiringTests(unittest.TestCase):
         self.assertIn("except Exception", turn_on)
 
     def test_page_thins_its_ground_only_when_marked(self):
-        # Kâğıt opaktır: cam açık olsa da sayfa zemini incelmez (tasarım belgesi kararı).
+        # 19 Ara (Ali: "Cam efekti olabilir aslında"): Kâğıt'ın zemini yalnız işaretlenince incelir;
+        # işaret yokken sayfa opaktır. Ayrıntılar: tests/test_kagit_glass.py.
         from ui.app.document import build_document
         html = build_document()
-        self.assertNotIn("data-desktop-glass", html)
-        self.assertNotIn("transparent)", html.split("</style>")[0].split("body{")[1].split("}")[0])
+        self.assertNotIn("data-desktop-glass=", html.split("<head>")[0])
+        self.assertIn('html[data-desktop-glass="on"]{--ground:rgba(', html)
         self.assertEqual(wg.MARK_PAGE_JS, "document.documentElement.dataset.desktopGlass = 'on';")
 
     def test_form_gets_a_black_ground_on_its_own_thread(self):

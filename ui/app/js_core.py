@@ -376,6 +376,11 @@ JAVASCRIPT = r"""
     document.documentElement.dataset.theme = theme === 'light' || theme === 'dark' ? theme : 'system';
   }
   SpeS.applyTheme = applyTheme;
+  // Masaüstü camı açıksa (Windows kabul etti) pencerenin cam tonu yeni görünüme göre yenilenir.
+  SpeS.refreshGlass = function () {
+    if (document.documentElement.dataset.desktopGlass !== 'on') return Promise.resolve(null);
+    return SpeS.call('refresh_window_glass', []);
+  };
   var maximized = false;
   function windowCommand(name) {
     if (name === 'toggle_maximize') {
@@ -424,6 +429,9 @@ JAVASCRIPT = r"""
   // ---- açılış ----
   function boot() {
     applyTheme(document.documentElement.dataset.theme || 'system');
+    // Windows açık/koyu değişirse sayfa CSS ile kendisi geçer; cam tonu da ona uysun.
+    var scheme = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)');
+    if (scheme && typeof scheme.addEventListener === 'function') scheme.addEventListener('change', function () { SpeS.refreshGlass(); });
     $('#searchBtn').addEventListener('click', openPalette);
     $('#settingsBtn').addEventListener('click', function () { SpeS.route('team'); });
     $('#back').addEventListener('click', function () { SpeS.route('chat'); });

@@ -1,7 +1,8 @@
 """Kâğıt tasarım değişkenleri: renk, yazı, ölçü, hareket.
 
 Tasarım: docs/superpowers/specs/2026-12-18-kagit-ui-design.md. Varsayılan Windows temasına uyar
-(``data-theme="system"``); koyu eş ``html[data-theme="dark"]``. Yazı tipleri Windows'un kendi yazı tipleridir.
+(``data-theme="system"``); koyu eş ``html[data-theme="dark"]``. Masaüstü camı açıkken yalnız zemin
+(``--ground``) ve kenar çubuğu (``--side-ground``) hafif saydamlaşır. Yazı tipleri Windows'un kendi yazı tipleridir.
 """
 
 _DARK = r'''
@@ -14,6 +15,19 @@ _DARK = r'''
 '''
 # Koyu eş: elle seçilince ya da sistem modunda Windows koyuyken (betik beklemeden).
 _DARK_RULES = 'html[data-theme="dark"]{' + _DARK + '}\n@media (prefers-color-scheme:dark){html[data-theme="system"]{' + _DARK + '}}\n'
+
+# Hafif buzlu cam (19 Ara, Ali: "Çok düz ya" → "Cam efekti olabilir aslında"). Yalnız Windows camı
+# kabul edince (gui: data-desktop-glass="on") zemin ve kenar çubuğu biraz saydamlaşır; masaüstü
+# arkada belli belirsiz görünür. Kartlar, balonlar ve yazı alanları opak kalır (okunaklılık).
+_GLASS_DARK = '--ground:rgba(26,24,21,.82);--side-ground:rgba(21,19,16,.74);'
+_GLASS_RULES = (
+    'html[data-desktop-glass="on"]{--ground:rgba(246,241,231,.8);--side-ground:rgba(239,232,218,.72);}\n'
+    'html[data-desktop-glass="on"][data-theme="dark"]{' + _GLASS_DARK + '}\n'
+    '@media (prefers-color-scheme:dark){html[data-desktop-glass="on"][data-theme="system"]{' + _GLASS_DARK + '}}\n'
+    # Windows'ta "saydamlığı azalt" ya da erişilebilirlik tercihi: zemin yeniden dolu.
+    '@media (prefers-reduced-transparency:reduce){html[data-desktop-glass="on"][data-theme]'
+    '{--ground:var(--bg);--side-ground:var(--side);}}\n'
+)
 
 TOKENS_CSS = r'''
 :root{
@@ -31,5 +45,5 @@ TOKENS_CSS = r'''
   --t-fast:120ms;--t:180ms;--ease:cubic-bezier(.2,.7,.2,1);
   color-scheme:light;
 }
-''' + _DARK_RULES + r'''
+''' + _DARK_RULES + _GLASS_RULES + r'''
 '''
