@@ -7,6 +7,7 @@ tool writes, executes, or reaches the network.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 import fnmatch
 import json
 import os
@@ -16,7 +17,8 @@ import sys
 
 MAX_READ_LINES = 400
 MAX_LINE_CHARS = 2000
-MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_FILE_BYTES = 100 * 1024 * 1024  # project_read: streamed line by line, never held whole (user, 20 Dec)
+MAX_SEARCH_FILE_BYTES = 2 * 1024 * 1024  # project_search opens every file, so it stays small
 MAX_LIST = 500
 MAX_HITS = 100
 MAX_SEARCH_FILES = 20000
@@ -204,7 +206,8 @@ class ProjectReader:
             return False
         return not self._hidden([p for p in re.split(r"[\\/]+", relative) if p])
 
-    def _read_verified(self, path):
+    @contextmanager
+    def _open_verified(self, path, limit):
         """Open first, then prove the OPENED object lives under the root (no check/use race).
 
         The CRT opens without delete sharing, so the file and its folders cannot
@@ -217,10 +220,10 @@ class ProjectReader:
             real = _final_path(fd) or os.path.realpath(str(path))
             if not self._inside(real):
                 raise ValueError("Path is outside the project")
-            if info.st_size > MAX_FILE_BYTES:
+            if info.st_size > limit:
                 raise ValueError("File is too large to read here")
             with os.fdopen(os.dup(fd), "rb") as handle:
-                return handle.read(MAX_FILE_BYTES + 1)
+                yield handle
         finally:
             os.close(fd)
 
@@ -246,20 +249,49 @@ class ProjectReader:
                 break
         return "\n".join(entries) or "(empty folder)"
 
+    @staticmethod
+    def _line_offset(handle, start):
+        """(byte offset of line ``start`` or None, newline count, size), read block by block."""
+        handle.seek(0)
+        offset, newlines, size = (0 if start == 1 else None), 0, 0
+        while block := handle.read(1 << 20):
+            found = block.count(b"\n")
+            if offset is None and newlines + found >= start - 1:
+                pos = -1
+                for _ in range(start - 1 - newlines):
+                    pos = block.index(b"\n", pos + 1)
+                offset = size + pos + 1
+            newlines += found
+            size += len(block)
+        return offset, newlines, size
+
     def read(self, path, start_line=1, max_lines=MAX_READ_LINES):
         target = self.resolve(path)
         if not target.is_file():
             raise FileNotFoundError("Not a file")
-        data = self._read_verified(target)
-        if b"\0" in data[:8192]:
-            raise ValueError("Binary file")
-        lines = data.decode("utf-8", errors="replace").splitlines()
         start = max(1, int(start_line or 1))
         count = max(1, min(int(max_lines or MAX_READ_LINES), MAX_READ_LINES))
-        chunk = lines[start - 1:start - 1 + count]
-        body = "\n".join(f"{start + i}: {line[:MAX_LINE_CHARS]}" for i, line in enumerate(chunk))
-        more = start - 1 + count < len(lines)
-        return f"{target.relative_to(self.root).as_posix()} ({len(lines)} lines)\n{body}" + (
+        chunk, total = [], 0
+        with self._open_verified(target, MAX_FILE_BYTES) as handle:
+            if b"\0" in handle.read(8192):
+                raise ValueError("Binary file")
+            at, newlines, size = self._line_offset(handle, start)
+            if at is not None:
+                handle.seek(at)
+                for number in range(start, start + count):
+                    # Bounded pieces: one huge line (minified data) is cut, not loaded.
+                    piece = raw = handle.readline(MAX_LINE_CHARS * 4 + 2)
+                    if not raw:
+                        break
+                    while raw and not raw.endswith(b"\n"):
+                        raw = handle.readline(65536)
+                    text = piece.decode("utf-8", errors="replace").rstrip("\r\n")
+                    chunk.append(f"{number}: {text[:MAX_LINE_CHARS]}")
+            handle.seek(max(0, size - 1))
+            total = newlines + (1 if size and handle.read(1) != b"\n" else 0)
+        body = "\n".join(chunk)
+        more = start - 1 + count < total
+        return f"{target.relative_to(self.root).as_posix()} ({total} lines)\n{body}" + (
             f"\n… continue with start_line={start + count}" if more else "")
 
     def search(self, query, path="", glob=None):
@@ -292,7 +324,8 @@ class ProjectReader:
                 try:
                     if _is_link(file_path):
                         continue
-                    data = self._read_verified(file_path)
+                    with self._open_verified(file_path, MAX_SEARCH_FILE_BYTES) as handle:
+                        data = handle.read(MAX_SEARCH_FILE_BYTES + 1)
                 except (OSError, ValueError):
                     continue
                 if b"\0" in data[:8192]:
