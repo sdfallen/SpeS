@@ -1065,6 +1065,10 @@ class Api:
         """What the work panel opens after a build (live page or best file)."""
         return ipc_send("panel_result", {"conversation_id": conversation_id})
 
+    def panel_live(self, conversation_id: str = "") -> dict:
+        """Files and pictures the running job has just written (shown under the chat)."""
+        return ipc_send("panel_live", {"conversation_id": conversation_id})
+
     def panel_read(self, conversation_id: str, scope: str, path: str, batch: str = "") -> dict:
         """One result file or attachment for the panel viewer (host-listed files only)."""
         return ipc_send("panel_read", {"conversation_id": conversation_id, "scope": scope, "path": path,

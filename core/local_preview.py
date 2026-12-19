@@ -188,6 +188,40 @@ class PreviewServers:
             server.server_close()
 
 
+SHOT_DIR = "spes-goruntu"
+SKIP_DIRS = {"node_modules", "__pycache__", "venv", "env", "site-packages"}
+SCAN_LIMIT = 6000
+SHOT_RULE = (
+    "\nGÖRÜNTÜ: Görünen bir şey (oyun, web sayfası, arayüz) yapıyorsan önce kısa sürede çalışan bir ilk sürüm çıkar, "
+    f"sonra ekran görüntüsünü proje klasöründe {SHOT_DIR}/ içine 01.png, 02.png… adıyla kaydet ve her önemli adımda "
+    "yenisini ekle; SpeS bunları kullanıcıya iş sürerken gösterir. Web için Chrome ya da Edge'in --headless=new "
+    "--screenshot seçeneği kullanılabilir. Kendi açtığın pencere ve sunucuyu kapat. Görüntü alınamıyorsa üstünde "
+    "durma, nedenini bir cümleyle yaz.\n")
+
+
+def changed_since(root, since, *, limit: int = SCAN_LIMIT) -> list[tuple[str, float]]:
+    """Visible project files written after ``since``, newest first. A bounded read-only walk."""
+    base = Path(root).resolve(strict=True)
+    found, seen = [], 0
+    for folder, dirs, files in os.walk(base):
+        cur = Path(folder)
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d.lower() not in SKIP_DIRS
+                         and not SECRET_NAME.match(d) and not _is_link(cur / d))
+        for name in files:
+            seen += 1
+            if seen > limit:
+                return sorted(found, key=lambda f: -f[1])
+            if name.startswith(".") or SECRET_NAME.match(name) or _is_link(cur / name):
+                continue
+            try:
+                at = (cur / name).stat().st_mtime
+            except OSError:
+                continue
+            if at >= since:
+                found.append(((cur / name).relative_to(base).as_posix(), at))
+    return sorted(found, key=lambda f: -f[1])
+
+
 def best_preview_file(files) -> str | None:
     """Which changed file the panel opens first: a page, then a document, an image, code."""
     names = [str(f).replace("\\", "/") for f in files or []]

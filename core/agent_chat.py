@@ -881,6 +881,20 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         return {"project": project_files[:200], "attachments": attachments[-50:],
                 "project_name": root.name if root else ""}
 
+    def panel_live(self, cid):
+        """What changed on disk since the user's last request, while the agents still work (19 Dec).
+
+        Read by SpeS itself from the project folder: a display hint, never evidence of who wrote it.
+        """
+        from core.local_preview import IMAGE_SUFFIXES, SHOT_DIR, changed_since
+        conv = self.store.get(cid)
+        asked = [m.get("timestamp") or 0 for m in conv.get("messages", []) if m.get("role") == "user"]
+        root = self._project_root(conv) if asked and conv.get("project_id") else None
+        changed = changed_since(root, asked[-1]) if root else []
+        images = [{"path": rel, "at": at} for rel, at in changed if Path(rel).suffix.lower() in IMAGE_SUFFIXES]
+        shots = [i for i in images if i["path"].startswith(SHOT_DIR + "/")]
+        return {"count": len(changed), "files": [rel for rel, _ in changed[:6]], "images": (shots or images)[:3]}
+
     def panel_result(self, cid):
         """The panel's first view after a build: a live page for HTML, else the best file."""
         from urllib.parse import quote
@@ -908,6 +922,10 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         if scope == "project":
             if rel not in files["project"]:
                 raise PermissionError("Bu dosya bu sohbetin sonuçlarında yok")
+            return read_for_panel(self._project_root(self.store.get(cid)), rel)
+        if scope == "live":
+            if rel not in [i["path"] for i in self.panel_live(cid)["images"]]:
+                raise PermissionError("Bu görüntü bu işin yeni dosyalarında yok")
             return read_for_panel(self._project_root(self.store.get(cid)), rel)
         if scope == "attachment":
             folder = self.attachments.root / re.sub(r"[^A-Za-z0-9_-]", "", cid)[:40] / str(batch)

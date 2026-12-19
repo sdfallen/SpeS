@@ -22,6 +22,7 @@ import re
 import threading
 
 from core.agent_character import PERSONAS, character_instruction
+from core.local_preview import SHOT_RULE
 
 TEAM = ("claude", "codex", "antigravity")
 LEAD = "claude"
@@ -443,6 +444,7 @@ class TeamTurnMixin:
         build_prompt = header(lead) + (
             "Görevin: ekibin kararına göre işi şimdi sen yap; tek yazıcı sensin. Gerekli testleri çalıştır. "
             "Bitince en fazla 5 cümleyle ne yaptığını ve kanıtını (test sonucu, dosyalar) yaz.\n"
+            + (SHOT_RULE if write and full_access else "")
             + user_block + f"\n--- EKİP KARARI ---\n{transcript}\n")
         jobs = {lead: lambda: self._team_say(cid, build_id, lead, build_prompt, project_id, step=4, limit=0,
                                              tool_less=False, write=write, confirm_write=confirm_write,

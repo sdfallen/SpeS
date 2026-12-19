@@ -42,7 +42,7 @@ SHELL_MARKUP = f"""<body>
     <div class="window"><button type="button" data-win="minimize" aria-label="Küçült">&#8211;</button><button type="button" data-win="toggle_maximize" aria-label="Büyüt veya geri yükle">&#9633;</button><button type="button" data-win="close" aria-label="Kapat">&#215;</button></div>
   </header>
   <main id="conv">
-    <section id="thread" aria-label="Mesajlar"><div class="col" id="messages" aria-live="polite"></div></section>
+    <section id="thread" aria-label="Mesajlar"><div class="col" id="messages" aria-live="polite"></div><div class="col shot" id="shot" hidden></div></section>
     <div>
       <div id="docks"></div>
       <div class="composer">
