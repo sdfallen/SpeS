@@ -1875,6 +1875,10 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                     if prev.get("message_id") == current_msg_id and prev.get("activity_steps"):
                         # A retry or a new stage of the same reply keeps the steps already shown (debug 14 Dec).
                         progress[agent]["activity_steps"] = prev["activity_steps"]
+                        # Its running step stays the current line, not a finished one (19 Dec review).
+                        for key in ("activity_step_live", "activity_now"):
+                            if key in prev:
+                                progress[agent][key] = prev[key]
                 if current_msg_id:
                     turn["message_id"] = current_msg_id
                     for key in ("message_ids", "all_message_ids"):
@@ -1945,6 +1949,10 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 if (steps and entry.get('message_id') == msg_id
                         and metadata.get('status') in {'completed', 'failed', 'partial', 'cancelled'}):
                     # Display only: the finished reply keeps its step card. Never evidence.
+                    # A step still running when the reply failed or stopped did not finish: it is
+                    # not listed with a tick in its past tense (19 Dec review).
+                    if entry.get('activity_step_live') and metadata.get('status') != 'completed':
+                        steps = steps[:-1]
                     metadata['steps'] = [{'text': s['done'], 'kind': s.get('kind', 'tool'), 'at': s.get('at')}
                                          for s in steps[-STEP_CARD_LIMIT:]]
                 self.store.update_message_content(cid, msg_id, content, metadata=metadata)
