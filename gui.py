@@ -22,7 +22,7 @@ from core.application_services import (ServicesClosed,
     CONFIRMED, FAILED, PENDING, ApplicationServices, ServicesClosed, overall_status)
 from core.local_ipc import request_token, server_port
 from core.preview_url import PreviewUrlError, frame_policy, normalize_preview_url
-from core.ui_preferences import apply_to_document, load_ui_preferences, save_ui_preference, window_background
+from core.ui_preferences import apply_to_document, load_ui_preferences, save_ui_preference, window_background, window_is_dark
 from core.ui_window import full_window_rect, initial_geometry, maximized_window_rect
 from ui.app.document import build_document
 
@@ -1268,6 +1268,14 @@ class Api:
         """Theme and crystal accent; survives restarts unlike the private WebView profile."""
         return {"status": "ok", "data": load_ui_preferences()}
 
+    def refresh_window_glass(self) -> dict:
+        """Kâğıt görünümü değişince camın tonunu yeniler; yalnız görünüm, iş/izin verisi yok."""
+        refresh = getattr(self, "_glass_refresh", None)
+        try:
+            return {"status": "ok", "data": bool(refresh and refresh())}
+        except Exception:  # looks only: the window simply keeps its current tint
+            return {"status": "ok", "data": False}
+
     def ui_set_preference(self, key: str, value: str) -> dict:
         try:
             return {"status": "ok", "data": save_ui_preference(key, value)}
@@ -1540,6 +1548,7 @@ class SpeSUI:
         )
         if self._desktop_glass:
             self._window.events.loaded += self._turn_on_desktop_glass
+            self._api._glass_refresh = self._refresh_desktop_glass
         # Fires on ANY close path (our button, Alt+F4,
         # taskbar "Close window", etc.) — not just the
         # custom close button's JS call.
@@ -1550,12 +1559,19 @@ class SpeSUI:
         """Windows blurs the desktop behind the window; only then does the page thin its background."""
         from core.window_glass import MARK_PAGE_JS, enable_on_form
         try:
-            dark = load_ui_preferences()["theme"] != "light"
+            # 19 Dec: the tint follows Kâğıt's appearance (light/dark/Windows), not the old "theme" key,
+            # so light Kâğıt no longer sits on dark glass with a dark title bar.
+            dark = window_is_dark()
             if enable_on_form(self._window.native, dark):
                 self._window.evaluate_js(MARK_PAGE_JS)
         except Exception as exc:  # looks only: the window simply stays as it was
             import logging
             logging.getLogger(__name__).warning("Desktop glass unavailable: %s", exc)
+
+    def _refresh_desktop_glass(self) -> bool:
+        """Appearance or Windows theme changed while open: ask Windows again with the new tint."""
+        from core.window_glass import enable_on_form
+        return enable_on_form(self._window.native, window_is_dark())
 
     def run(self):
         from core.branding import application_icon

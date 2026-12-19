@@ -53,8 +53,12 @@ def windows_prefers_dark() -> bool:
         return False
 
 
+def window_is_dark(path=None) -> bool:
+    """Kâğıt koyu mu çiziliyor: görünüm tercihi, sistem modunda Windows teması. Eski "theme" okunmaz."""
+    appearance = load_ui_preferences(path)["appearance"]
+    return appearance == "dark" or (appearance == "system" and windows_prefers_dark())
+
+
 def window_background(path=None) -> str:
     """İlk boyamadan önceki pencere rengi; sistem modunda Windows temasına göre (Kâğıt zemini)."""
-    appearance = load_ui_preferences(path)["appearance"]
-    dark = appearance == "dark" or (appearance == "system" and windows_prefers_dark())
-    return "#1a1815" if dark else "#f6f1e7"
+    return "#1a1815" if window_is_dark(path) else "#f6f1e7"

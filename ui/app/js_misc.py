@@ -236,7 +236,7 @@ JAVASCRIPT = r"""
     });
     theme.addEventListener('change', function () {
       SpeS.applyTheme(theme.value);
-      write('ui_set_preference', ['appearance', theme.value], 'Görünüm kaydedildi.').then(readSettings);
+      write('ui_set_preference', ['appearance', theme.value], 'Görünüm kaydedildi.').then(function () { SpeS.refreshGlass(); readSettings(); });
     });
     var detail = SpeS.el('select');
     detail.setAttribute('aria-label', 'Yanıt ayrıntısı');

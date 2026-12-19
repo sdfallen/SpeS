@@ -1,7 +1,7 @@
 """SpeS dokümanı: baş, Kâğıt değişkenleri, stiller, gövde ve tek betik.
 
-Uzak kaynak yok; yazı tipleri Windows'un kendi yazı tipleridir. Kâğıt opaktır: masaüstü
-camı açık olsa da sayfa zemini incelmez (tasarım belgesindeki karar).
+Uzak kaynak yok; yazı tipleri Windows'un kendi yazı tipleridir. Masaüstü camı açıkken (Windows
+kabul edince) zemin ve kenar çubuğu hafif saydamlaşır; kartlar ve yazı alanları opak kalır (19 Ara).
 """
 from ui.app.app_js import SCRIPT_DOCUMENT
 from ui.app.shell import SHELL_MARKUP
