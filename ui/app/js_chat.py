@@ -18,7 +18,7 @@ JAVASCRIPT = r"""
   var LEVELS = [['read-only', 'Salt okuma'], ['project', 'Proje'], ['full', 'Tam Yetki']];
   var JOB_LABEL = { running: 'Sürüyor', paused: 'Duraklatıldı', needs_user: 'Kararın gerekiyor', waiting_limit: 'Limit bekliyor',
                     done: 'Bitti', stopped: 'Durduruldu', failed: 'Hata', expired: 'Süresi doldu' };
-  var MAX_SHOWN = 200;
+  var MAX_SHOWN = 200, LIVE_SHOWN = 5;
 
   SpeS.messageView = function (m) {
     m = m || {};
@@ -38,6 +38,21 @@ JAVASCRIPT = r"""
              name: user ? 'Sen' : (SENDERS[sender] || sender),
              text: m.content ? (parts.length > 1 ? parts[0].trim() : parts[0]) : (status === 'running' || status === 'starting' ? '…' : ''),
              detail: parts.slice(1).join('\n').trim() };
+  };
+  // Ajanın canlı adımları (chat_poll agent_progress): biten adımlar, şu anki satır, geçen süre.
+  // Yalnız gösterimdir; kanıt ya da başarı iddiası değildir.
+  SpeS.liveView = function (entry, startedAt, now) {
+    entry = entry || {};
+    var steps = Array.isArray(entry.activity_steps) ? entry.activity_steps : [];
+    var done = entry.activity_step_live ? steps.slice(0, -1) : steps;
+    var secs = startedAt ? Math.max(0, Math.floor(now - startedAt)) : 0;
+    return { done: done.map(function (s) { return { text: String(s.done || ''), at: s.at || 0 }; }),
+             now: String(entry.activity_now || entry.step || 'Başlıyor…').replace(/\.\.\.$/, '…'),
+             time: Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2) };
+  };
+  // "Dur" yazan kullanıcı durdurmak ister; ekibe talimat olarak gitmez.
+  SpeS.isStopText = function (text) {
+    return /^(dur|durun|durdur|durdurun|stop|iptal)[\s.!]*$/i.test(String(text || '').trim());
   };
   // Sohbet en altı izlesin mi? Yukarı her hareket izlemeyi hemen bırakır; yalnız en alta dönünce yeniden başlar.
   SpeS.followBottom = function (follow, lastTop, top, gap) {
@@ -120,6 +135,12 @@ JAVASCRIPT = r"""
     });
   }
   function readStatus() { return readAll(); }
+  // Çalışan tur açık konuşmanın mı? Başka konuşmadayken iş arkada sürer, gezinme serbesttir.
+  function here() { return !!st.active && (!st.turnCid || st.turnCid === conv().id); }
+  function turnTitle() {
+    var c = list().filter(function (x) { return x.id === st.turnCid; })[0];
+    return c && c.title || 'Başka bir konuşma';
+  }
 
   // ---- kenar çubuğu ----
   function renderSide() {
@@ -134,6 +155,7 @@ JAVASCRIPT = r"""
       g[1].forEach(function (c) {
         var row = SpeS.el('div', 'conv');
         if (c.id === cid) row.setAttribute('aria-current', 'true');
+        if (st.active && c.id === st.turnCid) { var dot = SpeS.el('i', 'run'); dot.title = 'Ajanlar burada çalışıyor'; row.appendChild(dot); }
         var open = SpeS.button((c.title || 'Sohbet') + (c.free ? ' · ücretsiz' : ''), function () { openConversation(c.id); }, 'open');
         open.title = c.title || '';
         var more = SpeS.button('⋯', function () { convMenu(c); }, 'more');
@@ -161,8 +183,8 @@ JAVASCRIPT = r"""
       f.title = m.name + (m.leader ? ' · lider' : '') + ' · ' + m.state;
       faces.appendChild(f);
     });
-    var working = model.members.filter(function (m) { return m.busy; }).length;
-    $('#teamText').textContent = model.leader === null ? 'Lider seç' : working ? working + ' ajan çalışıyor' : 'Ekip hazır';
+    var live = st.live || {}, working = model.members.filter(function (m) { return m.busy || (live[m.agent] && live[m.agent].status === 'running'); }).length;
+    $('#teamText').textContent = model.leader === null ? 'Lider seç' : working ? working + ' ajan çalışıyor' : st.active ? 'Ekip çalışıyor' : 'Ekip hazır';
     var items = SpeS.pendingItems(status(), st.natural, c.id).filter(function (x) { return !x.here; });
     $('#alerts').hidden = !items.length;
     $('#alertCount').textContent = String(items.length);
@@ -233,6 +255,36 @@ JAVASCRIPT = r"""
     st.lastTop = top;
   }
   function toBottom() { var t = $('#thread'); t.scrollTop = t.scrollHeight; st.lastTop = t.scrollTop; st.follow = true; }
+  function stepList(steps) {
+    var ul = SpeS.el('ul', 'did');
+    steps.forEach(function (s) {
+      var li = SpeS.el('li', '', s.text);
+      if (s.at) li.appendChild(SpeS.el('small', '', new Date(s.at * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  // Yalnız canlı bölüm yenilenir; sohbet yeniden çizilmez (kaydırma ve seçim bozulmaz).
+  function renderLive() {
+    document.querySelectorAll('#messages .live').forEach(function (slot) {
+      var entry = null, live = st.live || {};
+      Object.keys(live).forEach(function (a) { if (String(live[a].message_id) === slot.dataset.id) entry = live[a]; });
+      var v = SpeS.liveView(entry, Number(slot.dataset.at), Date.now() / 1000);
+      SpeS.clear(slot);
+      var early = v.done.length - LIVE_SHOWN;
+      if (early > 0) slot.appendChild(SpeS.el('p', 'muted', early + ' önceki adım'));
+      if (v.done.length) slot.appendChild(stepList(v.done.slice(-LIVE_SHOWN)));
+      var line = SpeS.el('div', 'doing');
+      line.appendChild(SpeS.el('i')); line.appendChild(SpeS.el('span', '', v.now)); line.appendChild(SpeS.el('small', '', 'toplam ' + v.time));
+      slot.appendChild(line);
+    });
+  }
+  // Alt satır: yukarı kaydırılmışken de kimin ne yaptığı görünsün.
+  SpeS.liveNote = function (live) {
+    return Object.keys(live || {}).filter(function (a) { return live[a].status === 'running'; }).map(function (a) {
+      return SpeS.agentName(a) + ': ' + SpeS.liveView(live[a], 0, 0).now;
+    }).join(' · ');
+  };
   function renderMessages() {
     var box = $('#messages'), thread = $('#thread');
     trackScroll();
@@ -240,8 +292,8 @@ JAVASCRIPT = r"""
     if (!msgs.length) { st.drawn = ''; SpeS.clear(box).appendChild(emptyState()); return; }
     var shown = msgs.slice(-MAX_SHOWN), lastId = shown.length ? shown[shown.length - 1].id : '';
     // Değişmeyen sohbet yeniden çizilmez: kaydırma, metin seçimi ve açık katlar bozulmaz.
-    var key = JSON.stringify([conv().id, !!st.active, shown]);
-    if (key === st.drawn) { if (st.pinned) { toBottom(); st.pinned = false; } return; }
+    var key = JSON.stringify([conv().id, here(), shown]);
+    if (key === st.drawn) { renderLive(); if (st.pinned || st.follow) toBottom(); st.pinned = false; return; }
     st.drawn = key;
     var open = {}, keep = thread.scrollTop;
     box.querySelectorAll('details[open]').forEach(function (d) { open[d.dataset.key] = 1; });
@@ -260,7 +312,17 @@ JAVASCRIPT = r"""
       var reply = SpeS.el('div', 'reply' + (v.kind === 'err' ? ' err' : ''));
       var who = SpeS.el('div', 'who'); who.appendChild(SpeS.el('i')); who.appendChild(document.createTextNode(v.name));
       reply.appendChild(who);
-      reply.appendChild(SpeS.el('div', 'body' + (v.text === '…' ? ' typing' : ''), v.text === '…' ? 'Yazıyor…' : (v.text || 'Yanıt yok.')));
+      var busy = mstatus === 'running' || mstatus === 'starting';
+      if (v.text !== '…') reply.appendChild(SpeS.el('div', 'body', v.text || 'Yanıt yok.'));
+      if (busy) {
+        var slot = SpeS.el('div', 'live'); slot.dataset.id = v.id; slot.dataset.at = m.created_at || m.timestamp || 0;
+        reply.appendChild(slot);
+      } else if (Array.isArray(meta.steps) && meta.steps.length) {
+        var did = SpeS.el('details', 'fold'), dk = v.id + ':steps'; did.dataset.key = dk; did.open = !!open[dk];
+        did.appendChild(SpeS.el('summary', '', meta.steps.length + ' adımda yaptı'));
+        did.appendChild(stepList(meta.steps));
+        reply.appendChild(did);
+      }
       if (v.detail) {
         var tech = SpeS.el('details', 'fold'); tech.dataset.key = v.id; tech.open = !!open[v.id];
         tech.appendChild(SpeS.el('summary', '', 'Teknik ayrıntı'));
@@ -273,7 +335,7 @@ JAVASCRIPT = r"""
       if (again) acts.appendChild(SpeS.button('Yeniden dene', function () { $('#draft').value = again; $('#draft').focus(); }));
       if (mstatus === 'interrupted') acts.appendChild(SpeS.button('Devam taslağı hazırla', function () { prepareResume(v.id); }));
       // Kesilen son yanıt: aynı turu sürdür (chat_continue).
-      if (m.id === lastId && !st.active && (mstatus === 'cancelled' || mstatus === 'interrupted')) acts.appendChild(SpeS.button('Devam et', resume, 'accent'));
+      if (m.id === lastId && !here() && (mstatus === 'cancelled' || mstatus === 'interrupted')) acts.appendChild(SpeS.button('Devam et', resume, 'accent'));
       (SpeS.alertActions ? SpeS.alertActions(meta.security_alert) : []).forEach(function (a) {
         acts.appendChild(SpeS.button(a[1], function () {
           SpeS.confirm(a[1] + '?', [SpeS.field('Uyarı', meta.security_alert.title || meta.security_alert.summary || meta.security_alert.id)], a[1], function () {
@@ -291,6 +353,7 @@ JAVASCRIPT = r"""
       if (acts.firstChild) reply.appendChild(acts);
       box.appendChild(reply);
     });
+    renderLive();
     if (st.follow || st.pinned) toBottom(); else { thread.scrollTop = keep; st.lastTop = thread.scrollTop; }
     st.pinned = false;
   }
@@ -443,6 +506,8 @@ JAVASCRIPT = r"""
     var input = $('#draft'), text = input.value.trim(), c = conv();
     if (!text && st.staged.length) text = 'Eklediğim dosyaları inceleyin.';
     if (!text || st.busy || !c.id) return;
+    if (st.active && SpeS.isStopText(text)) { input.value = ''; SpeS.stopAll(); return; }
+    if (st.active && !here()) { SpeS.toast('“' + turnTitle() + '” hâlâ çalışıyor. Mesajın kutuda duruyor; iş bitince gönder ya da önce Durdur’a bas.'); return; }
     var work = space() === 'work' && !c.free;
     var id = st.draft.idFor(text);
     var done = function (r) {
@@ -454,7 +519,7 @@ JAVASCRIPT = r"""
       var out = r.outcome || {};
       if (out.screen) { SpeS.toast(out.text); SpeS.route(out.screen); return; }
       notice(out.text && !out.send ? out.text : r.duplicate ? 'Bu mesaj zaten iletilmişti.' : '');
-      st.pinned = true; st.active = true; renderBar();
+      st.pinned = true; st.active = true; st.turnCid = c.id; renderBar();
       pollOnce();
     };
     var run = function () {
@@ -528,8 +593,8 @@ JAVASCRIPT = r"""
 
   // ---- konuşma eylemleri ----
   function openConversation(id) {
-    if (st.active) { notice('Yanıt sürerken konuşma değiştirilemez. Önce Durdur.', true); return; }
     SpeS.route('chat');
+    if (id === conv().id) return;
     SpeS.call('chat_select', [id], { write: true, reread: readAll }).then(function (r) {
       if (!r.ok) notice(r.error, true);
       st.messages = null; st.pinned = true;
@@ -537,8 +602,8 @@ JAVASCRIPT = r"""
     });
   }
   function openSpace(target) {
-    if (target === space()) return;
-    if (st.active) { notice('Yanıt sürerken alan değiştirilemez. Önce Durdur.', true); return; }
+    if (target === space()) { SpeS.route('chat'); return; }
+    SpeS.route('chat');
     SpeS.call('chat_open_space', [target], { write: true, reread: readAll }).then(function (r) {
       if (!r.ok) notice('Alan değiştirilemedi: ' + r.error, true);
       st.messages = null; st.pinned = true;
@@ -587,25 +652,72 @@ JAVASCRIPT = r"""
     return SpeS.call('chat_poll', []).then(function (r) {
       if (!r.ok || !r.data) return;
       var d = r.data;
+      var was = st.active ? st.turnCid : '';
+      st.live = d.active ? d.agent_progress || {} : {};
+      st.turnCid = d.active ? d.conversation_id || '' : '';
       if (d.conversation_id && d.conversation_id === conv().id && Array.isArray(d.messages) && d.messages.length) {
         st.messages = d.messages; renderMessages();
       }
       st.active = !!d.active;
+      if (was !== (st.active ? st.turnCid : '')) renderSide();
       st.receipt = d.stop_receipt || null;
       var meta = d.metadata || {};
       st.progress = d.queued_instructions ? d.queued_instructions + ' ek talimat sırada…'
         : meta.progress_step || (Array.isArray(meta.progress) && meta.progress.length ? meta.progress[meta.progress.length - 1] : '');
       var cleanup = st.receipt && (st.receipt.status === 'pending' || st.receipt.status === 'failed');
       if (cleanup) notice(st.receipt.status === 'failed' ? 'Durma doğrulanamadı; Durdur’a yeniden bas.' : 'Durdurma doğrulanıyor…', st.receipt.status === 'failed');
-      else if (st.active) notice(st.progress || 'Ekip yanıtlıyor…');
+      else if (here()) notice(SpeS.liveNote(st.live) || st.progress || 'Ekip yanıtlıyor…');
+      else if (st.active) notice('“' + turnTitle() + '” arkada çalışıyor.');
       renderBar();
       if (st.active || cleanup) { if (!st.poll) st.poll = setInterval(pollOnce, 500); }
       else if (st.poll) { stopPolling(); st.messages = null; notice(''); readAll(); }
     });
   }
 
+  // ---- işin şu anki görüntüsü: son istekten beri projede değişenler ----
+  function readShot() {
+    var cid = conv().id;
+    if (!cid || space() !== 'work' || conv().free) { drawShot(null); return Promise.resolve(); }
+    return SpeS.call('panel_live', [cid]).then(function (r) {
+      if (cid !== conv().id) return;
+      var d = r.ok ? r.data || {} : {}, img = (d.images || [])[0];
+      if (!d.count) { drawShot(null); return; }
+      var key = img ? cid + img.path + img.at : '';
+      if (!img || (st.shot && st.shot.key === key)) { drawShot(d, img ? st.shot : null); return; }
+      return SpeS.call('panel_read', [cid, 'live', img.path]).then(function (f) {
+        if (cid !== conv().id) return;
+        var src = f.ok ? SpeS.safeImage(f.data) : null;
+        st.shot = src ? { key: key, src: src, path: img.path, at: img.at } : null;
+        drawShot(d, st.shot);
+      });
+    });
+  }
+  function drawShot(d, shot) {
+    var box = $('#shot'), sign = d ? JSON.stringify([d.count, d.files, shot && shot.key, here()]) : '';
+    if (!box || sign === st.shotSign) return;
+    st.shotSign = sign; trackScroll();
+    SpeS.clear(box); box.hidden = !d;
+    if (d) {
+      var head = SpeS.el('div', 'shot-head');
+      head.appendChild(SpeS.el('strong', '', here() ? 'Şu anki durum' : 'Son durum'));
+      head.appendChild(SpeS.el('small', '', d.count + ' dosya değişti'));
+      var go = SpeS.button('Dosyalar', null, 'link'); go.dataset.go = 'preview'; head.appendChild(go);
+      box.appendChild(head);
+      if (shot) {
+        var img = SpeS.el('img'); img.alt = 'Projenin son görüntüsü: ' + shot.path; img.src = shot.src;
+        img.addEventListener('load', function () { if (st.follow) toBottom(); });
+        var open = SpeS.button('', function () {
+          var big = SpeS.el('img', 'shot-big'); big.alt = img.alt; big.src = shot.src; SpeS.panel.open(shot.path, [big], { center: true });
+        }, 'shot-img');
+        open.setAttribute('aria-label', 'Görüntüyü büyüt'); open.appendChild(img); box.appendChild(open);
+        box.appendChild(SpeS.el('small', '', shot.path + ' · ' + new Date(shot.at * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })));
+      } else box.appendChild(SpeS.el('small', '', (d.files || []).join(' · ')));
+    }
+    if (st.follow) toBottom();
+  }
   function renderAll() {
     if (SpeS.state.screen !== 'chat') { renderBar(); return; }
+    readShot();
     renderSide(); renderBar(); renderMessages(); renderDocks(); renderComposer();
   }
 
@@ -638,7 +750,7 @@ JAVASCRIPT = r"""
   SpeS.on('conversation.open', openConversation);
   SpeS.on('chat.shown', function () {
     st.pinned = true;
-    if (!st.timer) st.timer = setInterval(function () { if (!document.hidden && !st.active) readAll(); }, 4000);
+    if (!st.timer) st.timer = setInterval(function () { if (document.hidden) return; if (!here()) readAll(); else readShot(); }, 4000);
   });
   SpeS.on('chat.hidden', function () { clearInterval(st.timer); st.timer = 0; });
   SpeS.on('status', function () { if (SpeS.state.screen === 'chat') renderAll(); });

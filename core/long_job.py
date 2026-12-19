@@ -27,6 +27,7 @@ from pathlib import Path
 
 from core.atomic_json import atomic_write_json, load_json
 from core.app_paths import local_home
+from core.local_preview import SHOT_RULE
 
 WRITER_ORDER = ("claude", "codex", "antigravity")
 PERSONA = {"claude": "Fatum", "codex": "Fides", "antigravity": "Eos"}
@@ -1628,6 +1629,7 @@ def milestone_prompt(ledger: JobLedger, milestone: dict, writer: str) -> str:
         from core.launch_check import wants_look
         if wants_look(milestone):
             parts.append(INTERACTION_RULE)
+            parts.append(SHOT_RULE)
         from core.managed_python import project_venv
         if project_venv(d.get("project_path")) is not None:
             # 27 Nov: the project's own venv keeps a job's packages out of SpeS's shared runtime.

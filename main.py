@@ -546,7 +546,7 @@ class IPCServer:
         if action == "skills_list":
             return {"status": "ok", "data": self._get_agent_chat().skills_list()}
 
-        if action in ("panel_result", "panel_read"):
+        if action in ("panel_result", "panel_live", "panel_read"):
             from core.local_preview import PreviewError
             data = req.get("data", {}) or {}
             chat = self._get_agent_chat()
@@ -554,6 +554,8 @@ class IPCServer:
             try:
                 if action == "panel_result":
                     return {"status": "ok", "data": chat.panel_result(cid)}
+                if action == "panel_live":
+                    return {"status": "ok", "data": chat.panel_live(cid)}
                 return {"status": "ok", "data": chat.panel_read(cid, str(data.get("scope") or ""),
                                                                 str(data.get("path") or ""), data.get("batch"))}
             except (PreviewError, PermissionError, ValueError, OSError) as exc:
