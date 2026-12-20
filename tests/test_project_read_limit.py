@@ -55,5 +55,13 @@ class ReadLimitTests(unittest.TestCase):
         self.assertIn("a.txt:1", self.reader.search("aranan"))
 
 
+    def test_search_line_numbers_match_read(self):
+        (self.root / "a.py").write_bytes(b"x = 1\r\n\x0c\r\ndef hedef():\r\n    pass\r\n")
+        (self.root / "mac.txt").write_bytes(b"bir\riki\rhedef\r")
+        hits = self.reader.search("hedef").split("\n")
+        self.assertEqual(hits, ["a.py:3: def hedef():", "mac.txt:1: bir\riki\rhedef"])
+        self.assertEqual(self.reader.read("a.py", 3, 1).split("\n")[1], "3: def hedef():")
+        self.assertIn("hedef", self.reader.read("mac.txt", 1, 1).split("\n")[1])
+
 if __name__ == "__main__":
     unittest.main()

@@ -331,7 +331,8 @@ class ProjectReader:
                 if b"\0" in data[:8192]:
                     continue
                 rel = file_path.relative_to(self.root).as_posix()
-                for number, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
+                # Same line rule as project_read (only "\n" ends a line), so a hit's number opens the same line there.
+                for number, line in enumerate(data.decode("utf-8", errors="replace").split("\n"), 1):
                     if needle in line.lower():
                         hits.append(f"{rel}:{number}: {line.strip()[:300]}")
                         if len(hits) >= MAX_HITS:
