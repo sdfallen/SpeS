@@ -40,5 +40,19 @@ class FailedReplyTests(unittest.TestCase):
         self.assertEqual(out, ["err", "Başarısız.", "neden", "oyun yap", ""])
 
 
+@unittest.skipUnless(NODE, "node gerekli")
+class JobInternalMessageTests(unittest.TestCase):
+    def test_spes_job_instruction_is_not_shown_as_the_users(self):
+        # Taş görevi ve kabul denetimi core.agent_chat'te role "user" ile kaydedilir (job_internal).
+        out = run_node("var a=SpeS.messageView({id:'1',role:'user',sender:'user',metadata:{job_internal:'milestone'},"
+                       "content:'UZUN İŞ — KİLOMETRE TAŞI GÖREVİ.\\nHEDEF: oyun yap\\nŞU ANKİ TAŞ: m2 — Menü'});"
+                       "var b=SpeS.messageView({id:'2',role:'user',sender:'user',metadata:{job_internal:'review'},"
+                       "content:'UZUN İŞ — KABUL DENETİMİ.\\nTAŞ: Menü'});"
+                       "var c=SpeS.messageView({id:'3',role:'user',sender:'user',content:'oyun yap'});"
+                       "return [a.kind,a.name,a.summary,b.kind,b.summary,c.kind,c.name];")
+        self.assertEqual(out, ["internal", "SpeS", "Kilometre taşı görevi verildi: m2 — Menü",
+                               "internal", "Kabul denetimi istendi: Menü", "user", "Sen"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -25,7 +25,9 @@ JAVASCRIPT = r"""
     var status = m.status || (m.metadata && m.metadata.status) || '';
     var user = m.role === 'user';
     var internal = m.metadata && m.metadata.job_internal;
-    if (internal && !user) {
+    // SpeS'in uzun iş talimatları (taş görevi, kabul denetimi) kullanıcı rolüyle kaydedilir;
+    // kullanıcının kendi mesajı değildir, "Sen" diye çizilmez (20 Ara: istek tekrar gidiyor sanıldı).
+    if (internal) {
       var step = /(?:ŞU ANKİ TAŞ|TAŞ):\s*([^\n]+)/.exec(String(m.content || ''));
       return { id: String(m.id || ''), kind: 'internal', name: 'SpeS', text: String(m.content || ''),
                summary: (internal === 'review' ? 'Kabul denetimi istendi' : 'Kilometre taşı görevi verildi') +
