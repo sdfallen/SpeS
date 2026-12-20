@@ -7,6 +7,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from core import attachments
 from core.attachments import MAX_BATCH_FILES, AttachmentError, AttachmentStore, prompt_block
 from core.claude_runtime import ClaudeRuntime
 from core.multi_agent_service import MultiAgentService
@@ -62,6 +63,40 @@ class StoreTests(unittest.TestCase):
             self.store.add("c1", f"f{n}.txt", b"x")
         with self.assertRaises(AttachmentError):
             self.store.add("c1", "fazla.txt", b"x")
+
+    def test_limits_are_the_users(self):
+        self.assertEqual([attachments.MAX_FILE_BYTES >> 20, attachments.MAX_BATCH_BYTES >> 20, MAX_BATCH_FILES], [100, 500, 20])
+
+    def test_picked_file_is_copied_not_loaded(self):
+        source = Path(self.tmp.name) / "video.bin"
+        source.write_bytes(b"v" * (3 << 20))
+        with patch.object(Path, "read_bytes", side_effect=AssertionError("loaded")):
+            item = self.store.add_path("c1", source)["items"][0]
+        self.assertEqual((item["name"], item["size"]), ("video.bin", 3 << 20))
+        with patch.object(attachments, "MAX_FILE_BYTES", 10), self.assertRaisesRegex(AttachmentError, "çok büyük"):
+            self.store.add_path("c1", source)
+
+    def test_failed_copy_leaves_nothing_behind(self):
+        source = Path(self.tmp.name) / "a.bin"
+        source.write_bytes(b"abc")
+        with patch("core.attachments.shutil.copyfile", side_effect=OSError("disk")), self.assertRaises(AttachmentError):
+            self.store.add_path("c1", source)
+        self.assertEqual(self.store.staged("c1")["items"], [])
+
+    def test_pasted_file_over_one_megabyte_goes_through_a_temporary_copy(self):
+        import base64
+        import gui
+        seen = {}
+
+        def send(action, data):
+            seen.update(action=action, path=data["paths"][0], size=Path(data["paths"][0]).stat().st_size)
+            return {"status": "ok", "data": {"items": []}}
+        with patch.object(gui, "ipc_send", side_effect=send):
+            gui.Api.chat_attach_data(None, "c1", "../resim.png", base64.b64encode(b"p" * (2 << 20)).decode())
+            big = gui.Api.chat_attach_data(None, "c1", "b.png", "A" * (40 << 20))
+        self.assertEqual((seen["action"], Path(seen["path"]).name, seen["size"]), ("chat_attach_paths", "resim.png", 2 << 20))
+        self.assertFalse(Path(seen["path"]).exists())
+        self.assertEqual(big["status"], "error")
 
     def test_remove_deletes_the_staged_file(self):
         item = self.store.add("c1", "a.txt", b"a")["items"][0]

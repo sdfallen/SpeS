@@ -20,9 +20,10 @@ from pathlib import Path
 from core.safe_archive import ArchiveError, extract_zip
 from core.app_paths import local_home
 
-MAX_FILE_BYTES = 25 * 1024 * 1024
-MAX_BATCH_BYTES = 100 * 1024 * 1024
-MAX_BATCH_FILES = 10
+MAX_FILE_BYTES = 100 * 1024 * 1024   # raised by the user, 20 Dec; picked files are copied, not loaded
+MAX_BATCH_BYTES = 500 * 1024 * 1024
+MAX_BATCH_FILES = 20
+MAX_PASTE_BYTES = 25 * 1024 * 1024   # crosses the page bridge as base64, so it stays smaller
 IMAGE = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
 TEXTISH = {".txt", ".md", ".csv", ".json", ".py", ".js", ".ts", ".html", ".css", ".xml", ".yml", ".yaml",
            ".log", ".ini", ".toml", ".sql", ".kt", ".java", ".cs", ".go", ".rs", ".c", ".cpp", ".h"}
@@ -77,28 +78,40 @@ class AttachmentStore:
         """Stage one file for the conversation's next message."""
         if not isinstance(data, (bytes, bytearray)) or not data:
             raise AttachmentError("Dosya boş")
-        if len(data) > MAX_FILE_BYTES:
+        return self._stage(cid, name, len(data), lambda target: target.write_bytes(bytes(data)))
+
+    def _stage(self, cid: str, name: str, size: int, write) -> dict:
+        if size > MAX_FILE_BYTES:
             raise AttachmentError(f"Dosya çok büyük (en çok {MAX_FILE_BYTES // (1024 * 1024)} MB)")
         clean = _clean_name(name)
         with self._lock:
             batch = self._batch(str(cid))
             if len(batch["items"]) >= MAX_BATCH_FILES:
                 raise AttachmentError(f"Bir mesaja en çok {MAX_BATCH_FILES} dosya eklenir")
-            if sum(i["size"] for i in batch["items"]) + len(data) > MAX_BATCH_BYTES:
-                raise AttachmentError("Eklerin toplamı çok büyük")
+            if sum(i["size"] for i in batch["items"]) + size > MAX_BATCH_BYTES:
+                raise AttachmentError(f"Eklerin toplamı çok büyük (en çok {MAX_BATCH_BYTES // (1024 * 1024)} MB)")
             folder = Path(batch["folder"])
             target = folder / clean
             n = 1
             while target.exists() or (folder / Path(clean).stem).exists():
                 target = folder / f"{Path(clean).stem}-{n}{Path(clean).suffix}"
                 n += 1
-            target.write_bytes(bytes(data))
+            try:
+                write(target)
+                if target.stat().st_size != size:
+                    raise AttachmentError("Dosya eklenirken değişti; yeniden dene")
+            except OSError as exc:
+                target.unlink(missing_ok=True)
+                raise AttachmentError("Dosya kopyalanamadı (disk dolu ya da dosya kullanımda olabilir)") from exc
+            except AttachmentError:
+                target.unlink(missing_ok=True)
+                raise
             item = {"id": uuid.uuid4().hex[:12], "name": target.name, "kind": kind_of(target.name),
-                    "size": len(data), "path": target.name}
+                    "size": size, "path": target.name}
             if item["kind"] == "zip":
                 extracted = folder / target.stem
                 try:
-                    summary = extract_zip(target, extracted)
+                    summary = extract_zip(target, extracted, max_file=MAX_FILE_BYTES, max_total=MAX_BATCH_BYTES)
                 except ArchiveError as exc:
                     shutil.rmtree(extracted, ignore_errors=True)
                     target.unlink(missing_ok=True)
@@ -113,9 +126,10 @@ class AttachmentStore:
         source = Path(path)
         if not source.is_file():
             raise AttachmentError("Dosya bulunamadı")
-        if source.stat().st_size > MAX_FILE_BYTES:
-            raise AttachmentError(f"Dosya çok büyük (en çok {MAX_FILE_BYTES // (1024 * 1024)} MB)")
-        return self.add(cid, source.name, source.read_bytes())
+        size = source.stat().st_size
+        if not size:
+            raise AttachmentError("Dosya boş")
+        return self._stage(cid, source.name, size, lambda target: shutil.copyfile(source, target))
 
     def remove(self, cid: str, item_id: str) -> dict:
         with self._lock:

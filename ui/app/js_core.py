@@ -62,7 +62,7 @@ JAVASCRIPT = r"""
       return Promise.resolve({ ok: false, data: null, error: 'SpeS bağlantısı hazır değil', error_code: 'no_bridge', duplicate: false });
     }
     var started = epoch, timer;
-    var timeout = new Promise(function (resolve) { timer = setTimeout(function () { resolve(TIMEOUT); }, SpeS.timeoutMs); });
+    var timeout = new Promise(function (resolve) { timer = setTimeout(function () { resolve(TIMEOUT); }, opts.timeoutMs || SpeS.timeoutMs); });
     var run = Promise.resolve().then(function () { return fn.apply(api, args || []); });
     return Promise.race([run, timeout]).then(function (raw) {
       clearTimeout(timer);

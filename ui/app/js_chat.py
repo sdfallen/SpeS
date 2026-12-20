@@ -589,12 +589,12 @@ JAVASCRIPT = r"""
   }
   function addFiles(files) {
     var cid = conv().id;
-    Array.prototype.slice.call(files, 0, 10).forEach(function (file) {
-      if (file.size > 10 * 1024 * 1024) { notice(file.name + ' çok büyük; ataç düğmesini kullan.', true); return; }
+    Array.prototype.slice.call(files, 0, 20).forEach(function (file) {
+      if (file.size > 25 * 1024 * 1024) { notice(file.name + ' 25 MB’tan büyük; ataç düğmesini kullan.', true); return; }
       var reader = new FileReader();
       reader.onload = function () {
         var data = String(reader.result || '').split(',')[1] || '';
-        SpeS.call('chat_attach_data', [cid, file.name, data], { write: true }).then(function (r) {
+        SpeS.call('chat_attach_data', [cid, file.name, data], { write: true, timeoutMs: 120000 }).then(function (r) {
           if (r.ok && r.data && Array.isArray(r.data.items)) st.staged = r.data.items; else if (!r.ok) notice(r.error, true);
           renderFiles();
         });
@@ -605,10 +605,11 @@ JAVASCRIPT = r"""
   function pickFiles() {
     var cid = conv().id;
     if (!cid) return;
-    SpeS.call('chat_attach_pick', [cid], { write: true }).then(function (r) {
-      if (r.ok && r.data && Array.isArray(r.data.items)) st.staged = r.data.items;
-      else if (!r.ok) notice(r.error, true);
-      renderFiles();
+    // Seçim penceresi açık kaldığı sürece ve büyük dosyalar kopyalanırken beklenir.
+    SpeS.call('chat_attach_pick', [cid], { write: true, timeoutMs: 1800000 }).then(function (r) {
+      if (r.ok && r.data && Array.isArray(r.data.items)) { st.staged = r.data.items; renderFiles(); return; }
+      if (!r.ok) notice(r.error, true);
+      loadAttachments();  // bir dosya reddedilse de eklenenler görünür
     });
   }
   function loadAttachments() {

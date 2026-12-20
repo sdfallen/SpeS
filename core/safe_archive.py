@@ -38,7 +38,8 @@ def _safe_parts(name: str) -> list[str]:
     return parts
 
 
-def extract_zip(archive: Path, target: Path) -> dict:
+def extract_zip(archive: Path, target: Path, *, max_file: int = MAX_FILE_BYTES,
+                max_total: int = MAX_TOTAL_BYTES) -> dict:
     """Extract ``archive`` into the empty or new folder ``target``. Returns a summary."""
     archive, target = Path(archive), Path(target)
     target.mkdir(parents=True, exist_ok=True)
@@ -69,12 +70,12 @@ def extract_zip(archive: Path, target: Path) -> dict:
             if any(SECRET_NAME.match(part) for part in parts):
                 skipped.append(info.filename)
                 continue
-            if info.file_size > MAX_FILE_BYTES:
+            if info.file_size > max_file:
                 raise ArchiveError(f"Arşivdeki bir dosya çok büyük: {info.filename}")
             if info.compress_size and info.file_size / info.compress_size > MAX_RATIO and info.file_size > 1024 * 1024:
                 raise ArchiveError("Arşiv sıkıştırma oranı şüpheli (zip bombası olabilir)")
             total += info.file_size
-            if total > MAX_TOTAL_BYTES:
+            if total > max_total:
                 raise ArchiveError("Arşivin açılmış boyutu çok büyük")
             destination = root.joinpath(*parts)
             if root not in destination.resolve().parents:
@@ -84,7 +85,7 @@ def extract_zip(archive: Path, target: Path) -> dict:
             with bundle.open(info) as source, open(destination, "xb") as sink:
                 while chunk := source.read(1024 * 1024):
                     written += len(chunk)
-                    if written > info.file_size or written > MAX_FILE_BYTES:
+                    if written > info.file_size or written > max_file:
                         raise ArchiveError("Arşivdeki dosya beyan edilenden büyük")
                     sink.write(chunk)
             files.append("/".join(parts))
