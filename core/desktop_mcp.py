@@ -272,7 +272,7 @@ def project_read_tool_allowed(payload, roots, cwd=None):
 
 if __name__ == "__main__":
     if "--project-read-server" in sys.argv:
-        _project_read_mcp.main(sys.argv[sys.argv.index("--project-read-server") + 1])
+        _project_read_mcp.main(*sys.argv[sys.argv.index("--project-read-server") + 1:][:2])
     elif "--project-read" in sys.argv:
         try:
             # Roots come from read-roots.json beside this guard: Antigravity runs

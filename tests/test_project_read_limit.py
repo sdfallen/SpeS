@@ -51,7 +51,8 @@ class ReadLimitTests(unittest.TestCase):
     def test_search_skips_files_over_its_own_limit(self):
         (self.root / "a.txt").write_text("aranan", encoding="utf-8")
         with patch.object(reader_mod, "MAX_SEARCH_FILE_BYTES", 3):
-            self.assertEqual(self.reader.search("aranan"), "(no matches)")
+            self.assertEqual(self.reader.search("aranan"),
+                             "(no matches)\n… (1 file(s) too large to search: a.txt)")
         self.assertIn("a.txt:1", self.reader.search("aranan"))
 
 
