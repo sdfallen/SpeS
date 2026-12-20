@@ -76,7 +76,7 @@ def ipc_send(action: str, data=None) -> dict:
     if data is not None:
         req["data"] = data
     try:
-        long_action = action == "chat" or action.startswith("agent_center_")
+        long_action = action in ("chat", "chat_attach_paths") or action.startswith("agent_center_")
         with socket.create_connection(
                 (IPC_HOST, port), timeout=300 if long_action else 15) as s:
             s.settimeout(300 if long_action else 15)
@@ -1089,6 +1089,7 @@ class Api:
     def chat_attach_pick(self, conversation_id: str = "") -> dict:
         if _free_conversation(conversation_id):
             return _FREE_REFUSAL
+        from core.attachments import MAX_BATCH_FILES
         """Native picker for files to add to the next message (photos, documents, zip)."""
         window = webview.windows[0] if webview.windows else None
         if window is None:
@@ -1096,13 +1097,28 @@ class Api:
         paths = window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True)
         if not paths:
             return {"status": "cancelled", "data": None}
-        return ipc_send("chat_attach_paths", {"conversation_id": conversation_id, "paths": list(paths)[:10]})
+        return ipc_send("chat_attach_paths", {"conversation_id": conversation_id, "paths": list(paths)[:MAX_BATCH_FILES]})
 
     def chat_attach_data(self, conversation_id: str, name: str, data_b64: str) -> dict:
         if _free_conversation(conversation_id):
             return _FREE_REFUSAL
-        """A pasted or dropped file (base64, bounded on the host)."""
-        return ipc_send("chat_attach_add", {"conversation_id": conversation_id, "name": name, "data": data_b64})
+        # A pasted or dropped file. The backend socket takes at most 1 MB per request, so the bytes
+        # go through a temporary file that is removed right after the copy (20 Dec).
+        import base64
+        import tempfile
+        from core.attachments import MAX_PASTE_BYTES, _clean_name
+        raw = str(data_b64 or "")
+        if len(raw) > MAX_PASTE_BYTES * 4 // 3 + 4:
+            return {"status": "error", "data": "Yapıştırılan dosya çok büyük; ataç düğmesini kullanın"}
+        try:
+            data = base64.b64decode(raw, validate=True)
+            with tempfile.TemporaryDirectory(prefix="spes-ek-") as folder:
+                path = os.path.join(folder, _clean_name(name))
+                with open(path, "wb") as sink:
+                    sink.write(data)
+                return ipc_send("chat_attach_paths", {"conversation_id": conversation_id, "paths": [path]})
+        except (ValueError, OSError) as exc:
+            return {"status": "error", "data": f"Dosya eklenemedi: {exc}"}
 
     def chat_attach_remove(self, conversation_id: str, item_id: str) -> dict:
         return ipc_send("chat_attach_remove", {"conversation_id": conversation_id, "id": item_id})

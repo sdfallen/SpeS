@@ -562,9 +562,10 @@ class IPCServer:
                 return {"status": "error", "data": str(exc)}
 
         if action in ("chat_attach_add", "chat_attach_paths", "chat_attach_remove", "chat_attach_list"):
-            # Files for the next message (14 Nov). Paths come from the native picker only.
+            # Files for the next message (14 Nov). Paths come only from the native picker and from
+            # gui.chat_attach_data's own temporary copy, never from the page.
             import base64
-            from core.attachments import AttachmentError
+            from core.attachments import MAX_BATCH_FILES, AttachmentError
             data = req.get("data", {}) or {}
             chat = self._get_agent_chat()
             cid = str(data.get("conversation_id") or chat.store.get_active()["id"])
@@ -577,7 +578,7 @@ class IPCServer:
                     result = chat.attachments.add(cid, str(data.get("name") or "dosya"), base64.b64decode(raw, validate=True))
                 elif action == "chat_attach_paths":
                     result = chat.attachments.staged(cid)
-                    for path in (data.get("paths") or [])[:10]:
+                    for path in (data.get("paths") or [])[:MAX_BATCH_FILES]:
                         result = chat.attachments.add_path(cid, str(path))
                 elif action == "chat_attach_remove":
                     result = chat.attachments.remove(cid, str(data.get("id") or ""))
