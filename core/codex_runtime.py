@@ -337,7 +337,7 @@ class CodexRuntime:
 
     from core.codex_project_session import FEATURES_OFF as PROJECT_READ_FEATURES_OFF  # single source
 
-    def _project_read_config(self, read_root, cwd, should_abort=None):
+    def _project_read_config(self, read_root, cwd, should_abort=None, files=None):
         """Config flags that leave ONLY spes_project enabled, proven with `codex mcp list`.
 
         The effective MCP set also comes from plugins and other layers (a live
@@ -349,7 +349,7 @@ class CodexRuntime:
         flags = []
         for feature in self.PROJECT_READ_FEATURES_OFF:
             flags += ["-c", f"features.{feature}=false"]
-        flags += ["-c", 'web_search="disabled"', "-c", codex_override(read_root)]
+        flags += ["-c", 'web_search="disabled"', "-c", codex_override(read_root, files)]
         return self._verified_mcp_flags(flags, cwd, {"spes_project"}, should_abort)
 
     # Chat/observer and desktop runs: same capability cut as before (per run,
@@ -495,7 +495,7 @@ class CodexRuntime:
               timeout=None, model: str | None = None, effort: str | None = None,
               desktop_connection=None, tool_guard=False, project_read=False, should_abort=None,
               web=False, account_chat=False, codex_home=None, account_executable=None,
-              account_executable_sha256=None, run_id=None, own_computer_use=False) -> dict:
+              account_executable_sha256=None, run_id=None, own_computer_use=False, project_files=None) -> dict:
         if not self.executable and not (account_chat and account_executable):
             raise RuntimeError(self._init_error or "Codex CLI was not found")
         if account_chat and not (tool_guard and sandbox == "read-only" and approval == "never" and not web
@@ -532,7 +532,10 @@ class CodexRuntime:
         # project_read is the project ROOT to expose through SpeS's own
         # read-only MCP tools; the Codex process itself runs elsewhere with
         # every built-in tool (shell included) disabled.
+        # project_files: the folder of the files the user sent in the chat, beside the project.
         read_root = None
+        if project_files and not project_read:
+            raise ValueError("Chat files are read only through a project-read run")
         if project_read:
             if (tool_guard or desktop_connection is not None or sandbox != "read-only"
                     or approval != "never" or resume_thread_id):
@@ -546,7 +549,7 @@ class CodexRuntime:
         if read_root:
             # Resolve the helper/config and PROVE the effective tool set now: a
             # failure must not leave a "starting" record without a process.
-            read_config = self._project_read_config(read_root, project, should_abort)
+            read_config = self._project_read_config(read_root, project, should_abort, files=project_files)
         guard_config = None
         base_env = None
         # A Tam Yetki writer that also operates the desktop keeps its shell and web (20 Nov):
@@ -608,6 +611,7 @@ class CodexRuntime:
                 "_tool_guard": bool(tool_guard),
                 "_account_chat": bool(account_chat),
                 "_project_read": str(read_root) if read_root else None,
+                "_project_files": str(project_files) if project_files else None,
                 "_project_key": project_key,
             }
             self._runs[run_id] = record
@@ -826,7 +830,8 @@ class CodexRuntime:
                 session = AppServerSession(process, on_event=note)
                 thread_id = session.open_verified_thread(cwd=project, model=model, should_abort=should_abort,
                                                          expected_root=read_root_of(record),
-                                                         expected_server=expected_server(read_root_of(record)))
+                                                         expected_server=expected_server(read_root_of(record),
+                                                                                         record.get("_project_files")))
                 with self._lock:
                     record["thread_id"] = thread_id
                     record["first_event_at"] = record.get("first_event_at") or time.time()

@@ -1111,9 +1111,12 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         return self.attachments.sent(cid, batches) if batches else None
 
     def _attachment_prompt(self, cid, agent, *, native=False):
-        from core.attachments import prompt_block
+        from core.attachments import prompt_block, utf8_copies
         attached = self._turn_attachments(cid, native=native)
-        return prompt_block(attached, agent, native=native) if attached else ""
+        if not attached:
+            return ""
+        copies = utf8_copies(attached["folder"], attached["items"]) if agent == "antigravity" else ()
+        return prompt_block(attached, agent, native=native, utf8=copies)
 
     def _communication_prompt(self, cid, full_prompt, *, native=False):
         conv = self.store.get(cid)
@@ -1127,7 +1130,7 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
             # Live 14 Nov: "araç kullanmıyorsun" next to the attachment tools made Fides refuse
             # to open the files ("araç kullanmama talimatın nedeniyle incelemedim").
             mode = ("\n[EKLİ DOSYALAR] Bu turda araç olarak yalnız kullanıcının eklediği dosyaları (EKLER bölümü) "
-                    "okuyabilirsin; başka dosya, komut, ekran ve web yok. Görüş bildirmeden önce dosyaları oku; "
+                    "ve sana açıldıysa seçili projeyi okuyabilirsin; başka dosya, komut, ekran ve web yok. Görüş bildirmeden önce dosyaları oku; "
                     "okuyamadıysan yalnız bunu söyle.\n")
         elif self._conversation_only(cid):
             mode = ("\n[SOHBET YANITI] Bu mesaj doğrudan sohbet yanıtı bekliyor; bu turda araç kullanmıyorsun. "

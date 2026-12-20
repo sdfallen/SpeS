@@ -18,11 +18,14 @@ import sys
 MAX_READ_LINES = 400
 MAX_LINE_CHARS = 2000
 MAX_FILE_BYTES = 100 * 1024 * 1024  # project_read: streamed line by line, never held whole (user, 20 Dec)
-MAX_SEARCH_FILE_BYTES = 2 * 1024 * 1024  # project_search opens every file, so it stays small
+MAX_SEARCH_FILE_BYTES = 100 * 1024 * 1024  # same as project_read: Fides could open a 40 MB drawing but not search it (20 Dec)
+MAX_SEARCH_BYTES = 500 * 1024 * 1024  # one project_search call reads at most this much
 MAX_LIST = 500
 MAX_HITS = 100
 MAX_SEARCH_FILES = 20000
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".mypy_cache", ".pytest_cache"}
+UTF8_DIR = "spes-utf8"  # SpeS's UTF-8 copies of the user's files for Eos; the originals are read here
+FILES_DIR = "_sohbet-ekleri"  # where the files the user sent in the chat appear beside the project
+SKIP_DIRS = {UTF8_DIR, ".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".mypy_cache", ".pytest_cache"}
 SECRET_NAME = re.compile(r"^(?:\.env(?:\..*)?|.*\.(?:pem|key|pfx|p12|kdbx)|id_(?:rsa|ed25519|ecdsa)(?:\.pub)?|"
                          r"\.ssh|\.codex|\.gemini|\.aws|\.azure|\.git-credentials|\.npmrc|\.pypirc|"
                          r"credentials(?:\.json)?|secrets?(?:\.json|\.toml|\.ya?ml)?|token(?:s)?(?:\.json)?|"
@@ -170,11 +173,26 @@ def _is_link(path):
         return True
 
 
+def decode_text(data):
+    """Whole lines as text: UTF-8, and the old Turkish Windows encoding for a line that is not
+    (a drawing's "ÖLÇÜ" layer, 20 Dec)."""
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        lines = data.split(b"\n")
+        if len(lines) == 1:
+            return data.decode("cp1254", errors="replace")
+        return "\n".join(decode_text(line) for line in lines)
+
+
 class ProjectReader:
-    def __init__(self, root):
+    """``files``: the folder of the files the user sent in the chat, shown as ``_sohbet-ekleri/``."""
+
+    def __init__(self, root, files=None):
         self.root = Path(root).resolve(strict=True)
         if not self.root.is_dir():
             raise NotADirectoryError(str(self.root))
+        self.files = ProjectReader(files) if files else None
 
     def _hidden(self, relative_parts):
         return any(SECRET_NAME.match(part) for part in relative_parts)
@@ -249,6 +267,27 @@ class ProjectReader:
                 break
         return "\n".join(entries) or "(empty folder)"
 
+    def tree(self, limit=300):
+        """Relative paths of the readable files, for an agent without a listing tool (Eos, 20 Dec)."""
+        out, pending = [], [self.root]
+        while pending:
+            folder = pending.pop(0)
+            try:
+                entries = sorted(self._entries(folder), key=lambda e: e[0].lower())
+            except (OSError, ValueError):
+                continue
+            for name, is_dir, linked in entries:
+                if linked or SECRET_NAME.match(name):
+                    continue
+                if is_dir:
+                    if name not in SKIP_DIRS:
+                        pending.append(folder / name)
+                    continue
+                if len(out) >= limit:
+                    return out + ["… (liste kısaltıldı)"]
+                out.append((folder / name).relative_to(self.root).as_posix())
+        return out
+
     @staticmethod
     def _line_offset(handle, start):
         """(byte offset of line ``start`` or None, newline count, size), read block by block."""
@@ -285,7 +324,8 @@ class ProjectReader:
                         break
                     while raw and not raw.endswith(b"\n"):
                         raw = handle.readline(65536)
-                    text = piece.decode("utf-8", errors="replace").rstrip("\r\n")
+                    whole = piece.endswith(b"\n") or len(piece) < MAX_LINE_CHARS * 4 + 2
+                    text = (decode_text(piece) if whole else piece.decode("utf-8", errors="replace")).rstrip("\r\n")
                     chunk.append(f"{number}: {text[:MAX_LINE_CHARS]}")
             handle.seek(max(0, size - 1))
             total = newlines + (1 if size and handle.read(1) != b"\n" else 0)
@@ -301,7 +341,7 @@ class ProjectReader:
         base = self.resolve(path)
         if not base.is_dir():
             raise NotADirectoryError("Not a folder in the project")
-        hits, scanned = [], 0
+        hits, scanned, total, skipped = [], 0, 0, []
         pending = [base]
         while pending:
             folder = pending.pop(0)
@@ -324,23 +364,63 @@ class ProjectReader:
                 try:
                     if _is_link(file_path):
                         continue
+                    size = file_path.stat().st_size
+                    if size > MAX_SEARCH_FILE_BYTES or total + size > MAX_SEARCH_BYTES:
+                        skipped.append(file_path.relative_to(self.root).as_posix())
+                        continue
+                    total += size
                     with self._open_verified(file_path, MAX_SEARCH_FILE_BYTES) as handle:
-                        data = handle.read(MAX_SEARCH_FILE_BYTES + 1)
+                        found = self._hits_in(handle, needle, MAX_HITS - len(hits))
                 except (OSError, ValueError):
                     continue
-                if b"\0" in data[:8192]:
-                    continue
                 rel = file_path.relative_to(self.root).as_posix()
-                # Same line rule as project_read (only "\n" ends a line), so a hit's number opens the same line there.
-                for number, line in enumerate(data.decode("utf-8", errors="replace").split("\n"), 1):
+                hits += [f"{rel}:{number}: {line.strip()[:300]}" for number, line in found]
+                if len(hits) >= MAX_HITS:
+                    return "\n".join(hits + ["… (more matches; narrow the search)"])
+        # Never a plain "(no matches)" about a file that was not opened.
+        note = [f"… ({len(skipped)} file(s) too large to search: {', '.join(skipped[:10])})"] if skipped else []
+        return "\n".join((hits or ["(no matches)"]) + note)
+
+    @staticmethod
+    def _hits_in(handle, needle, limit):
+        """[(line number, line)] read in blocks of whole lines; same line rule as project_read
+        (only "\n" ends a line), so a hit's number opens the same line there."""
+        out, before = [], 0
+        while block := handle.read(1 << 20):
+            if not before and b"\0" in block[:8192]:
+                return []
+            if not block.endswith(b"\n"):
+                block += handle.readline()
+            text = decode_text(block)
+            if needle in text.lower():
+                for number, line in enumerate(text.split("\n"), before + 1):
                     if needle in line.lower():
-                        hits.append(f"{rel}:{number}: {line.strip()[:300]}")
-                        if len(hits) >= MAX_HITS:
-                            return "\n".join(hits + ["… (more matches; narrow the search)"])
-        return "\n".join(hits) or "(no matches)"
+                        out.append((number, line))
+                        if len(out) >= limit:
+                            return out
+            before += block.count(b"\n")
+        return out
 
     def call(self, name, args):
         args = args if isinstance(args, dict) else {}
+        if self.files is not None:
+            first, _, rest = str(args.get("path") or "").strip().replace("\\", "/").removeprefix("./").partition("/")
+            if first == FILES_DIR:
+                return self._under_files(name, {**args, "path": rest})
+            if not first and name in ("project_list", "project_search") and self.files.root != self.root:
+                own = self.call_here(name, args)
+                return (f"{FILES_DIR}/\n{own}" if name == "project_list" else
+                        f"{own}\n{self._under_files(name, args)}")
+        return self.call_here(name, args)
+
+    def _under_files(self, name, args):
+        """The same tool over the chat's files; search hits carry the folder name."""
+        text = self.files.call_here(name, args)
+        if name != "project_search":
+            return text
+        return "\n".join(line if line.startswith(("(", "…")) else f"{FILES_DIR}/{line}" for line in text.split("\n"))
+
+    def call_here(self, name, args):
         if name == "project_list":
             return self.list(args.get("path", ""))
         if name == "project_read":
@@ -367,8 +447,8 @@ def handle(reader, request):
         return {"content": [{"type": "text", "text": f"{type(exc).__name__}: {exc}"}], "isError": True}
 
 
-def main(root):
-    reader = ProjectReader(root)
+def main(root, files=None):
+    reader = ProjectReader(root, files)
     for stream in (sys.stdin, sys.stdout):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="strict")
@@ -387,17 +467,18 @@ def main(root):
         print(json.dumps(response, ensure_ascii=False), flush=True)
 
 
-def expected_server(root):
+def expected_server(root, files=None):
     """The exact helper identity SpeS registers for a project read: program and arguments."""
     from core.helper_command import mcp_command  # stdlib-only: keeps the guard exe small
     command = mcp_command()
     clean = str(Path(root).resolve(strict=True))
-    return {"command": command[0], "args": command[1:] + ["--project-read-server", clean]}
+    extra = [str(Path(files).resolve(strict=True))] if files else []
+    return {"command": command[0], "args": command[1:] + ["--project-read-server", clean, *extra]}
 
 
-def codex_override(root):
+def codex_override(root, files=None):
     """Per-run Codex config: this server only, read-only tools auto-approved."""
-    server = expected_server(root)
+    server = expected_server(root, files)
     return ('mcp_servers.spes_project={command=' + json.dumps(server["command"]) +
             ',args=' + json.dumps(server["args"]) +
             ',enabled_tools=' + json.dumps([t["name"] for t in TOOLS]) +
