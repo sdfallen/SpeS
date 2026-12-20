@@ -270,7 +270,9 @@ class JobPlannerMixin:
         if d.get("stopped"):
             return False
         return d["status"] in CHAT_OWNED_STATUSES or (
-            d["status"] == "created" and job.thread is not None and job.thread.is_alive())
+            d["status"] == "created" and job.thread is not None and job.thread.is_alive()) or (
+            # 20 Dec: a job stopped at a failed step waits for the user's words ("tekrar dene").
+            d["status"] == "needs_user" and bool(d.get("blocked")))
 
     def _active_job_in(self, cid):
         found = next((j for j in self._jobs().values()
@@ -284,8 +286,8 @@ class JobPlannerMixin:
         with self._lock:
             for ledger in JobLedger.all():
                 d = ledger.data
-                if (d.get("conversation_id") == cid and d.get("status") == "paused" and not d.get("stopped")
-                        and d.get("id") not in self._jobs()):
+                if (d.get("conversation_id") == cid and not d.get("stopped") and d.get("id") not in self._jobs()
+                        and (d.get("status") == "paused" or (d.get("status") == "needs_user" and d.get("blocked")))):
                     job = self._make_job(ledger)
                     self._jobs()[d["id"]] = job
                     return job
@@ -305,10 +307,52 @@ class JobPlannerMixin:
                                               metadata=message["metadata"])
         return result
 
+    def _blocked_job_words(self, conv, text, job, kind, files=()):
+        """Words to a job that stopped at a failed step (20 Dec, Ali). The card's choices work in
+        words too; anything else about how to do it is a note for another way. None: the ordinary
+        handling (a numbered skip of another step, adding a step, going back) takes the words."""
+        from core.job_intent import blocked_choice, job_change
+        from core.long_job import JobError
+        data = job.ledger.data
+        blocked = data["blocked"]
+        options = "Tekrar dene, Başka yolla dene, Bu adımı atla ya da İşi durdur"
+        if kind == "stop":
+            self.job_control(data["id"], "stop")
+            return self._answer_without_agents(conv["id"], text, "İş durduruldu; yapılan kilometre taşları yerinde duruyor.")
+        if kind == "status":
+            return self._answer_without_agents(conv["id"], text, (
+                f"İş {blocked.get('step') or ''}. adımda ({blocked.get('title')}) durdu. Neden: {blocked.get('reason')} "
+                f"Seçimini bekliyor: {options}."))
+        found = blocked_choice(text)
+        if found is None and kind == "skip" and job_change(text)[1] == blocked.get("step"):
+            found = ("skip", "")
+        if found is None and kind in {"pause", "resume"}:
+            return self._answer_without_agents(conv["id"], text, (
+                f"İş zaten durdu ve senin seçimini bekliyor: {options}."))
+        if found is None and kind == "note":
+            found = ("other_way", " ".join(str(text).split()))  # their words say how to do it
+        if found is None:
+            return None
+        choice, note = found
+        if files:
+            job.add_note(text + f" (Eklediği dosyalar: {', '.join(files)}; spes-ekler/ klasöründe)")
+        try:
+            self.job_decide(data["id"], choice, note, announce=False)
+        except JobError as exc:
+            return self._answer_without_agents(conv["id"], text, str(exc))
+        return self._answer_without_agents(conv["id"], text, {
+            "retry": "Tamam; bu adım bir kez daha deneniyor.",
+            "other_way": "Tamam; bu adım başka bir yoldan bir kez daha deneniyor." + (" Notunu ajana ilettim." if note else ""),
+            "skip": "Tamam; bu adım atlandı, ekip sıradaki adımla sürüyor."}[choice])
+
     def _job_words(self, conv, text, job, files=()) -> dict:
         from core.job_intent import job_message_kind
         kind = job_message_kind(text)
         data = job.ledger.data
+        if data.get("blocked") and data.get("status") == "needs_user":
+            answer = self._blocked_job_words(conv, text, job, kind, files)
+            if answer is not None:
+                return answer
         from core.job_intent import extension_hours
         more = extension_hours(text) if kind not in {"stop", "pause"} else None
         if more:

@@ -15,12 +15,15 @@ JAVASCRIPT = r"""
                 ['claude', 'Fatum', 'Anthropic · Claude']];
   var JOB_LABEL = { running: 'Çalışıyor', paused: 'Duraklatıldı', needs_user: 'Kararın gerekiyor', waiting_limit: 'Limit bekliyor',
                     done: 'Bitti', stopped: 'Durduruldu', failed: 'Hata', expired: 'Süresi doldu' };
-  var ACTION_LABEL = { pause: 'Duraklat', resume: 'Sürdür', stop: 'Durdur', open_folder: 'Klasörü aç', open_page: 'Sayfayı aç' };
+  var ACTION_LABEL = { pause: 'Duraklat', resume: 'Sürdür', stop: 'Durdur', open_folder: 'Klasörü aç', open_page: 'Sayfayı aç',
+                      retry: 'Tekrar dene', other_way: 'Başka yolla dene', skip_step: 'Bu adımı atla' };
 
   SpeS.jobActions = function (job) {
     var s = job && job.status, out = [];
     if (!job) return out;
     if (!job.stopped) {
+      // 20 Ara: geçmeyen adımda duran iş sıradaki adıma kendi geçmez; seçim kullanıcınındır.
+      if (s === 'needs_user' && job.blocked) out.push('retry', 'other_way', 'skip_step');
       if (s === 'running') out.push('pause');
       if (s === 'paused' || s === 'waiting_limit') out.push('resume');
       if (s === 'running' || s === 'paused' || s === 'needs_user' || s === 'waiting_limit') out.push('stop');
