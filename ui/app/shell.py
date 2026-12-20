@@ -79,5 +79,6 @@ SHELL_MARKUP = f"""<body>
   <div class="search"><svg {_I}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="search" placeholder="Konuşma ya da ayar ara…" autocomplete="off" aria-label="Ara"><button type="button" id="fold">Esc</button></div>
   <div id="map"></div>
 </div>
+<button type="button" id="copyBtn" hidden>Kopyala</button>
 <div id="toast" hidden role="status"></div>
 """

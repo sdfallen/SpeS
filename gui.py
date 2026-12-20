@@ -1558,6 +1558,8 @@ class SpeSUI:
             min_size=(360, 420),
             frameless=True,
             easy_drag=False,
+            # pywebview locks text selection unless asked; replies must be copyable.
+            text_select=True,
             background_color=window_background(),
             transparent=self._desktop_glass,
             **initial_geometry(),

@@ -12,6 +12,7 @@ body{margin:0;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);bac
   font:15px/1.55 var(--font-ui);-webkit-font-smoothing:antialiased;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;padding:0}
+button,#side,#bar,.seg,summary{user-select:none}
 button:disabled{cursor:default;opacity:.5}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
 h1,h2,h3,p{margin:0}
@@ -182,6 +183,8 @@ h1,h2,h3,p{margin:0}
 #map p{padding:14px;color:var(--muted)}
 
 /* ---- bilgi notu ---- */
+#copyBtn{position:fixed;z-index:30;background:var(--raised);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--r-sm);box-shadow:var(--shadow);padding:7px 14px;font-size:14px}
+#copyBtn:hover{border-color:var(--accent)}
 #toast{position:fixed;z-index:30;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:var(--r);font-size:14px;max-width:min(560px,90vw);animation:fade var(--t) var(--ease)}
 
 /* ---- Ayarlar ---- */
