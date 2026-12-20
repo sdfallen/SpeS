@@ -426,8 +426,33 @@ JAVASCRIPT = r"""
     update: function (payload, context) { SpeS.emit('notion.tools', { payload: payload, context: context || {} }); }
   };
 
+  // ---- seçili yazıyı kopyalama ----
+  // Penceredeki hazır sağ tık menüsü kapalı; seçim varken farenin yanında "Kopyala" çıkar.
+  function bindCopy() {
+    var btn = $('#copyBtn'), hide = function () { btn.hidden = true; };
+    document.addEventListener('contextmenu', function (e) {
+      hide();
+      if (!String(window.getSelection())) return;
+      e.preventDefault();
+      btn.hidden = false;
+      btn.style.left = Math.max(4, Math.min(e.clientX, window.innerWidth - btn.offsetWidth - 4)) + 'px';
+      btn.style.top = Math.max(4, Math.min(e.clientY, window.innerHeight - btn.offsetHeight - 4)) + 'px';
+    });
+    document.addEventListener('mousedown', function (e) {
+      if (e.target === btn) e.preventDefault(); else hide(); // düğmeye basınca seçim kaybolmasın
+    });
+    document.addEventListener('keydown', hide);
+    document.addEventListener('wheel', hide, { passive: true }); // 'scroll' değil: ekip yazarken sohbet kendi kayar
+    btn.addEventListener('click', function () {
+      var ok = document.execCommand('copy');
+      hide();
+      SpeS.toast(ok ? 'Kopyalandı.' : 'Kopyalanamadı; Ctrl+C dene.');
+    });
+  }
+
   // ---- açılış ----
   function boot() {
+    bindCopy();
     applyTheme(document.documentElement.dataset.theme || 'system');
     // Windows açık/koyu değişirse sayfa CSS ile kendisi geçer; cam tonu da ona uysun.
     var scheme = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)');

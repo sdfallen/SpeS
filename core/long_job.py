@@ -699,8 +699,10 @@ class LongJob:
     def __init__(self, ledger: JobLedger, *, run_milestone, verify=None, checkpoint=None, baseline=None, dirty=None,
                  snapshot=None,
                  changed=None, commit=None, limits=None, notify=None, clock=time.time, awake=keep_awake,
-                 writers=None, accept=None, launch=None, lead=None):
+                 writers=None, accept=None, launch=None, lead=None, files=None):
         self.ledger = ledger
+        # files() -> names of the user's chat files newly copied into the project (20 Dec).
+        self.files = files or (lambda: [])
         # lead() -> the team's lead or None (v2: the lead was detached; no new sub-tasks until one is chosen).
         self.lead = lead or (lambda: WRITER_ORDER[0])
         # launch(ledger, milestone, stop) -> receipt or None: SpeS opens what was built (26 Nov).
@@ -1212,6 +1214,40 @@ class LongJob:
             if self.ledger.data.get("pending_detach") and not self.stop_event.is_set():
                 self.apply_pending_detach()
 
+    def bring_files(self):
+        """The files the user sent in the chat, copied before the backup and the file snapshot, so
+        they are never counted as the team's work."""
+        try:
+            names = self.files()
+        except OSError as exc:
+            self.ledger.event(f"Sohbetteki dosyalar projeye kopyalanamadı: {exc}")
+            return
+        if names:
+            self.ledger.event("Sohbetteki dosyalar projeye kopyalandı: " + ", ".join(names[:10]))
+
+    def ask_user(self, milestone, question):
+        """The writer cannot go on without something only the user has (20 Dec, live: a missing
+        drawing burned three attempts on each of five milestones). The job waits; nothing is counted."""
+        question = " ".join(str(question).split())[:600]
+        with self.ledger._lock:
+            milestone.update(status="pending", attempts=max(0, milestone["attempts"] - 1))
+            self.ledger.data["asked"] = {"at": self.clock(), "milestone": milestone["id"], "text": question}
+            if not self.ledger.data.get("stopped"):
+                self.ledger.data["status"] = "paused"
+            self.pause_event.set()
+            self.ledger.save()
+        self.ledger.event(f"{milestone['id']} için kullanıcıdan bilgi bekleniyor: {question}")
+        self.notify(f"İş bekliyor, devam etmek için sana ihtiyaç var: {question}\n"
+                    "Dosyayı buraya ekle ya da yanıtını yaz; iş kaldığı yerden sürer. (Vazgeçtiysen: durdur)", urgent=True)
+
+    def answered(self):
+        """The user replied or pressed Devam: the time spent waiting is given back."""
+        with self.ledger._lock:
+            asked = self.ledger.data.pop("asked", None)
+            if asked:
+                self.ledger.data["deadline"] += max(0.0, self.clock() - float(asked.get("at") or 0))
+                self.ledger.save()
+
     def _run_one(self, milestone, writer):
         ledger = self.ledger
         if self.pause_event.is_set() or self.stop_event.is_set() or self._halt:
@@ -1222,6 +1258,7 @@ class LongJob:
             ledger.data["decisions"].append({"at": self.clock(), "text": text + " (limit)"})
             ledger.event(text)
             self.notify(text)
+        self.bring_files()
         checkpoint = self.checkpoint() or {}
         if checkpoint.get("status") == "error":
             raise JobError("Yedek alınamadı: " + str(checkpoint.get("warning") or ""))
@@ -1272,6 +1309,9 @@ class LongJob:
                 ledger.save()
             ledger.event(f"{PERSONA.get(result['limit'], result['limit'])} limitine takıldı; "
                          f"{time.strftime('%H:%M', time.localtime(until))}'e kadar başka yazıcı.")
+            return
+        if result.get("ask_user"):
+            self.ask_user(milestone, result["ask_user"])
             return
         # A2: the turn reached its agent, so the reports it was given count as delivered.
         mark_delivered(ledger, milestone.get("inbox"), milestone["id"], clock=self.clock)
@@ -1577,6 +1617,21 @@ def _is_game(data: dict) -> bool:
     return bool(_GAME_WORDS.search(turkish_fold(str(data.get("goal") or ""))))
 
 
+ASK_USER_RULE = (
+    "Bu taş, yalnız kullanıcının verebileceği bir dosya ya da bilgi olmadan yapılamıyorsa (önce projeye ve "
+    "spes-ekler/ klasörüne bak) tahminle doldurma ve boşuna deneme. Yanıtının SON SATIRINA tek başına "
+    "'KULLANICI GEREKLİ: <kullanıcıdan tam olarak ne istediğin>' yaz; SpeS işi bekletir ve ona sorar. "
+    "Kendin bulabileceğin, makul biçimde karar verebileceğin ya da yalnız zor olan bir şey için bunu yazma.")
+_ASK_USER = re.compile(r"^KULLANICI GEREKL[İI]\s*:\s*(\S.*)$")
+
+
+def user_question(text) -> str:
+    """What the writer asks the user for: its reply's last line alone counts."""
+    lines = [line.strip().strip("*`").strip() for line in str(text or "").splitlines() if line.strip()]
+    found = _ASK_USER.match(lines[-1]) if lines else None
+    return found.group(1) if found else ""
+
+
 def milestone_prompt(ledger: JobLedger, milestone: dict, writer: str) -> str:
     """The writer's instruction for one milestone: ledger first, chat history never."""
     d = ledger.data
@@ -1591,7 +1646,12 @@ def milestone_prompt(ledger: JobLedger, milestone: dict, writer: str) -> str:
         "Yanıtının sonuna 'KANIT:' başlığıyla çalıştırdığın komutları ve çıktılarından ilgili satırları "
         "yaz (ör. test sonucu, programın gerçek çıktısı). Çalıştıramadığın bir şeyi çalıştırmış gibi yazma; "
         "bir ekip arkadaşın bu raporu projeyle karşılaştırıp kabul edecek.",
+        ASK_USER_RULE,
     ]
+    from core.attachments import project_files_note
+    files = project_files_note(d.get("project_path"))
+    if files:
+        parts.append(files.strip())
     offered = set(milestone.get("inbox") or ())
     reports = [r for r in d.get("deliveries") or [] if r.get("key") in offered]
     if reports:

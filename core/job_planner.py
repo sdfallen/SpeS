@@ -67,12 +67,21 @@ class JobPlannerMixin:
         planner = (self._active_turn or {}).get("job_plan", {}).get("planner") or "claude"
         from core.team_turn import persona_name
         self._set_turn_progress(f"{persona_name(planner)} işi kilometre taşlarına bölüyor…", current_msg_id=msg_id)
-        reply = ""
+        reply, files = "", ""
+        try:
+            # 20 Dec: the plan and the job see every file the user sent in this conversation.
+            folder = ((self.agent_service.projects.get(project_id) if project_id else None) or {})
+            if folder.get("path") and not folder.get("protected") and folder.get("workflow") != "warband":
+                from core.attachments import project_files_note
+                self._job_files(cid, folder["path"])
+                files = project_files_note(folder["path"])
+        except Exception:
+            files = ""  # the job copies again before its first step and records why it could not
         try:
             reply = self._team_say(
                 cid, msg_id, planner,
                 self._team_header(planner) + plan_rule(request.get("kind"), request.get("sources") or ())
-                + "\n--- KULLANICININ İSTEĞİ ---\n" + request["text"],
+                + files + "\n--- KULLANICININ İSTEĞİ ---\n" + request["text"],
                 project_id, step=1, limit=0, tool_less=False, project_scope=True, web=False)
         except Exception:
             reply = ""
@@ -283,6 +292,20 @@ class JobPlannerMixin:
         return None
 
     def _job_conversation_message(self, conv, text, job) -> dict:
+        """The user's words to the job, with any files added to that message (20 Dec: they used to
+        stay unsent). The job copies them into the project before its next step."""
+        store = getattr(self, "attachments", None)
+        attached = store.take(conv["id"]) if store is not None else None
+        result = self._job_words(conv, text, job, [i["name"] for i in (attached or {}).get("items") or []])
+        message = (result or {}).get("user_message")
+        if attached and message:
+            message["metadata"] = {**(message.get("metadata") or {}), "attachments": attached["items"],
+                                   "attachment_batch": attached["batch"]}
+            self.store.update_message_content(conv["id"], message["id"], message.get("content") or text,
+                                              metadata=message["metadata"])
+        return result
+
+    def _job_words(self, conv, text, job, files=()) -> dict:
         from core.job_intent import job_message_kind
         kind = job_message_kind(text)
         data = job.ledger.data
@@ -339,7 +362,15 @@ class JobPlannerMixin:
                      "pause": "İş duraklatıldı; 'devam' yazınca kaldığı yerden sürer.",
                      "resume": "İş kaldığı kilometre taşından sürüyor."}
             return self._answer_without_agents(conv["id"], text, words[kind])
-        job.add_note(text)
+        job.add_note(text + (f" (Eklediği dosyalar: {', '.join(files)}; spes-ekler/ klasöründe)" if files else ""))
+        if data.get("asked") and data["status"] == "paused":
+            # The job waits for exactly this answer; no separate "devam" is needed.
+            from core.long_job import JobError
+            try:
+                self.job_control(data["id"], "resume")
+                return self._answer_without_agents(conv["id"], text, "Yanıtını aldım; iş kaldığı yerden sürüyor.")
+            except JobError as exc:
+                return self._answer_without_agents(conv["id"], text, str(exc))
         # Fides 25 Nov: "müşteri dosyasına dokunma" must not wait for the next milestone. The
         # writer of the running milestone gets it as an instruction now, with no wider rights.
         with self._lock:

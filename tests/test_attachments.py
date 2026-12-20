@@ -203,5 +203,73 @@ class ChatTests(unittest.TestCase):
         self.assertTrue(teammates and all("önce kendin oku" in c["prompt"] for c in teammates))
 
 
+class EarlierFilesTests(unittest.TestCase):
+    """20 Dec, live: a drawing sent one message earlier was invisible to the job that needed it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        env = patch.dict("os.environ", {"SPES_ATTACHMENTS_HOME": str(Path(self.tmp.name) / "att")})
+        env.start()
+        self.addCleanup(env.stop)
+        self.chat = make_chat(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(self.chat._diagnostics.close)
+        self.chat.attachments = AttachmentStore()
+
+    def conversation(self, space="chat"):
+        cid = self.chat.new_conversation(agent="collaboration", space=space)["id"]
+        self.chat.attachments.add(cid, "kavsak.dxf", b"0\nSECTION")
+        TeamRun(self.chat).run("Bu çizime bakın")
+        return cid
+
+    def test_the_next_messages_still_read_the_files_then_let_go(self):
+        self.conversation()
+        for n in range(5):
+            TeamRun(self.chat).run("Peki çapı ne olmalı?")
+            attached = self.chat._active_turn["attachments"]
+            self.assertTrue(attached["earlier"])
+            self.assertTrue((Path(attached["folder"]) / attached["items"][0]["path"]).is_file())
+        TeamRun(self.chat).run("Bugün nasılsınız?")
+        self.assertNotIn("attachments", self.chat._active_turn)
+
+    def test_earlier_files_never_take_the_project_from_a_task_turns_reader(self):
+        cid = self.conversation()
+        sent = self.chat.attachments.sent(cid)
+        self.chat._active_turn = {"conversation_id": cid, "conversation_only": False, "attachments": sent}
+        self.assertIsNone(self.chat._turn_attachments(cid))
+        self.assertEqual(self.chat._attachment_prompt(cid, "codex"), "")
+        native = self.chat._attachment_prompt(cid, "codex", native=True)
+        self.assertIn(sent["folder"], native)
+        self.assertNotIn("spes_project", native)
+
+        self.assertNotIn("[EKLİ DOSYALAR]", self.chat._communication_prompt(cid, "X", native=True))
+
+    def test_copies_for_a_job_take_the_newest_and_are_left_alone_after(self):
+        store, project = self.chat.attachments, Path(self.tmp.name) / "proje"
+        project.mkdir()
+        store.add("c1", "a.dxf", b"eski")
+        first = store.take("c1")
+        manifest = Path(first["folder"]).parent / f"{first['batch']}.json"
+        manifest.rename(manifest.with_name("20000101-000000-aaaa.json"))
+        Path(first["folder"]).rename(Path(first["folder"]).with_name("20000101-000000-aaaa"))
+        store.add("c1", "a.dxf", b"yeni hali")
+        store.add("c1", "b.zip", zip_bytes({"x.txt": "1"}))
+        store.take("c1")
+        self.assertEqual(sorted(store.copy_into("c1", project)), ["a.dxf", "b"])
+        self.assertEqual((project / "spes-ekler" / "a.dxf").read_bytes(), b"yeni hali")
+        self.assertEqual(store.copy_into("c1", project), [])
+        note = attachments.project_files_note(project)
+        self.assertIn("a.dxf, b/", note)
+        self.assertEqual(attachments.project_files_note(project / "yok"), "")
+
+    def test_a_manifest_cannot_point_outside_its_own_folder(self):
+        store = self.chat.attachments
+        store.add("c1", "a.txt", b"x")
+        batch = store.take("c1")
+        manifest = Path(batch["folder"]).parent / f"{batch['batch']}.json"
+        manifest.write_text(json.dumps({"items": [{"path": "../../gizli.txt"}, {"path": ".."}]}), encoding="utf-8")
+        self.assertIsNone(store.sent("c1"))
+
+
 if __name__ == "__main__":
     unittest.main()

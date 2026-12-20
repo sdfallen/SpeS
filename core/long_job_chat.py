@@ -127,10 +127,11 @@ class LongJobChatMixin:
                 if action == "resume":
                     if ledger.data["status"] == "needs_user":
                         raise JobError("Bu iş devam etmeden önce senin kararını bekliyor; sohbeti aç.")
-                    if time.time() >= float(ledger.data.get("deadline") or 0):
+                    if not ledger.data.get("asked") and time.time() >= float(ledger.data.get("deadline") or 0):
                         raise JobError("Bu işin süresi dolmuş; yeni bir iş başlatabilirsin.")
                 job = self._make_job(ledger)
                 if action == "resume":
+                    job.answered()
                     if job.recover_after_crash() == "pause":
                         crash_paused = True
                 self._jobs()[ledger.data["id"]] = job
@@ -141,6 +142,7 @@ class LongJobChatMixin:
                         raise JobError("Bu iş bulunamadı ya da bitmiş.")
                     if d.get("status") == "needs_user":
                         raise JobError("Bu iş devam etmeden önce senin kararını bekliyor; sohbeti aç.")
+                    job.answered()
                     if time.time() >= float(d.get("deadline") or 0):
                         raise JobError("Bu işin süresi dolmuş; yeni bir iş başlatabilirsin.")
                     if job.thread is not None and job.thread.is_alive() and d.get("status") == "running":
@@ -303,10 +305,29 @@ class LongJobChatMixin:
         cid = ledger.data.get("conversation_id")
         return LongJob(ledger, run_milestone=self._job_run_milestone, limits=snapshot, accept=self._job_accept,
                        launch=self._job_launch,
+                       files=lambda: self._job_files(cid, ledger.data.get("project_path")),
                        writers=lambda: self._job_members(cid),
                        lead=lambda: self._team_lead(cid),
                        notify=lambda text, urgent=False, report=False: self._job_note(ledger, text, urgent=urgent,
                                                                                       report=report))
+
+    def _job_files(self, cid, project) -> list:
+        """The conversation's files, copied into the job's project and kept out of its Git commits."""
+        store = getattr(self, "attachments", None)
+        copied = store.copy_into(cid, project) if store is not None and cid and project else []
+        if copied:
+            from core.attachments import PROJECT_DIR
+            from core.long_job import _git
+            found = _git(project, "rev-parse", "--git-path", "info/exclude")
+            if found.returncode == 0 and found.stdout.strip():
+                exclude = Path(project) / found.stdout.strip()
+                line = f"{PROJECT_DIR}/"
+                old = exclude.read_text(encoding="utf-8", errors="replace") if exclude.is_file() else ""
+                if line not in old.splitlines():
+                    exclude.parent.mkdir(parents=True, exist_ok=True)
+                    with exclude.open("a", encoding="utf-8") as out:
+                        out.write(("" if not old or old.endswith("\n") else "\n") + line + "\n")
+        return copied
 
     def _job_open_folder(self, job_id) -> dict:
         """"Klasörü aç" on a finish report (26 Nov): Explorer at the job's own project folder. The
@@ -596,6 +617,7 @@ class LongJobChatMixin:
             if stop.wait(POLL_SECONDS):
                 return {"ok": None, "by": reviewer}
         summary = str(check.get("summary") or "").strip()
+        from core.attachments import project_files_note
         prompt = (f"UZUN İŞ — KABUL DENETİMİ. Yalnız incele; hiçbir dosyayı değiştirme.\n"
                   f"{PERSONA.get(writer, writer)} şu kilometre taşını bitirdiğini söyledi.\n"
                   f"HEDEF: {ledger.data['goal'][:600]}\nTAŞ: {milestone['title']}\n"
@@ -613,6 +635,7 @@ class LongJobChatMixin:
                         "özetler için bu SpeS denetimini kanıt say; içeriği çıktılar ve yazıcının KANIT'ındaki "
                         "kaynak alıntılarıyla karşılaştır.\n" if ledger.data.get("sources") else "")
                      if ledger.data.get("kind") == "data" else "")
+                  + project_files_note(ledger.data.get("project_path"))
                   + "Projedeki dosyaları okuyarak ölçütün gerçekten karşılandığını incele: istenen her şey var mı, "
                     "kod çalışacak gibi mi, yer tutucu/TODO/eksik kaldı mı. Yazıcının KANIT bölümündeki çıktılar "
                     "dosyalarla tutarlıysa kanıt sayılır; tutarsızsa ya da yoksa söyle. En fazla 5 kısa cümle yaz ve SON "
@@ -709,4 +732,9 @@ class LongJobChatMixin:
         own = [m for m in replies if m.get("sender") == writer]
         # Fides re-review 26 Nov: the first cut keeps the opening and the KANIT at the end too.
         report = report_excerpt(str((own or replies or [{}])[-1].get("content") or ""), limit=20000)
-        return {"status": status, "summary": summary, "report": report}
+        # The writing bubble itself asks, not a read-only planning or closing one of the team turn.
+        from core.long_job import user_question
+        asks = [user_question((m.get("metadata") or {}).get("team_full_text") or m.get("content")) for m in own
+                if (m.get("metadata") or {}).get("permission_level") != "read-only"] if status != "failed" else []
+        question = next((q for q in asks if q), "")
+        return {"status": status, "summary": summary, "report": report, **({"ask_user": question} if question else {})}

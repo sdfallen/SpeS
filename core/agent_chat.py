@@ -21,6 +21,7 @@ from core.team_turn import TEAM, TeamTurnMixin
 from core.agent_activity import describe_activity, kind_of, plain_step
 
 STEP_CARD_LIMIT = 8  # rows in the chat's step card
+RECENT_ATTACHMENT_MESSAGES = 5  # a later message still reads files sent in the last few
 REQUEST_MEMORY = 200  # client_request_id values remembered per process (SpeS v2, A2)
 from core.async_snapshot import AsyncSnapshot
 from core.task_outcome import execution_outcome, group_execution_status
@@ -1090,17 +1091,31 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
             turn = getattr(self, "_active_turn", None) or {}
             return turn.get("job_read_root") if turn.get("conversation_id") == cid else None
 
-    def _turn_attachments(self, cid):
+    def _turn_attachments(self, cid, *, native=False):
+        """This turn's files. Files from earlier messages never take the project away from a
+        read-only step of a task turn (a reviewer needs the project); only its ``native`` bubble,
+        which runs in the project itself, also gets them."""
         with self._lock:
             turn = getattr(self, "_active_turn", None) or {}
-            return turn.get("attachments") if turn.get("conversation_id") == cid else None
+            attached = turn.get("attachments") if turn.get("conversation_id") == cid else None
+            if attached and attached.get("earlier") and not (native or turn.get("conversation_only")):
+                return None
+            return attached
 
-    def _attachment_prompt(self, cid, agent):
+    def _recent_attachments(self, cid):
+        """Files of the last few user messages, for a message that brings none of its own."""
+        users = [m.get("metadata") or {} for m in self.store.get(cid).get("messages", [])
+                 if m.get("role") == "user" and not (m.get("metadata") or {}).get("job_internal")]
+        batches = {meta["attachment_batch"] for meta in users[-RECENT_ATTACHMENT_MESSAGES:]
+                   if meta.get("attachment_batch")}
+        return self.attachments.sent(cid, batches) if batches else None
+
+    def _attachment_prompt(self, cid, agent, *, native=False):
         from core.attachments import prompt_block
-        attached = self._turn_attachments(cid)
-        return prompt_block(attached, agent) if attached else ""
+        attached = self._turn_attachments(cid, native=native)
+        return prompt_block(attached, agent, native=native) if attached else ""
 
-    def _communication_prompt(self, cid, full_prompt):
+    def _communication_prompt(self, cid, full_prompt, *, native=False):
         conv = self.store.get(cid)
         request = next((m.get("content", "") for m in reversed(conv.get("messages", []))
                         if m.get("role") == "user"), "")
@@ -1108,7 +1123,7 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         if self._project_read(cid):
             mode = ("\n[PROJE OKUMA] Bu soru seçili projenin dosyalarıyla yanıtlanmalı; bu turda yalnız okuma "
                     "araçların var. Yanıtını okuduğun dosyalara dayandır.\n")
-        elif self._turn_attachments(cid):
+        elif not native and self._turn_attachments(cid):
             # Live 14 Nov: "araç kullanmıyorsun" next to the attachment tools made Fides refuse
             # to open the files ("araç kullanmama talimatın nedeniyle incelemedim").
             mode = ("\n[EKLİ DOSYALAR] Bu turda araç olarak yalnız kullanıcının eklediği dosyaları (EKLER bölümü) "
@@ -1475,7 +1490,10 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 fact = "" if (not previous or bare_remember(previous)) else (remember_request(previous) or previous)
             if fact:
                 memory_note = self.user_memory.add(fact)
-            attached = self.attachments.take(cid)
+            # SpeS's own job turns never take files the user is still adding to a message.
+            attached = self.attachments.take(cid) if origin != "long_job" else None
+            earlier = (None if attached or origin == "long_job" or job_request or research or skill or skill_install
+                       else self._recent_attachments(cid))
             user_msg = self.store.append_message(
                 cid, "user", text, sender="user",
                 metadata={
@@ -1569,8 +1587,8 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 "started_at": time.time(),
             }
             turn_state["all_message_ids"] = [bot_msg["id"]]
-            if attached:
-                turn_state["attachments"] = attached
+            if attached or (earlier and not project_read):
+                turn_state["attachments"] = attached or earlier
             if skill:
                 turn_state["skill"] = skill
             if skill_install:
@@ -2363,8 +2381,8 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         conversation_only = tool_less or project_scope or self._conversation_only(cid)
         if conversation_only:
             write = full_access = confirm_write = use_session = False
-        full_prompt = self._communication_prompt(cid, full_prompt)
-        full_prompt += self._attachment_prompt(cid, "antigravity")
+        full_prompt = self._communication_prompt(cid, full_prompt, native=not conversation_only)
+        full_prompt += self._attachment_prompt(cid, "antigravity", native=not conversation_only)
         conv = self.store.get(cid)
         if self._turn_is_review(cid):
             use_session = False  # Fides FC2: a review starts fresh, never from a CLI session's memory
@@ -2564,8 +2582,8 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
         conversation_only = tool_less or project_scope or self._conversation_only(cid)
         if conversation_only:
             write = full_access = confirm_write = use_session = False
-        full_prompt = self._communication_prompt(cid, full_prompt)
-        full_prompt += self._attachment_prompt(cid, agent)
+        full_prompt = self._communication_prompt(cid, full_prompt, native=not conversation_only)
+        full_prompt += self._attachment_prompt(cid, agent, native=not conversation_only)
         conv = self.store.get(cid)
         if self._turn_is_review(cid):
             use_session = False  # Fides FC2: a review starts fresh, never from a CLI session's memory
@@ -2603,9 +2621,9 @@ class AgentChatService(FreeChatMixin, TeamTurnMixin, SkillTurnMixin, LongJobChat
                 # The user's files for this turn, read-only (core.attachments).
                 dispatch_kwargs["read_root"] = attached["folder"]
                 dispatch_kwargs["should_abort"] = lambda: self._is_turn_cancelled(msg_id)
-        elif agent == "claude" and self._turn_attachments(cid):
+        elif agent == "claude" and self._turn_attachments(cid, native=True):
             # The builder (Fatum) reads the attachments while writing the project.
-            dispatch_kwargs["read_root"] = self._turn_attachments(cid)["folder"]
+            dispatch_kwargs["read_root"] = self._turn_attachments(cid, native=True)["folder"]
         if (agent == "claude" and not dispatch_kwargs.get("read_root") and not write and not full_access
                 and self._turn_job_read_root(cid)):
             # A data job's reviewer (Fatum) reads the sources beside the project (26 Nov). Fides:

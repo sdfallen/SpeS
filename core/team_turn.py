@@ -313,7 +313,8 @@ class TeamTurnMixin:
             ids = {a: self._team_bubble(cid, a, 0, first_msg_id) for a in others}
             heard = (f"\n--- {persona_name(lead).upper()} ŞÖYLE DEDİ ---\n{first}\n"
                      "Onu tekrar etme; kendi kısa cümleni söyle.\n") if first else ""
-            if (self._active_turn or {}).get("attachments"):
+            files = (self._active_turn or {}).get("attachments")
+            if files and not files.get("earlier"):
                 # Live 14 Nov: Fides answered "görmediğim için doğrulayamıyorum" without opening
                 # the note it could read. Teammates read the files themselves before speaking.
                 heard += ("Kullanıcının eklediği dosyaları önce kendin oku (EKLER bölümündeki araçlarla); "
