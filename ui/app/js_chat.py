@@ -39,6 +39,21 @@ JAVASCRIPT = r"""
              text: m.content ? (parts.length > 1 ? parts[0].trim() : parts[0]) : (status === 'running' || status === 'starting' ? '…' : ''),
              detail: parts.slice(1).join('\n').trim() };
   };
+  // Geçmeyen adımda duran iş (20 Ara, Ali): sade neden, öneri ve seçenekler. Teknik metin "Ayrıntı"da katlı.
+  SpeS.blockedView = function (job) {
+    var b = job && job.status === 'needs_user' && !job.stopped && job.blocked;
+    if (!b) return null;
+    var suggest = ['retry', 'other_way'].indexOf(b.suggest) !== -1 ? b.suggest : 'other_way';
+    var choices = [['retry', 'Tekrar dene'], ['other_way', 'Başka yolla dene'], ['skip_step', 'Bu adımı atla']]
+      .map(function (c) { return { action: c[0], label: c[1], primary: c[0] === suggest }; });
+    var tries = Number(b.attempts || 0);
+    return { title: (b.step ? b.step + '. adım geçmedi' : 'Adım geçmedi') + (tries > 1 ? ' (' + tries + ' deneme)' : ''),
+             step: String(b.title || ''), reason: String(b.reason || 'Bu adım geçmedi.'),
+             hint: String(b.hint || ''), detail: String(b.detail || '').trim(),
+             note: 'İş burada durdu; sıradaki adıma geçmedi. Nasıl denenmesini istediğini aşağıya da yazabilirsin.',
+             key: String(b.milestone || '') + '@' + String(b.at || ''),
+             choices: choices };
+  };
   // Ajanın canlı adımları (chat_poll agent_progress): biten adımlar, şu anki satır, geçen süre.
   // Yalnız gösterimdir; kanıt ya da başarı iddiası değildir.
   SpeS.liveView = function (entry, startedAt, now) {
@@ -423,16 +438,18 @@ JAVASCRIPT = r"""
       model.tasks.slice(0, 12).forEach(function (t) {
         var li = SpeS.el('li', t.depth ? 'child' : '');
         li.appendChild(SpeS.el('span', t.tone === 'yes' ? 'ok' : t.tone === 'no' ? 'no' : t.tone === 'warn' ? 'warn' : 'muted',
-          t.verified ? '✓' : t.status === 'running' ? '●' : t.status === 'failed' ? '✕' : '○'));
+          t.verified ? '✓' : t.status === 'running' ? '●' : t.status === 'failed' ? '✕' : t.status === 'needs_user' ? '!' : '○'));
         var title = SpeS.el('span', 't', t.title); title.title = t.proof;
         li.appendChild(title);
         li.appendChild(SpeS.el('small', '', (t.unassigned ? 'Atanmadı' : (t.writer || t.owner) ? SpeS.agentName(t.writer || t.owner) + ' · ' : '') + t.label));
         ul.appendChild(li);
       });
       card.appendChild(ul);
+      var blocked = SpeS.blockedView(job);
+      if (blocked) card.appendChild(blockedBox(job, blocked));
       var acts = SpeS.el('div', 'actions');
       (SpeS.jobActions ? SpeS.jobActions(job) : []).forEach(function (a) {
-        if (a === 'open_folder') return;
+        if (a === 'open_folder' || a === 'retry' || a === 'other_way' || a === 'skip_step') return;
         var label = { pause: 'Duraklat', resume: 'Sürdür', stop: 'İşi durdur' }[a];
         acts.appendChild(SpeS.button(label, function () { jobControl(job, a); }, a === 'stop' ? 'risk' : ''));
       });
@@ -441,6 +458,33 @@ JAVASCRIPT = r"""
       card.appendChild(acts);
     }
     return card;
+  }
+  function blockedBox(job, view) {
+    // Kart her yoklamada yeniden çizilir; kayma yalnız durma ilk göründüğünde oynar (hızlı, gösterişsiz).
+    var key = String(job.id) + ':' + view.key;
+    var box = SpeS.el('div', key === st.blockedSeen ? 'blocked' : 'blocked enter');
+    st.blockedSeen = key;
+    box.setAttribute('role', 'alert');
+    box.appendChild(SpeS.el('strong', '', view.title + (view.step ? ': ' + view.step : '')));
+    box.appendChild(SpeS.el('p', '', 'Neden: ' + view.reason));
+    if (view.hint) box.appendChild(SpeS.el('p', 'muted', 'Önerim: ' + view.hint));
+    box.appendChild(SpeS.el('p', 'muted', view.note));
+    if (view.detail) {
+      var more = SpeS.el('details');
+      more.appendChild(SpeS.el('summary', '', 'Ayrıntı'));
+      more.appendChild(SpeS.el('pre', 'muted', view.detail));
+      box.appendChild(more);
+    }
+    var acts = SpeS.el('div', 'actions');
+    view.choices.forEach(function (c) {
+      var b = SpeS.button(c.label, function () {
+        Array.prototype.forEach.call(acts.querySelectorAll('button'), function (x) { x.disabled = true; });
+        jobControl(job, c.action);
+      }, c.primary ? 'accent' : '');
+      acts.appendChild(b);
+    });
+    box.appendChild(acts);
+    return box;
   }
   function jobControl(job, action) {
     var go = function () {

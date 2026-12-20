@@ -558,6 +558,32 @@ def extension_hours(text: str) -> float | None:
     return requested_hours(text)
 
 
+_RETRY = re.compile(r"^\s*(?:(?:bir\s+(?:kez|kere|daha)\s+)?(?:daha\s+|tekrar\s+|yeniden\s+)?"
+                    r"dene(?:yin|yelim|r\s+misin(?:iz)?)?|(?:tekrar|yeniden)\s+(?:yap|calistir))\s*[.!?]*\s*$")
+_SKIP_STEP = re.compile(r"^\s*(?:(?:bu\s+)?(?:adimi|tasi|gorevi)\s+)?(?:atla|gec)(?:\s+(?:sonrakine|sonraki\s+adima)(?:\s+gec)?)?"
+                        r"\s*[.!]*\s*$|^\s*sonraki\s+adima\s+gec\s*[.!]*\s*$")
+_OTHER_WAY = re.compile(r"\b(?:baska|farkli)\s+(?:bir\s+)?(?:yol\w*|sekilde|bicimde|yontem\w*|turlu)\b")
+_OTHER_WAY_ONLY = re.compile(r"^\s*(?:(?:baska|farkli)\s+(?:bir\s+)?(?:yol\w*|sekilde|bicimde|yontem\w*|turlu)"
+                             r"(?:\s+dene\w*)?)\s*[.!]*\s*$")
+
+
+def blocked_choice(text: str):
+    """("retry"|"other_way"|"skip", note) for words to a job stopped at a step (20 Dec); else None.
+
+    "Tekrar dene", "başka yolla dene" and "bu adımı atla" match the card's buttons; any other words
+    about the other way are kept as the user's note to the writer."""
+    folded = _FILLER.sub("", turkish_fold(str(text or "")).strip()).strip()
+    if not folded or negated(text):
+        return None
+    if _RETRY.match(folded):
+        return ("retry", "")
+    if _SKIP_STEP.match(folded):
+        return ("skip", "")
+    if _OTHER_WAY.search(folded):
+        return ("other_way", "" if _OTHER_WAY_ONLY.match(folded) else " ".join(str(text).split()))
+    return None
+
+
 def job_message_kind(text: str) -> str:
     """What a message in a conversation with a running job means: status, stop, pause, resume or note.
 

@@ -33,6 +33,9 @@ WRITER_ORDER = ("claude", "codex", "antigravity")
 PERSONA = {"claude": "Fatum", "codex": "Fides", "antigravity": "Eos"}
 LIMIT_PERCENT = 95
 MAX_ATTEMPTS = 3
+# 20 Dec (Ali): a step that does not pass stops the job; the user picks one of these (or Durdur).
+CHOICES = ("retry", "other_way", "skip")
+CHOICE_LABEL = {"retry": "Tekrar dene", "other_way": "Başka yolla dene", "skip": "Bu adımı atla"}
 MAX_CRASHES = 3
 LIMIT_FALLBACK_SECONDS = 60 * 60
 UNAVAILABLE_SECONDS = 10 * 60
@@ -458,7 +461,43 @@ class JobLedger:
                            for e in d.get("deliveries") or []][-50:],
             "detached": list(d.get("detached") or []),
             "pending_detach": list(d.get("pending_detach") or []),
+            # 20 Dec: the step that stopped the job, why (plain words) and what the user can choose.
+            "blocked": ({k: d["blocked"].get(k) for k in ("milestone", "title", "step", "attempts", "at", "kind",
+                                                           "reason", "hint", "suggest")}
+                        | {"detail": str(d["blocked"].get("detail") or "")[-600:], "choices": list(CHOICES)}
+                        if d.get("blocked") else None),
             "events": d["events"][-20:]}
+
+
+def failure_reason(*, built, result=None, check=None, look=None, review=None, hold=False) -> dict:
+    """Why a step did not pass, in words anyone understands (20 Dec, Ali: SpeS is for everyone),
+    with a hint and the choice SpeS suggests. The technical text stays behind "Ayrıntı"."""
+    def why(kind, text, hint, suggest):
+        return {"kind": kind, "text": text, "hint": hint, "suggest": suggest}
+    verdict = (look or {}).get("verdict")
+    if hold:
+        return why("cleanup", "SpeS açtığı programın kapandığını doğrulayamadı.",
+                   "Program hâlâ açıksa kapat, sonra Tekrar dene.", "retry")
+    if not built:
+        return why("turn", "Ajan bu adımı yarıda bıraktı ya da bir hata verdi.",
+                   "Çoğu zaman geçici bir aksaklıktır; Tekrar dene ile bir kez daha denenebilir.", "retry")
+    if verdict == "broken_page":
+        return why("page", "Yapılan web sayfası açıldı ama sayfada hata var (eksik dosya ya da kod hatası).",
+                   "Başka yolla dene: ajan hatayı okuyup sayfayı farklı bir yoldan kurar.", "other_way")
+    if verdict == "crashed":
+        return why("crash", "Yapılan program açılınca hata verip kapandı.",
+                   "Başka yolla dene: ajan hata mesajını okuyup farklı bir çözüm dener.", "other_way")
+    if verdict == "no_window":
+        return why("no_window", "Yapılan program çalıştı ama hiç pencere açmadı.",
+                   "Başka yolla dene: ajan programın neden pencere açmadığını bulmaya çalışır.", "other_way")
+    if verdict == "window_seen":
+        return why("trial", "SpeS programı açıp denedi ama beklenen sonuç çıkmadı.",
+                   "Başka yolla dene: ajan denemenin sonucunu okuyup farklı bir yol seçer.", "other_way")
+    if review and review.get("ok") is False:
+        return why("review", f"{PERSONA.get(review.get('by'), 'Denetçi')} yapılan işi kontrol etti ve yeterli bulmadı.",
+                   "Başka yolla dene: ajan denetçinin notunu okuyup farklı bir çözüm dener.", "other_way")
+    return why("check", "Projenin kendi kontrolü (testleri) bu adımdan sonra geçmedi.",
+               "Başka yolla dene: ajan aynı yolu yinelemek yerine farklı bir çözüm arar.", "other_way")
 
 
 REPORT_CHARS = 4000
@@ -1018,7 +1057,10 @@ class LongJob:
             for m in milestones[step_num:]:
                 m.update(status="pending", attempts=0, crashes=0, writer=None, commit=None, checkpoint=None,
                          last_failure="", files=[], verified=False, reviewer=None, evidence="yok")
-                m.pop("launch", None)
+                for key in ("launch", "other_way", "last_reason"):
+                    m.pop(key, None)
+            if d.pop("blocked", None) is not None and d.get("status") == "needs_user":
+                d["status"] = "paused"  # the rewind is the user's choice for the stopped step (20 Dec)
             d.setdefault("rewinds", []).append({
                 "at": now, "to_step": step_num, "to_commit": target_sha, "from_commit": head_sha,
                 "backup_ref": backup_ref, "note": clean_note,
@@ -1079,9 +1121,10 @@ class LongJob:
             return reset if reset else now + LIMIT_FALLBACK_SECONDS
         return 0
 
-    def pick_writer(self, only: str | None = None):
+    def pick_writer(self, only: str | None = None, avoid: str | None = None):
         """(agent, None) or (None, wake_at) when all three are at their limit.
-        A task with an owner waits for that owner instead of moving to another writer (v2)."""
+        A task with an owner waits for that owner instead of moving to another writer (v2).
+        avoid: the agent whose way did not work ("Başka yolla dene", 20 Dec) goes last."""
         if only:
             now = self.clock()
             try:
@@ -1104,6 +1147,8 @@ class LongJob:
         # v2: an agent pulled out of the team never writes for it.
         gone = set(self.ledger.data.get("detached") or ())
         order = [a for a in order if a not in gone] or order
+        if avoid in order and len(order) > 1:
+            order = [a for a in order if a != avoid] + [avoid]
         for agent in order:
             until = self._limited_until(agent, snapshot, now)
             if not until:
@@ -1174,6 +1219,10 @@ class LongJob:
                 self._set(status="stopped")
                 ledger.event("İş durduruldu.")
                 return
+            if ledger.data.get("blocked"):
+                # 20 Dec (Ali): a step that did not pass waits for the user's choice (decide());
+                # the next step never starts over it and burns tokens.
+                return
             if self.pause_event.is_set():
                 if ledger.data["status"] != "paused":
                     self._set(status="paused")
@@ -1199,7 +1248,8 @@ class LongJob:
                 # User request 15 Nov: "bitince arasınlar" — the phone rings for a report.
                 self.notify(text, urgent=True, report=True)
                 return
-            writer, wake_at = self.pick_writer(milestone.get("owner"))
+            writer, wake_at = self.pick_writer(milestone.get("owner"),
+                                               avoid=(milestone.get("other_way") or {}).get("avoid"))
             if writer is None:
                 self._set(status="waiting_limit")
                 at = time.strftime("%H:%M", time.localtime(wake_at))
@@ -1412,20 +1462,79 @@ class LongJob:
             self.notify(f"Kilometre taşı tamam: {milestone['title']}")
             return
         failure = str(check.get("summary") or result.get("summary") or "")[-1500:]
+        reason = failure_reason(built=built, result=result, check=check, look=look, review=review, hold=hold)
         with ledger._lock:
             milestone["history"].append(entry)
             milestone["last_failure"] = failure
+            milestone["last_reason"] = reason
             milestone["status"] = "needs_user" if milestone["attempts"] >= MAX_ATTEMPTS or hold else "pending"
             ledger.save()
         if milestone["status"] == "needs_user":
             if milestone.get("parent"):
                 record_delivery(ledger, milestone, check, result.get("report") or result.get("summary"),
                                 clock=self.clock)
-            ledger.event(f"{milestone['id']} {MAX_ATTEMPTS} denemede geçmedi; senin kararın gerekiyor.")
-            self.notify(f"'{milestone['title']}' {MAX_ATTEMPTS} denemede geçmedi; senin kararın gerekiyor. "
-                        "Ekip sıradaki taşa geçti.", urgent=True)
+            self.block(milestone, reason, failure)
         else:
             ledger.event(f"{milestone['id']} geçmedi; yeniden denenecek.")
+
+    def block(self, milestone, reason, failure=""):
+        """20 Dec (Ali): the step did not pass, so the job stops here, says why in plain words and
+        waits for a choice. It used to move to the next step, which failed too and burned tokens."""
+        ledger = self.ledger
+        with ledger._lock:
+            milestones = ledger.data["milestones"]
+            ledger.data["blocked"] = {
+                "milestone": milestone["id"], "title": milestone["title"],
+                "step": next((i for i, m in enumerate(milestones, 1) if m is milestone), 0),
+                "attempts": milestone.get("attempts", 0), "at": self.clock(),
+                "kind": reason["kind"], "reason": reason["text"], "hint": reason["hint"],
+                "suggest": reason["suggest"], "detail": str(failure or "")[-1500:]}
+            if not ledger.data.get("stopped"):
+                ledger.data["status"] = "needs_user"
+            ledger.save()
+        tries = milestone.get("attempts", 0)
+        ledger.event(f"{milestone['id']} geçmedi; iş durdu, senin kararın bekleniyor: {reason['text']}")
+        self.notify(f"'{milestone['title']}' adımı " + (f"{tries} denemede " if tries > 1 else "")
+                    + "geçmedi. İş burada durdu; sonraki adıma geçilmedi.\n"
+                    f"Neden: {reason['text']}\n{reason['hint']}\n"
+                    "Ne yapalım? Tekrar dene, Başka yolla dene, Bu adımı atla ya da İşi durdur. "
+                    "Nasıl denenmesini istediğini de yazabilirsin.", urgent=True)
+
+    def decide(self, choice: str, note: str = "") -> dict:
+        """The user's choice for the step that stopped the job. Retrying gives the step one more
+        attempt (then it asks again), never a fresh set of three; the waiting time is given back."""
+        if choice not in CHOICES:
+            raise JobError("Geçersiz seçim.")
+        note = " ".join(str(note or "").split())[:1000]
+        with self.ledger._lock:
+            d = self.ledger.data
+            blocked = d.get("blocked")
+            if d.get("stopped") or d.get("status") in FINAL:
+                raise JobError("Bu iş bulunamadı ya da bitmiş.")
+            if not blocked:
+                raise JobError("Bu işte kararını bekleyen bir adım yok.")
+            milestone = next((m for m in d["milestones"] if m["id"] == blocked.get("milestone")), None)
+            if milestone is not None and milestone["status"] == "needs_user":
+                if choice == "skip":
+                    milestone["status"] = "skipped"
+                else:
+                    milestone.update(status="pending", attempts=max(0, MAX_ATTEMPTS - 1), crashes=0)
+                    if choice == "other_way":
+                        milestone["other_way"] = {"avoid": milestone.get("writer"),
+                                                  "why": str(blocked.get("reason") or ""), "note": note}
+                    else:
+                        milestone.pop("other_way", None)
+            d.pop("blocked", None)
+            d["deadline"] += max(0.0, self.clock() - float(blocked.get("at") or self.clock()))
+            d["status"] = "running"
+            label = CHOICE_LABEL[choice]
+            d["decisions"].append({"at": self.clock(), "text": f"{blocked.get('milestone')}: {label}"
+                                   + (f" — {note}" if note else "")})
+            self.ledger.save()
+        self.ledger.event(f"{blocked.get('milestone')} için kararın: {label}.")
+        self.pause_event.clear()
+        self.wake.set()
+        return {"choice": choice, "label": label, "milestone": milestone, "step": blocked.get("step")}
 
     # -- startup -----------------------------------------------------------------------
     def recover_after_crash(self):
@@ -1663,6 +1772,12 @@ def milestone_prompt(ledger: JobLedger, milestone: dict, writer: str) -> str:
         parts.append("\n".join(lines))
     if milestone.get("last_failure"):
         parts.append("ÖNCEKİ DENEME GEÇMEDİ. Kontrol çıktısının sonu:\n" + milestone["last_failure"])
+    other = milestone.get("other_way")
+    if other:
+        parts.append("KULLANICI BAŞKA BİR YOL İSTEDİ: bu taş önceki denemelerde geçmedi"
+                     + (f" ({other['why']})" if other.get("why") else "") + ". Aynı yaklaşımı tekrarlama; "
+                     "nedenini düşün ve farklı bir çözüm yolu seç (başka bir yöntem, araç ya da dosya düzeni)."
+                     + (f"\nKullanıcının notu: {other['note']}" if other.get("note") else ""))
     if milestone.get("crashes"):
         parts.append("Önceki deneme SpeS yeniden başladığı için yarıda kaldı; projede yarım değişiklikler "
                      "olabilir. Önce mevcut durumu incele.")

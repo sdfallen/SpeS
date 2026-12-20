@@ -83,7 +83,8 @@ class LongJobTests(unittest.TestCase):
         job2.run()
         self.assertEqual(ledger2.data["status"], "failed")
 
-    def test_failed_check_retries_then_asks_the_user_and_moves_on(self):
+    def test_failed_check_retries_then_stops_and_asks_the_user(self):
+        # 20 Dec (Ali): the job used to move to the next step, which failed too and burned tokens.
         runs = []
 
         def run(l, m, w, s):
@@ -93,9 +94,10 @@ class LongJobTests(unittest.TestCase):
         verify = lambda stop: {"ok": runs[-1] == "m2", "summary": "test kırık"}
         job, ledger, notes = self.job(run, verify=verify)
         job.run()
-        self.assertEqual(runs, ["m1"] * MAX_ATTEMPTS + ["m2"])
-        self.assertEqual(ledger.data["milestones"][0]["status"], "needs_user")
+        self.assertEqual(runs, ["m1"] * MAX_ATTEMPTS)
+        self.assertEqual([m["status"] for m in ledger.data["milestones"]], ["needs_user", "pending"])
         self.assertEqual(ledger.data["status"], "needs_user")
+        self.assertEqual(ledger.data["blocked"]["milestone"], "m1")
         prompt = milestone_prompt(ledger, ledger.data["milestones"][0], "claude")
         self.assertIn("test kırık", prompt)
 

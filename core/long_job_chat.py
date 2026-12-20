@@ -15,6 +15,8 @@ from core.long_job import (JobError, JobLedger, LongJob, PERSONA, milestone_prom
                            source_evidence, source_read_root)
 
 LIMIT_WORDS = ("kota hatası", "rate limit", "usage limit", "quota", "429", "kullanım sınırı")
+# Card buttons for a step that stopped the job (20 Dec) -> LongJob.decide choices.
+DECISION_ACTIONS = {"retry": "retry", "other_way": "other_way", "skip_step": "skip"}
 # Not the work failing but the agent not being reachable (live 15 Nov).
 UNREACHABLE_WORDS = ("reconnecting", "routing discovery failed", "timed out after", "bağlantısı hazır değil",
                      "connection refused", "connection reset", "econnreset", "network error")
@@ -110,6 +112,8 @@ class LongJobChatMixin:
         return ledger.public()
 
     def job_control(self, job_id: str, action: str) -> dict:
+        if action in DECISION_ACTIONS:
+            return self.job_decide(job_id, DECISION_ACTIONS[action])
         if action == "open_folder":
             return self._job_open_folder(job_id)
         if action == "open_page":
@@ -173,6 +177,43 @@ class LongJobChatMixin:
             self.cancel_active()
         return job.ledger.public()
 
+    def job_decide(self, job_id: str, choice: str, note: str = "", announce: bool = True) -> dict:
+        """The user's choice for the step that stopped a job (20 Dec): try again, another way, or
+        skip it. The job goes on from that step; it never jumped ahead on its own."""
+        from core.long_job import CHOICE_LABEL
+        with self._lock:
+            job = self._jobs().get(str(job_id or ""))
+        thread = job.thread if job is not None else None
+        if thread is not None and thread.is_alive():
+            # The blocked loop is only writing its last record and note; never wait under the lock.
+            thread.join(2.0)
+            if thread.is_alive():
+                raise JobError("İş kaydını kapatıyor; birkaç saniye sonra yeniden dene.")
+        with self._lock:
+            if self.__dict__.get("_closed"):
+                raise JobError("SpeS kapanıyor; yeni iş başlatılamaz.")
+            job = self._jobs().get(str(job_id or ""))
+            if job is None:
+                ledger = next((l for l in JobLedger.all() if l.data["id"] == str(job_id or "")), None)
+                if ledger is None:
+                    raise JobError("Bu iş bulunamadı ya da bitmiş.")
+                job = self._make_job(ledger)
+            elif job.thread is not None and job.thread.is_alive():
+                raise JobError("İş kaydını kapatıyor; birkaç saniye sonra yeniden dene.")
+            info = job.decide(choice, note)
+            self._jobs()[job.ledger.data["id"]] = job
+            job.thread = None
+            job.start()
+        step = f"{info['step']}. adım" if info.get("step") else "Adım"
+        title = (info.get("milestone") or {}).get("title") or ""
+        if announce:
+            self._job_note(job.ledger, {
+                "retry": f"{step} ({title}) bir kez daha deneniyor.",
+                "other_way": f"{step} ({title}) başka bir yoldan bir kez daha deneniyor.",
+                "skip": f"{step} ({title}) atlandı; ekip sıradaki adımla sürüyor."}[choice]
+                + (" Notun ajana iletildi." if note and choice == "other_way" else ""))
+        return {**job.ledger.public(), "decision": CHOICE_LABEL[choice]}
+
     def _stop_jobs_for_user_stop(self) -> list:
         """The user's Stop ends every long job that is working (14 Dec, live: an 8-hour job went on
         after Durdur). Stopped for good, like the card's Durdur: no auto-resume after a restart.
@@ -213,7 +254,9 @@ class LongJobChatMixin:
         d = max(candidates, key=lambda item: float(item.get("created_at") or 0))
         milestones = list(d.get("milestones") or [])
         done_steps = [m for m in milestones if m.get("status") == "done"]
-        next_step_raw = next((m for m in milestones if m.get("status") in {"pending", "running"}), None)
+        blocked_id = (d.get("blocked") or {}).get("milestone")
+        next_step_raw = next((m for m in milestones if m.get("id") == blocked_id), None) if blocked_id else \
+            next((m for m in milestones if m.get("status") in {"pending", "running"}), None)
         last_verified = None
         if done_steps:
             last = done_steps[-1]
@@ -274,7 +317,9 @@ class LongJobChatMixin:
         for ledger in JobLedger.all():
             known.setdefault(ledger.data["id"], {
                 **ledger.public(),
-                "chat_owned": ledger.data.get("status") == "paused" and not ledger.data.get("stopped")})
+                "chat_owned": (ledger.data.get("status") == "paused"
+                               or (ledger.data.get("status") == "needs_user" and bool(ledger.data.get("blocked"))))
+                              and not ledger.data.get("stopped")})
         return sorted(known.values(), key=lambda j: j.get("created_at") or 0, reverse=True)[:20]
 
     def resume_jobs_at_startup(self, now=None) -> list:

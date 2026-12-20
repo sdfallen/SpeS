@@ -135,6 +135,10 @@ h1,h2,h3,p{margin:0}
 .steps li small{color:var(--muted);font-size:13px;white-space:nowrap}
 .steps li.child{padding-left:16px}
 .card .meta{color:var(--muted);font-size:14px}
+.blocked{border:1px solid var(--warn);border-radius:var(--r);padding:10px 12px;display:grid;gap:6px;font-size:14px}
+.blocked.enter{animation:rise var(--t) var(--ease)}
+.blocked p{margin:0}.blocked pre{margin:6px 0 0;white-space:pre-wrap;max-height:160px;overflow:auto;font-size:12px}
+.blocked summary{cursor:pointer;color:var(--muted);font-size:13px}
 
 /* ---- düğmeler ---- */
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
